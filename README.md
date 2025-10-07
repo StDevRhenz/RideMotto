@@ -8,7 +8,7 @@ Template for the future Project in SOFTWARE ENGINEER, HUMAN COMPUTER INTERACTION
 ## Clone this repository
 -git clone "https://github.com/StDevRhenz/TEMPONLY.git"  
 -git checkout develop  
--git branch(ensure that you are in the "develop" branch)  
+-git branch(ensure that you are in the "dev" branch)  
 
 ## Install all dependencies (For First time cloning this repository)  
 (1) cd backend  
@@ -17,12 +17,15 @@ Template for the future Project in SOFTWARE ENGINEER, HUMAN COMPUTER INTERACTION
 (4) cd mobile  
 (5) npm install  
 
+
+
 ## How to run  
-(1) cd backend  
-(2) npm start  
-(3) cd ..  
-(4) cd mobile  
-(5) npm run dev  
+# eto muna sundan nyo -- elisha kean lorena
+(1) cd mobile  
+(2) npm install  
+(3) npm run dev  
+
+
 
 ## Structure of this Repository  
 --backend  
