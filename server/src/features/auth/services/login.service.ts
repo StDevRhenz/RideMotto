@@ -1,6 +1,5 @@
 import { findUserByEmail } from "../repository/user.repository";
-
-import jwt from "jsonwebtoken";
+import { generateToken } from "../utils/jwt.util";
 import { comparePasswords } from "../utils/bcrypt.util";
 import { ILoginResponse } from "../auth.interface";
 
@@ -26,13 +25,13 @@ export const login = async (email: string, password: string): Promise<ILoginResp
     return null;
   }
 
-  const token = jwt.sign(
-    { id: user.user_id, email: user.email, role: user.role },
-    JWT_SECRET,
-    { expiresIn: "1d" }
-  );
+  const token = generateToken({
+    id: user.user_id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  });
 
-  
   return {
     id: user.user_id,
     name: user.name,
