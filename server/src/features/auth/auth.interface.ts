@@ -29,3 +29,12 @@ export interface IUser {
     phone?: string;
     address?: string;
 }
+
+export interface IRegisterRequest {
+    name: string;
+    email: string;
+    password: string;
+    role?: 'customer' | 'mechanic' | 'admin' | 'staff';
+    phone?: string;
+    address?: string;
+}

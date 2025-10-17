@@ -1,8 +1,10 @@
 import { createUser } from "../repository/user.repository";
-import bcrypt from "bcryptjs";
+import { hashPassword } from "../utils/bcrypt.util";
+import { IRegisterRequest } from "../auth.interface";
 
-export const register = async (userData: any) => {
-  const hashedPassword = await bcrypt.hash(userData.password, 10);
+export const register = async (userData: IRegisterRequest) => {
+  
+  const hashedPassword = await hashPassword(userData.password);
 
   const userToInsert = { ...userData, password: hashedPassword };
 
@@ -15,6 +17,8 @@ export const register = async (userData: any) => {
       name: user.name,
       email: user.email,
       role: user.role,
+      phone: user.phone,
+      address: user.address,
     },
   };
 };

@@ -1,6 +1,6 @@
 import { pool } from "../../../config/db";
 import bcrypt from "bcrypt";
-import { IUser } from "../auth.interface";
+import { IUser, IRegisterRequest } from "../auth.interface";
 
 // Find a user by email
 export async function findUserByEmail(email: string): Promise<IUser | null> {
@@ -9,14 +9,7 @@ export async function findUserByEmail(email: string): Promise<IUser | null> {
 }
 
 // Create new acc
-export async function createUser(userData: {
-  name: string;
-  email: string;
-  password: string;
-  role: string;
-  phone?: string;
-  address?: string;
-}) {
+export async function createUser(userData: IRegisterRequest): Promise<IUser> {
   const { name, email, password, role, phone, address } = userData;
 
   const result = await pool.query(
