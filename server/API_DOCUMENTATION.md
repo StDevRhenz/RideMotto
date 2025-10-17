@@ -79,7 +79,7 @@ fields that can be update
 name, phone, address, password, email, image_url
 
 {
-  "userId": "",
+  "id": "", //required
   "phone": ""
 }
 
