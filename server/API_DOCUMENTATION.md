@@ -1,6 +1,7 @@
 Notes:
 
 Login ✔
+RefreshToken ✔
 Registration ✔
 Update ✔
 
@@ -33,7 +34,20 @@ Response
   "message": "Email and password are required"
 }
 
+POST
+/api/auth/refresh-token
+Request
+refreshtoken that sent from login save it in user 
+asyncstorage(mobile)
+localstorage(web for admin)
+{
+  "refreshToken" : ""
+}
 
+response
+{
+  "newAccessToken" : ""
+}
 
 
 

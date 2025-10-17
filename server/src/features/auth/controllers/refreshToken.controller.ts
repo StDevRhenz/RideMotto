@@ -1,0 +1,32 @@
+import { Request, Response } from "express";
+import jwt from "jsonwebtoken";
+import { generateToken } from "../utils/jwt.util";
+
+const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET!;
+
+export const refreshToken = async (req: Request, res: Response) => {
+  const { refreshToken } = req.body;
+
+  if (!refreshToken) {
+    res.status(401).json({ message: "Missing refresh token" });
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(refreshToken, REFRESH_SECRET, {
+      issuer: "RideMottoBackend",
+    }) as jwt.JwtPayload;
+
+    console.log("Refresh token decoded data:", decoded);
+    const newAccessToken = generateToken({
+      id: decoded.id,
+      email: decoded.email,
+      role: decoded.role,
+    });
+
+    return res.json({ accessToken: newAccessToken }); //Send the new access token back to the frontend
+
+  } catch (err) {
+    return res.status(403).json({ message: "Invalid or expired refresh token" });
+  }
+};

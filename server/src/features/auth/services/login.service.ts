@@ -1,5 +1,5 @@
 import { findUserByEmail } from "../repository/user.repository";
-import { generateToken } from "../utils/jwt.util";
+import { generateToken, generateRefreshToken } from "../utils/jwt.util";
 import { comparePasswords } from "../utils/bcrypt.util";
 import { ILoginResponse } from "../auth.interface";
 
@@ -25,12 +25,17 @@ export const login = async (email: string, password: string): Promise<ILoginResp
     return null;
   }
 
-  const token = generateToken({
+  const payload = {
     id: user.user_id,
     name: user.name,
     email: user.email,
     role: user.role,
-  });
+  };
+
+  const token = generateToken(payload);
+  const refreshToken = generateRefreshToken(payload);
+
+
 
   return {
     id: user.user_id,
@@ -41,6 +46,7 @@ export const login = async (email: string, password: string): Promise<ILoginResp
     phone: user.phone,
     address: user.address,
     token,
+    refreshToken
   };
   
 }

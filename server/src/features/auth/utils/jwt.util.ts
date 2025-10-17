@@ -14,7 +14,18 @@ export function generateToken(payload: object): string {
   }
   return jwt.sign(payload, JWT_SECRET, { 
     algorithm: "HS256", 
-    expiresIn: "15s",
+    expiresIn: "15m", //15 minutes
     issuer: "RideMottoBackend", //important for security
 });
+}
+
+export function generateRefreshToken(payload: object): string {
+  if (!REFRESH_TOKEN_SECRET) {
+    throw new Error("REFRESH_TOKEN_SECRET is not defined");
+  }
+  return jwt.sign(payload, REFRESH_TOKEN_SECRET, {
+    algorithm: "HS256",
+    expiresIn: "7d", // 7 days
+    issuer: "RideMottoBackend", // important for security
+  });
 }

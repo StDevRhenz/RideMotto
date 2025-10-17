@@ -14,6 +14,7 @@ export interface ILoginResponse {
         phone?: string;
         address?: string;
         token: string;
+        refreshToken: string;
     };
     error?: string;
 }
