@@ -8,6 +8,12 @@ export async function findUserByEmail(email: string): Promise<IUser | null> {
   return result.rows[0] || null;
 }
 
+// Find a user by ID
+export async function findUserById(userId: number): Promise<IUser | null> {
+  const result = await pool.query("SELECT * FROM users WHERE user_id = $1", [userId]);
+  return result.rows[0] || null;
+}
+
 // Create new acc
 export async function createUser(userData: IRegisterRequest): Promise<IUser> {
   const { name, email, password, role, phone, address } = userData;

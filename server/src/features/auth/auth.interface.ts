@@ -44,6 +44,7 @@ export interface IRegisterRequest {
 
 
 export interface IUpdateUserRequest {
+    id: number;
     name?: string;
     email?: string;
     password?: string;
