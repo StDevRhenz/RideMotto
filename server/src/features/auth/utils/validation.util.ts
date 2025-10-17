@@ -1,0 +1,40 @@
+
+import { IRegisterRequest } from "../auth.interface";
+
+export const isValidEmail = (email: string): boolean => {
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return regex.test(email);
+};
+
+export const isStrongPassword = (password: string): boolean => {
+    // 8 characters, and 2 numbers
+    const regex = /^(?=(?:.*\d){2,})(?=.*[A-Za-z]).{8,}$/;
+    return regex.test(password);
+};
+
+export const isValidPhoneNumber = (phone: string): boolean => {
+    // 11 digits, starts with 0
+    const regex = /^0\d{10}$/;
+    return regex.test(phone);
+};
+
+export const validationRegisterInput = (data: IRegisterRequest) => {
+    const { name, email, password, phone } = data;
+
+    if (!name || !email || !password) {
+      return { valid: false, message: "Name, email, and password are required" };
+    }
+    if (!isValidEmail(email)) {
+      return { valid: false, message: "Invalid email format" };
+    }
+    if (!isStrongPassword(password)) {
+      return { valid: false, message: "Weak password. It must be at least 8 characters long and contain at least 2 numbers." };
+    }
+    if (phone && !isValidPhoneNumber(phone)) {
+      return { valid: false, message: "Invalid phone number format" };
+    }
+
+    
+    return { valid: true };
+
+}
