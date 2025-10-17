@@ -15,14 +15,14 @@ const router = Router();
 router.post("/login", loginRateLimiter, loginUser);
 
 // Refresh token
-router.post("/refresh-token", refreshToken);
+router.post("/refresh-token", loginRateLimiter, refreshToken);
 
 // Register
-router.post("/register", registerUser);
+router.post("/register", loginRateLimiter, registerUser);
 
 // Update user details
 //it can be use for updating user profile details like name, phone, address, email, image_url
-router.put("/update", verifyJWT, updateUser);
+router.put("/update", loginRateLimiter, verifyJWT, updateUser);
 
 
 
