@@ -1,6 +1,6 @@
 import { pool } from "../../../config/db";
 import bcrypt from "bcrypt";
-import { IUser, IRegisterRequest } from "../auth.interface";
+import { IUser, IRegisterRequest, IUpdateUserRequest } from "../auth.interface";
 
 // Find a user by email
 export async function findUserByEmail(email: string): Promise<IUser | null> {
@@ -22,15 +22,12 @@ export async function createUser(userData: IRegisterRequest): Promise<IUser> {
 }
 
 // Update users
-export const updateUser = async (userId: number, updates: { name?: string; phone?: string; address?: string; password?: string; email?: string; image_url?: string; }) => {
+export const updateUser = async (userId: number, updates: IUpdateUserRequest) => {
 
-  let hashedPassword;
-  if (updates.password) {
-    hashedPassword = await bcrypt.hash(updates.password, 10);
-  }
 
   const newName = updates.name || undefined;
   const newPhone = updates.phone || undefined;
+  const newPassword = updates.password || undefined;
   const newAddress = updates.address || undefined;
   const newEmail = updates.email || undefined;
   const newImageUrl = updates.image_url || undefined;
@@ -45,7 +42,7 @@ export const updateUser = async (userId: number, updates: { name?: string; phone
          image_url = COALESCE($6, image_url)
      WHERE user_id = $7
      RETURNING *`,
-    [newName, newPhone, newAddress, hashedPassword, newEmail, newImageUrl, userId]
+    [newName, newPhone, newAddress, newPassword, newEmail, newImageUrl, userId]
   );
 
   return result.rows[0];

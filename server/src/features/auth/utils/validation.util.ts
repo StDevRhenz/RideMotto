@@ -32,9 +32,24 @@ export const validationRegisterInput = (data: IRegisterRequest) => {
     }
     if (phone && !isValidPhoneNumber(phone)) {
       return { valid: false, message: "Invalid phone number format" };
-    }
-
-    
+    }    
     return { valid: true };
+};
 
-}
+export const validationUpdateInput = (data: { name?: string; email?: string; password?: string; phone?: string }) => {
+  const { email, password, phone } = data;
+
+  if (email && !isValidEmail(email)) {
+    return { valid: false, message: "Invalid email format" };
+  }
+
+  if (password && !isStrongPassword(password)) {
+    return { valid: false, message: "Weak password. Must be at least 8 characters and contain 2 numbers." };
+  }
+
+  if (phone && !isValidPhoneNumber(phone)) {
+    return { valid: false, message: "Invalid phone number format" };
+  }
+
+  return { valid: true };
+};

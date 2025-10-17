@@ -1,3 +1,15 @@
+export interface IUser {
+    user_id: number;
+    name: string;
+    password: string;
+    email: string;
+    role: 'customer' | 'mechanic' | 'admin' | 'staff';
+    image_url?: string;
+    phone?: string;
+    address?: string;
+}
+
+
 export interface ILoginRequest {
     email: string;
     password: string;
@@ -19,16 +31,7 @@ export interface ILoginResponse {
     error?: string;
 }
 
-export interface IUser {
-    user_id: number;
-    name: string;
-    password: string;
-    email: string;
-    role: 'customer' | 'mechanic' | 'admin' | 'staff';
-    image_url?: string;
-    phone?: string;
-    address?: string;
-}
+
 
 export interface IRegisterRequest {
     name: string;
@@ -37,4 +40,28 @@ export interface IRegisterRequest {
     role?: 'customer' | 'mechanic' | 'admin' | 'staff';
     phone?: string;
     address?: string;
+}
+
+
+export interface IUpdateUserRequest {
+    name?: string;
+    email?: string;
+    password?: string;
+    phone?: string;
+    address?: string;
+    image_url?: string;
+}
+export interface IUpdateUserResponse {
+    message: string ;
+    user?: {
+        id: number;
+        name: string;
+        email: string;
+        password?: string;
+        role: 'customer' | 'mechanic' | 'admin' | 'staff';
+        phone?: string;
+        address?: string;
+        image_url?: string;
+    };
+    error?: string;
 }

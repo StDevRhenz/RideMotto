@@ -1,31 +1,45 @@
 import { Request, Response } from "express";
 import { updateUserService } from "../services/update.service";
+import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
+import { validationUpdateInput } from "../utils/validation.util";
 
-export const updateUser = async (req: Request, res: Response) => {
+export const updateUser = async (
+  req: Request<{}, {}, IUpdateUserRequest>,
+  res: Response<IUpdateUserResponse>
+) => {
   try {
     const userId = (req as any).user.id;
 
-    const email = req.body.email;
-    const name = req.body.name;
-    const phone = req.body.phone;
-    const address = req.body.address;
-    const image_url = req.body.image_url;
+    const { name, email, phone, address, image_url, password } = req.body;
 
     console.log("Update attempt for user ID:", userId);
+    
 
-    if (!name && !phone && !address && !image_url && !email) {
-      return res.status(400).json({ message: "Please provide at least one field to update." });
+    if (!name && !email && !phone && !address && !image_url && !password) {
+      return res.status(400).json({
+        message: "No fields to update provided.",
+        error: "At least one field must be provided for update.",
+      });
     }
 
-    const updatedUser = await updateUserService(userId, { name, phone, address, image_url, email });
+    const validation = validationUpdateInput({ name, email, password, phone });
+
+    if (!validation.valid) {
+      return res.status(400).json({
+        message: validation.message || "Invalid input data.",
+      });
+    }
+
+    const updatedUser = await updateUserService(userId, { name, email, phone, address, image_url, password });
+
     console.log("Update successful for user ID:", userId);
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "User updated successfully!",
       user: updatedUser,
     });
   } catch (error: any) {
-    res.status(500).json({
+    return res.status(500).json({
       message: "Something went wrong. Please try again later.",
       error: error.message,
     });
