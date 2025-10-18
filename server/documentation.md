@@ -80,3 +80,6 @@ Later na yung JWT middleware, role-based access, etc.
 Security Assurance
 Brute force Attack ✔  
 SQL Injection  ✔
+
+Development - Oct 18 to Nov 24
+Evaluation - Nov 24 to 29
