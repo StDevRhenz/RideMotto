@@ -37,7 +37,8 @@ npm install bcryptjs
 npm install --save-dev @types/bcryptjs
 npm i express-rate-limit  
 npm i -D @types/express-rate-limit  
-
+npm install nodemailer
+npm install --save-dev @types/nodemailer
 
 ## TechStack  
 --typscripts + nodejs + cors + posgres + express  

@@ -1,5 +1,4 @@
 import { pool } from "../../../config/db";
-import bcrypt from "bcrypt";
 import { IUser, IRegisterRequest, IUpdateUserRequest } from "../auth.interface";
 
 // Find a user by email
@@ -30,7 +29,6 @@ export async function createUser(userData: IRegisterRequest): Promise<IUser> {
 // Update users
 export const updateUser = async (userId: number, updates: IUpdateUserRequest) => {
 
-
   const newName = updates.name || undefined;
   const newPhone = updates.phone || undefined;
   const newPassword = updates.password || undefined;
@@ -54,3 +52,26 @@ export const updateUser = async (userId: number, updates: IUpdateUserRequest) =>
   return result.rows[0];
 };
 
+// Update OTP and expiry
+export const updateUserOTP = async (email: string, otp: string, expiry: Date) => {
+  const result = await pool.query(
+    `UPDATE users
+    SET otp = $1,
+        otp_expiry = $2
+        WHERE email = $3
+        RETURNING *`,
+    [otp, expiry, email]
+  );
+  return result.rows[0];
+}
+
+export const updateUserPassword = async (email: string, newPassword: string) => {
+  const result = await pool.query(
+    `UPDATE users
+    SET password = $1
+    WHERE email = $2
+    RETURNING *`,
+    [newPassword, email]
+  );
+  return result.rows[0];
+}

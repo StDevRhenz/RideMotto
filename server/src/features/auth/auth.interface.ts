@@ -7,6 +7,8 @@ export interface IUser {
     image_url?: string;
     phone?: string;
     address?: string;
+    otp?: string;
+    otp_expiry?: Date;
 }
 
 
