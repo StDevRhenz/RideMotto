@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Image } from 'react-native';
 import React from 'react';
 
 // For Screen Navigation (Important)
@@ -7,12 +7,16 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Rhenz from '../../../assets/images/rhenz.jpeg';
+
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 
   return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Customer Home</Text>
+
+      <Image source={Rhenz} style={{width: 150, height: 150}} />
 
       <TouchableOpacity
         style={styles.button}
