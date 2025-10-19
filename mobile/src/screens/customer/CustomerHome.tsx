@@ -1,28 +1,52 @@
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native'
-import React from 'react'
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import React from 'react';
 
-//For Screen Navigation (Important)
+// For Screen Navigation (Important)
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp} from '@react-navigation/native-stack';
-
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 
   return (
-    <View className='flex-1 justify-center items-center'>
-      <Text className='text-2xl font-bold text-gray-800'>Customer Home</Text>
+    <SafeAreaView style={styles.container}>
+      <Text style={styles.title}>Customer Home</Text>
+
       <TouchableOpacity
-      onPress={()=>{
-        navigation.navigate('CustomerLocation')
-      }}>
-        <Text>Find Me</Text>
+        style={styles.button}
+        onPress={() => navigation.navigate('CustomerLocation')}
+      >
+        <Text style={styles.buttonText}>Find Me</Text>
       </TouchableOpacity>
-    </View>
-  )
-}
+    </SafeAreaView>
+  );
+};
 
-export default CustomerHome
+export default CustomerHome;
 
-const styles = StyleSheet.create({})
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#1f2937',
+    marginBottom: 20,
+  },
+  button: {
+    backgroundColor: '#3b82f6',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+});
