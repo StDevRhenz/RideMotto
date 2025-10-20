@@ -10,6 +10,9 @@ export const login = async (email: string, password: string): Promise<ILoginResp
     console.error("JWT_SECRET is not defined");
     throw new Error("Internal server error");
   }
+
+  console.log("Attempting to login user with email:", email);
+  console.log("Provided password:", password);
   
   const user = await findUserByEmail(email);
 

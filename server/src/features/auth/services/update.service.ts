@@ -4,6 +4,7 @@ import { hashPassword } from "../utils/bcrypt.util";
 
 export const updateUserService = async (userId: number, data: IUpdateUserRequest) => {
 
+  console.log("User password registered successfully:", data.password);
   if (data.password) {
     data.password = await hashPassword(data.password);
   }

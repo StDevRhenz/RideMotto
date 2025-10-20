@@ -1,6 +1,8 @@
 import { createUser, findUserByEmail } from "../repository/user.repository";
 import { hashPassword } from "../utils/bcrypt.util";
 import { IRegisterRequest } from "../auth.interface";
+import { generateToken, generateRefreshToken } from "../utils/jwt.util";
+
 
 export const register = async (userData: IRegisterRequest) => {
 
@@ -15,6 +17,10 @@ export const register = async (userData: IRegisterRequest) => {
 
   const user = await createUser(userToInsert);
 
+  const token = generateToken({ email: user.email, id: user.user_id });
+  
+  const refreshToken = generateRefreshToken({ email: user.email, id: user.user_id });
+
   return {
     message: "User registered successfully",
     user: {
@@ -24,6 +30,8 @@ export const register = async (userData: IRegisterRequest) => {
       role: user.role,
       phone: user.phone,
       address: user.address,
+      token,
+      refreshToken,
     },
   };
 };

@@ -3,6 +3,7 @@ import { sendEmail } from "../utils/sendEmail";
 import { updateUserOTP, updateUserPassword } from "../repository/user.repository";
 import { isStrongPassword } from "../utils/validation.util";
 import { hashPassword } from "../utils/bcrypt.util";
+import { generateToken, generateRefreshToken } from "../utils/jwt.util";
 
 export const forgotPasswordService = async (email: string) => {
     const user = await findUserByEmail(email);
@@ -91,9 +92,16 @@ export const resetPasswordService = async (email: string, newPassword: string) =
   const hashedPassword = await hashPassword(newPassword);
   const updatedUser = await updateUserPassword(email, hashedPassword);
 
+  const token = generateToken({ email: user.email, id: user.user_id });
+  const refreshToken = generateRefreshToken({ email: user.email, id: user.user_id });
+
   if (!updatedUser) {
     return { success: false, message: "Failed to update password in database" };
   }
 
-  return { success: true, message: "Password reset successfully" };
+  return { 
+    success: true, 
+    message: "Password reset successfully", 
+    token,
+    refreshToken };
 };

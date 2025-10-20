@@ -32,7 +32,7 @@ router.post("/forgot-password", loginRateLimiter, forgotPassword);
 router.post("/verify-otp", loginRateLimiter, verifyOTP);
 
 // Reset Password
-router.put("/reset-password", loginRateLimiter, resetPassword);
+router.post("/reset-password", loginRateLimiter, resetPassword);
 
 
 

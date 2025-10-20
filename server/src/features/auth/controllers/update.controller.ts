@@ -40,7 +40,7 @@ export const updateUser = async (
     
 
     // Proceed with update
-    const updatedUser = await updateUserService(id, {id, name, email, phone, address, image_url});
+    const updatedUser = await updateUserService(id, {id, name, email, phone, address, image_url, password});
 
     return res.status(200).json({
       message: "User updated successfully!",
