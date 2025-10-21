@@ -20,7 +20,7 @@ export interface ILoginRequest {
 export interface ILoginResponse {
     message: string;
     user?: {
-        id: number;
+        user_id: number;
         name: string;
         email: string;
         role: 'customer' | 'mechanic' | 'admin' | 'staff';
@@ -44,12 +44,28 @@ export interface IRegisterRequest {
     address?: string;
 }
 
+export interface IRegisterResponse {
+    message: string;
+    user?: {
+        user_id: number;
+        name: string;
+        email: string;
+        role: 'customer' | 'mechanic' | 'admin' | 'staff';
+        phone?: string;
+        address?: string;
+        token: string;
+        refreshToken: string;
+    };
+    error?: string;
+}
+
 
 export interface IUpdateUserRequest {
-    id: number;
+    user_id: number;
     name?: string;
     email?: string;
     password?: string;
+    role?: 'customer' | 'mechanic' | 'admin' | 'staff';
     phone?: string;
     address?: string;
     image_url?: string;
@@ -57,7 +73,7 @@ export interface IUpdateUserRequest {
 export interface IUpdateUserResponse {
     message: string ;
     user?: {
-        id: number;
+        user_id: number;
         name: string;
         email: string;
         password?: string;

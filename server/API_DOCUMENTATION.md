@@ -1,9 +1,12 @@
+``` bash
 Notes:
 
 Login ✔
 RefreshToken ✔
 Registration ✔
 Update ✔
+
+
 
 POST
 login
@@ -24,6 +27,7 @@ Response
     phone
     address
     token
+    refreshtoken
 }
 401 Unauthorized - Invalid email or password.
 {
@@ -33,6 +37,10 @@ Response
 {
   "message": "Email and password are required"
 }
+
+
+
+
 
 POST
 /api/auth/refresh-token

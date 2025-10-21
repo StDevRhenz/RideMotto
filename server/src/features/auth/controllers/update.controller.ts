@@ -1,53 +1,31 @@
 import { Request, Response } from "express";
 import { updateUserService } from "../services/update.service";
-import { findUserById, findUserByEmail } from "../repository/user.repository";
 import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
-import { validationUpdateInput } from "../utils/validation.util";
 
-export const updateUser = async (
-  req: Request<{}, {}, IUpdateUserRequest>,
-  res: Response<IUpdateUserResponse>
-) => {
+export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: Response<IUpdateUserResponse>) => {
   try {
-    const { id, name, email, phone, address, image_url, password } = req.body;
-
-    if (!id) {
-      return res.status(400).json({ message: "User ID is required." });
-    }
-
-    const existingUser = await findUserById(id);
-    if (!existingUser) {
-      return res.status(404).json({ message: "User not found." });
-    }
-
-    if (!name && !email && !phone && !address && !image_url && !password) {
-      return res.status(400).json({
-        message: "No fields to update provided.",
-        error: "At least one field must be provided for update.",
-      });
-    }
-
-    const validation = validationUpdateInput({ name, email, password, phone });
-    if (!validation.valid) {
-      return res.status(400).json({ message: validation.message || "Invalid input data." });
-    }
-    if (email && email !== existingUser.email) {
-      const emailUsed = await findUserByEmail(email);
-      if (emailUsed) {
-        return res.status(409).json({ message: "Email is already in use by another user." });
-      }
-    }
-    
-
+    const { user_id, name, email, phone, address, image_url, password } = req.body;
     // Proceed with update
-    const updatedUser = await updateUserService(id, {id, name, email, phone, address, image_url, password});
+    const result = await updateUserService(user_id, {user_id, name, email, phone, address, image_url, password});
 
-    return res.status(200).json({
-      message: "User updated successfully!",
-      user: updatedUser,
-    });
+    if(result.message === "User not found.") {
+      return  res.status(404).json(result);
+    }
+
+    if(result.message === "Email is already in use.") {
+      return res.status(409).json(result);
+    }
+
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+
+    return res.status(200).json(result);
 
   } catch (error: any) {
-    return res.status(500).json({ message: "Something went wrong.", error: error.message });
+    return res.status(500).json({ 
+      message: "Something went wrong.", 
+      error: error.message 
+    });
   }
 };

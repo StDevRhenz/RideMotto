@@ -5,31 +5,30 @@ import { ILoginResponse } from "../auth.interface";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
-export const login = async (email: string, password: string): Promise<ILoginResponse['user'] | null> => {
+export const login = async (email: string, password: string): Promise<ILoginResponse> => {
   if (!JWT_SECRET) {
-    console.error("JWT_SECRET is not defined");
-    throw new Error("Internal server error");
+    return { message: "Internal server error", error: "JWT_SECRET not defined" };
   }
 
-  console.log("Attempting to login user with email:", email);
-  console.log("Provided password:", password);
-  
-  const user = await findUserByEmail(email);
+  if (!email || !password) {
+    console.log("No Email or Password provided for login");
+    return { message: "Email and password are required", error: "Missing credentials" };
+  }
 
-  if(!user){
-    console.log("Login failed: Wala sa database ang email");
-    return null;
+  const user = await findUserByEmail(email);
+  if (!user) {
+    console.log("User not found");
+    return { message: "Invalid email or password", error: "User not found" };
   }
 
   const isMatch = await comparePasswords(password, user.password);
-
   if (!isMatch) {
-    console.log("Login failed: Mali ang password");
-    return null;
+    console.log("Incorrect password");
+    return { message: "Invalid email or password", error: "Incorrect password" };
   }
 
   const payload = {
-    id: user.user_id,
+    user_id: user.user_id,
     name: user.name,
     email: user.email,
     role: user.role,
@@ -38,18 +37,21 @@ export const login = async (email: string, password: string): Promise<ILoginResp
   const token = generateToken(payload);
   const refreshToken = generateRefreshToken(payload);
 
-
+  console.log(`User ${email} logged in successfully`);
 
   return {
-    id: user.user_id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    image_url: user.image_url,
-    phone: user.phone,
-    address: user.address,
-    token,
-    refreshToken
+    message: "Login successful",
+    user: {
+      user_id: user.user_id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      image_url: user.image_url,
+      phone: user.phone,
+      address: user.address,
+      token,
+      refreshToken,
+    },
   };
   
-}
+};

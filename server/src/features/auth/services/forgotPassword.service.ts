@@ -92,8 +92,8 @@ export const resetPasswordService = async (email: string, newPassword: string) =
   const hashedPassword = await hashPassword(newPassword);
   const updatedUser = await updateUserPassword(email, hashedPassword);
 
-  const token = generateToken({ email: user.email, id: user.user_id });
-  const refreshToken = generateRefreshToken({ email: user.email, id: user.user_id });
+  const token = generateToken({ email: user.email, user_id: user.user_id });
+  const refreshToken = generateRefreshToken({ email: user.email, user_id: user.user_id });
 
   if (!updatedUser) {
     return { success: false, message: "Failed to update password in database" };

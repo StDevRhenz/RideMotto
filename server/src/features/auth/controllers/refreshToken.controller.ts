@@ -19,7 +19,7 @@ export const refreshToken = async (req: Request, res: Response) => {
 
     console.log("Refresh token decoded data:", decoded);
     const newAccessToken = generateToken({
-      id: decoded.id,
+      user_id: decoded.user_id,
       email: decoded.email,
       role: decoded.role,
     });

@@ -33,7 +33,7 @@ export const validationRegisterInput = (data: IRegisterRequest) => {
     if (phone && !isValidPhoneNumber(phone)) {
       return { valid: false, message: "Invalid phone number format" };
     }    
-    return { valid: true };
+    return { valid: true, message: "Valid input" };
 };
 
 export const validationUpdateInput = (data: { name?: string; email?: string; password?: string; phone?: string }) => {
@@ -51,5 +51,5 @@ export const validationUpdateInput = (data: { name?: string; email?: string; pas
     return { valid: false, message: "Invalid phone number format" };
   }
 
-  return { valid: true };
+  return { valid: true, message: "Valid input" };
 };
