@@ -1,7 +1,15 @@
-import React from 'react';
-import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-
-//For Screen Navigation (Important)
+import React, { useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  TextInput,
+  Alert,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -9,57 +17,126 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('Error', 'Please fill in all fields');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      // Add your login logic here
+      setTimeout(() => {
+        setLoading(false);
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'CustomerTab' }],
+        });
+      }, 1500);
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', 'Login failed. Please try again.');
+    }
+  };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.innerContainer}>
-        <Text style={styles.title}>Login</Text>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.container}
+    >
+      <SafeAreaView style={styles.container}>
+        <View style={styles.content}>
+          {/* Header */}
+          <View style={styles.header}>
+            <Text style={styles.appName}>RideMotto</Text>
+            <Text style={styles.subtitle}>Lorem Ipsum</Text>
+          </View>
 
-        <View style={styles.row}>
-          <TouchableOpacity
-            style={[styles.button, styles.buttonLeft]}
-            activeOpacity={0.8}
-            onPress={() => {
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'CustomerTab' }],
-              });
-            }}
-          >
-            <Text style={styles.buttonText}>Customer Login</Text>
-          </TouchableOpacity>
+          {/* Card */}
+          <View style={styles.card}>
+            <Text style={styles.title}>Welcome Back</Text>
 
-          <TouchableOpacity
-            style={[styles.button, styles.buttonRight]}
-            activeOpacity={0.8}
-            onPress={() => {
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'MechanicTab' }],
-              });
-            }}
-          >
-            <Text style={styles.buttonText}>Mechanic Login</Text>
-          </TouchableOpacity>
+            {/* Email Input */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>EMAIL</Text>
+              <View style={styles.inputWrapper}>
+                <Text style={styles.icon}>✉</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="you@email.com"
+                  placeholderTextColor="#9CA3AF"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  editable={!loading}
+                />
+              </View>
+            </View>
+
+            {/* Password Input */}
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>PASSWORD</Text>
+              <View style={styles.inputWrapper}>
+                <Text style={styles.icon}>🔒</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="•••••••"
+                  placeholderTextColor="#9CA3AF"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  editable={!loading}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  disabled={loading}
+                >
+                  <Text style={styles.eyeIcon}>{showPassword ? '👁' : '👁‍🗨'}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Forgot Password Link */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('ForgotPassword')}
+              disabled={loading}
+            >
+              <Text style={styles.forgotPassword}>Forgot Password?</Text>
+            </TouchableOpacity>
+
+            {/* Sign In Button */}
+            <TouchableOpacity
+              style={[styles.signInButton, loading && styles.buttonDisabled]}
+              onPress={handleLogin}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text style={styles.signInButtonText}>Sign In</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Sign Up Link */}
+            <View style={styles.signUpContainer}>
+              <Text style={styles.signUpText}>NEW HERE? </Text>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Registration')}
+                disabled={loading}
+              >
+                <Text style={styles.signUpLink}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
-
-        <TouchableOpacity
-          style={[styles.button, styles.fullWidth]}
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate('Registration')}
-        >
-          <Text style={styles.buttonText}>Register</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.button, styles.fullWidth]}
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate('ForgotPassword')}
-        >
-          <Text style={styles.buttonText}>Forgot Password</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -68,48 +145,110 @@ export default Login;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: '#1E3A8A',
+  },
+  content: {
+    flex: 1,
     justifyContent: 'center',
-  },
-  innerContainer: {
-    alignItems: 'center',
     paddingHorizontal: 20,
-    width: '100%',
-    gap: 12,
   },
-  title: {
+  header: {
+    alignItems: 'center',
+    marginBottom: 40,
+  },
+  appName: {
     fontSize: 28,
     fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 4,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#E5E7EB',
+  },
+  card: {
+    backgroundColor: 'white',
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1E3A8A',
+    marginBottom: 24,
+  },
+  inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+    paddingBottom: 8,
+  },
+  icon: {
+    fontSize: 16,
+    marginRight: 8,
+    color: '#6B7280',
+  },
+  eyeIcon: {
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  input: {
+    flex: 1,
+    fontSize: 14,
     color: '#1F2937',
+    paddingVertical: 0,
+  },
+  forgotPassword: {
+    fontSize: 13,
+    color: '#EA580C',
+    fontWeight: '500',
+    textAlign: 'right',
     marginBottom: 20,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-    gap: 10,
-  },
-  button: {
-    backgroundColor: '#3B82F6',
-    paddingVertical: 16,
-    borderRadius: 12,
+  signInButton: {
+    backgroundColor: '#EA580C',
+    paddingVertical: 14,
+    borderRadius: 8,
     alignItems: 'center',
-    flex: 1,
+    marginBottom: 16,
   },
-  buttonLeft: {
-    marginRight: 5,
+  buttonDisabled: {
+    opacity: 0.7,
   },
-  buttonRight: {
-    marginLeft: 5,
-  },
-  buttonText: {
+  signInButtonText: {
     color: 'white',
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '600',
   },
-  fullWidth: {
-    flex: 0,
-    alignSelf: 'stretch',
-    marginTop: 8,
+  signUpContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signUpText: {
+    fontSize: 12,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+  signUpLink: {
+    fontSize: 12,
+    color: '#EA580C',
+    fontWeight: '600',
   },
 });
