@@ -8,6 +8,7 @@ import { RootStackParams } from "./navigation.type";
 import Login from "../screens/auth/Login";
 import Registration from "../screens/auth/Registration";
 import ForgotPassword from "../screens/auth/ForgotPassword";
+import Passcode from "../screens/auth/Passcode";
 
 // Customer Screens
 import CustomerTab from "./CustomerTab";
@@ -39,6 +40,11 @@ export default function AppNavigator() {
         <Stack.Screen 
         name="ForgotPassword"
         component={ForgotPassword} />
+
+        <Stack.Screen
+        name="Passcode"
+        component={Passcode}
+        />
 
         {/* Main Tabs */}
         {/* For if else Depende sa ipapasa ng backend wag muna gagalawin */}

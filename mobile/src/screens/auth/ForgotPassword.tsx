@@ -35,14 +35,14 @@ const ForgotPassword = () => {
         setSubmitted(true);
         Alert.alert(
           'Success',
-          'Password reset link has been sent to your email',
+          'Password Passcode has been sent to your email',
           [
             {
               text: 'Back to Sign In',
               onPress: () => {
                 setSubmitted(false);
                 setEmail('');
-                navigation.navigate('Login');
+                navigation.navigate('Passcode');
               },
             },
           ]
@@ -50,7 +50,7 @@ const ForgotPassword = () => {
       }, 1500);
     } catch (error) {
       setLoading(false);
-      Alert.alert('Error', 'Failed to send reset link. Please try again.');
+      Alert.alert('Error', 'Failed to send reset Passcode. Please try again.');
     }
   };
 
@@ -101,7 +101,7 @@ const ForgotPassword = () => {
               {loading ? (
                 <ActivityIndicator color="white" />
               ) : (
-                <Text style={styles.sendButtonText}>Send Reset Link</Text>
+                <Text style={styles.sendButtonText}>Send Reset Passcode</Text>
               )}
             </TouchableOpacity>
 

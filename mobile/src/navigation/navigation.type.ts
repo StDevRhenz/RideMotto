@@ -3,6 +3,7 @@ export type RootStackParams = {
   Login: undefined;
   Registration: undefined;
   ForgotPassword: undefined;
+  Passcode: undefined;
 
   // Customer Tabs
   CustomerTab: undefined;
