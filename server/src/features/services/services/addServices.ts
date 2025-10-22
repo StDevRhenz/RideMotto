@@ -29,10 +29,6 @@ export const addService = async (user_id: number, role: string, name: string, de
         return { message: "Invalid description", error: "Invalid description" };
     }
 
-    if(!allowedRoles.includes(role)){
-        return { message: "Unauthorized to add service", error: "Unauthorized" };
-    }
-
     const serviceData = {
         user_id,
         role,
@@ -49,8 +45,6 @@ export const addService = async (user_id: number, role: string, name: string, de
         return { message: "Failed to add service", error: "Failed to add service" };
     }
     
-    
-
     return {
         message: "Service added successfully HAHAH",
     }

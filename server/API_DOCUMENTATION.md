@@ -106,11 +106,38 @@ name, phone, address, password, email, image_url
 
 FEATURES: SERVICES ✔
 PUT OR POST
-REQUEST
 
+REQUEST
+/api/services/addService
+ADD
 {
-  "name": "Rhenz",
-  "description": "masarap",
+  "user_id": 13,
+  "role": "admin",
+  "name": "iYut",
+  "description": "HAHAHAHA",
   "price" : 12,
   "image_url" : "halo"
 }
+
+/api/services/deleteService
+delete
+{
+  "service_id": 1
+}
+
+/api/services/updateService
+update
+{
+  "name": ""
+}
+
+/api/services/selectServices
+select
+{
+  //get all services
+}
+or
+{
+  id, name, 
+}
+

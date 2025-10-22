@@ -6,21 +6,19 @@ import { addServiceController } from "../controllers/addServices.controller";
 
 const router = Router();
 
-
-
 //Public routes
 
 //Add Services
 
-router.post("/add", addServiceController);
+router.post("/addService", addServiceController);
 
 //Delete Services
-router.post("/delete", deleteServicesController); //option convert to put
+router.delete("/deleteService", deleteServicesController); //option convert to put
 
 //Update Services
-router.post("update", updateServicesController);
+router.put("/updateService", updateServicesController);
 
 //Select All Services
-router.post("/select", selectServiceController);
+router.get("/selectServices", selectServiceController);
 
 export default router
