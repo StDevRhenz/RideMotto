@@ -1,4 +1,8 @@
 ``` bash
+
+
+FEATURE: AUTH ✔
+
 Notes:
 
 Login ✔
@@ -92,3 +96,21 @@ name, phone, address, password, email, image_url
 }
 
 
+
+
+
+
+
+
+
+
+FEATURES: SERVICES ✔
+PUT OR POST
+REQUEST
+
+{
+  "name": "Rhenz",
+  "description": "masarap",
+  "price" : 12,
+  "image_url" : "halo"
+}
