@@ -17,22 +17,24 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState(''); // stores the user's email input
+  const [password, setPassword] = useState(''); // stores the user's password input
+  const [showPassword, setShowPassword] = useState(false); // shows or hides password text
+  const [loading, setLoading] = useState(false); // shows loading while logging in
 
   const handleLogin = async () => {
+    // checks if both fields are filled
     if (!email || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
 
-    setLoading(true);
+    setLoading(true); // start loading animation
     try {
-      // Add your login logic here
+      // simulate login process (you can replace with real API later)
       setTimeout(() => {
         setLoading(false);
+        // when login is successful, go to CustomerTab screen
         navigation.reset({
           index: 0,
           routes: [{ name: 'CustomerTab' }],
@@ -51,34 +53,35 @@ const Login = () => {
     >
       <SafeAreaView style={styles.container}>
         <View style={styles.content}>
-          {/* Header */}
+          {/* App header (logo/title area) */}
           <View style={styles.header}>
             <Text style={styles.appName}>RideMotto</Text>
-            <Text style={styles.subtitle}>Lorem Ipsum</Text>
+            <Text style={styles.subtitle}>Your journey, our mission</Text>
           </View>
 
-          {/* Card */}
+          {/* White box containing the login form */}
           <View style={styles.card}>
             <Text style={styles.title}>Welcome Back</Text>
 
-            {/* Email Input */}
+            {/* Email input field */}
             <View style={styles.inputContainer}>
               <Text style={styles.label}>EMAIL</Text>
               <View style={styles.inputWrapper}>
                 <Text style={styles.icon}>✉</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="you@email.com"
+                  placeholder="your@email.com"
                   placeholderTextColor="#9CA3AF"
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
+                  autoCapitalize="none"
                   editable={!loading}
                 />
               </View>
             </View>
 
-            {/* Password Input */}
+            {/* Password input field */}
             <View style={styles.inputContainer}>
               <Text style={styles.label}>PASSWORD</Text>
               <View style={styles.inputWrapper}>
@@ -92,6 +95,7 @@ const Login = () => {
                   secureTextEntry={!showPassword}
                   editable={!loading}
                 />
+                {/* Button to show/hide password */}
                 <TouchableOpacity
                   onPress={() => setShowPassword(!showPassword)}
                   disabled={loading}
@@ -101,7 +105,7 @@ const Login = () => {
               </View>
             </View>
 
-            {/* Forgot Password Link */}
+            {/* Forgot password button */}
             <TouchableOpacity
               onPress={() => navigation.navigate('ForgotPassword')}
               disabled={loading}
@@ -109,7 +113,7 @@ const Login = () => {
               <Text style={styles.forgotPassword}>Forgot Password?</Text>
             </TouchableOpacity>
 
-            {/* Sign In Button */}
+            {/* Sign in button */}
             <TouchableOpacity
               style={[styles.signInButton, loading && styles.buttonDisabled]}
               onPress={handleLogin}
@@ -123,16 +127,20 @@ const Login = () => {
               )}
             </TouchableOpacity>
 
-            {/* Sign Up Link */}
-            <View style={styles.signUpContainer}>
-              <Text style={styles.signUpText}>NEW HERE? </Text>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('Registration')}
-                disabled={loading}
-              >
-                <Text style={styles.signUpLink}>Create Account</Text>
-              </TouchableOpacity>
+            {/* Small text before create account */}
+            <View style={styles.dividerContainer}>
+              <Text style={styles.dividerText}>NEW HERE?</Text>
             </View>
+
+            {/* Go to create account page */}
+            <TouchableOpacity
+              style={styles.createAccountButton}
+              onPress={() => navigation.navigate('Registration')}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.createAccountText}>Create Account</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </SafeAreaView>
@@ -145,7 +153,7 @@ export default Login;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: '#2F3180',
   },
   content: {
     flex: 1,
@@ -178,9 +186,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: '600',
-    color: '#1E3A8A',
+    fontWeight: '700',
+    color: '#2F3180',
     marginBottom: 24,
+    textAlign: 'center',
   },
   inputContainer: {
     marginBottom: 16,
@@ -195,9 +204,12 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    paddingBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#F9FAFB',
   },
   icon: {
     fontSize: 16,
@@ -236,19 +248,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  signUpContainer: {
-    flexDirection: 'row',
+  dividerContainer: {
     alignItems: 'center',
-    justifyContent: 'center',
+    marginVertical: 8,
   },
-  signUpText: {
+  dividerText: {
     fontSize: 12,
-    color: '#6B7280',
     fontWeight: '500',
+    color: '#9CA3AF',
   },
-  signUpLink: {
-    fontSize: 12,
-    color: '#EA580C',
-    fontWeight: '600',
+  createAccountButton: {
+    borderWidth: 1,
+    borderColor: '#2F3180',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  createAccountText: {
+    color: '#2F3180',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

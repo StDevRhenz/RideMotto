@@ -1,9 +1,9 @@
-export type RootStackParams = {
+export type RootStackParams = { 
   // Auth Stack
   Login: undefined;
   Registration: undefined;
   ForgotPassword: undefined;
-  Passcode: undefined;
+  Passcode: { email: string }; // ✅ updated to accept email
 
   // Customer Tabs
   CustomerTab: undefined;

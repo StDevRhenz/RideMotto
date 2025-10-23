@@ -16,65 +16,59 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const ForgotPassword = () => {
+  // 🔹 Navigation setup to move between screens
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  
+  // 🔹 State to store user email and loading spinner
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
 
-  const handleSendReset = async () => {
+  // 🔹 Function that runs when "Send OTP" button is clicked
+  const handleSendOTP = async () => {
+    // Check if email is empty
     if (!email) {
-      Alert.alert('Error', 'Please enter your email');
+      Alert.alert('Error', 'Please enter your email address');
       return;
     }
 
-    setLoading(true);
+    // Simple check if email format looks valid
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      Alert.alert('Error', 'Please enter a valid email address');
+      return;
+    }
+
+    setLoading(true); // Show loading spinner
     try {
-      // Add your forgot password logic here
+      // Simulate sending OTP (you’ll replace this with real logic later)
       setTimeout(() => {
         setLoading(false);
-        setSubmitted(true);
-        Alert.alert(
-          'Success',
-          'Password Passcode has been sent to your email',
-          [
-            {
-              text: 'Back to Sign In',
-              onPress: () => {
-                setSubmitted(false);
-                setEmail('');
-                navigation.navigate('Passcode');
-              },
-            },
-          ]
-        );
+        // Go to Passcode screen and pass the email to it
+        navigation.navigate('Passcode', { email });
       }, 1500);
     } catch (error) {
       setLoading(false);
-      Alert.alert('Error', 'Failed to send reset Passcode. Please try again.');
+      Alert.alert('Error', 'Failed to send verification code. Please try again.');
     }
   };
 
   return (
+    // Moves content up when keyboard opens
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
       <SafeAreaView style={styles.container}>
         <View style={styles.content}>
-          {/* Header */}
-          <View style={styles.header}>
-            <Text style={styles.appName}>RideMotto</Text>
-            <Text style={styles.subtitle}>Lorem Ipsum</Text>
-          </View>
-
-          {/* Card */}
+          {/* White box (card) in the center */}
           <View style={styles.card}>
+            {/* Page title and short description */}
             <Text style={styles.title}>Reset Password</Text>
-            <Text style={styles.description}>
-              Enter your email and we'll send you a reset link
+            <Text style={styles.subtitle}>
+              Enter your email to get a verification code
             </Text>
 
-            {/* Email Input */}
+            {/* Email input field */}
             <View style={styles.inputContainer}>
               <Text style={styles.label}>EMAIL</Text>
               <View style={styles.inputWrapper}>
@@ -86,33 +80,33 @@ const ForgotPassword = () => {
                   value={email}
                   onChangeText={setEmail}
                   keyboardType="email-address"
-                  editable={!loading && !submitted}
+                  autoCapitalize="none"
+                  editable={!loading}
                 />
               </View>
             </View>
 
-            {/* Send Reset Link Button */}
+            {/* Button to send OTP */}
             <TouchableOpacity
-              style={[styles.sendButton, (loading || submitted) && styles.buttonDisabled]}
-              onPress={handleSendReset}
-              disabled={loading || submitted}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color="white" />
-              ) : (
-                <Text style={styles.sendButtonText}>Send Reset Passcode</Text>
-              )}
-            </TouchableOpacity>
-
-            {/* Back to Sign In Button */}
-            <TouchableOpacity
-              style={styles.backButton}
-              onPress={() => navigation.navigate('Login')}
+              style={[styles.sendButton, loading && styles.buttonDisabled]}
+              onPress={handleSendOTP}
               disabled={loading}
               activeOpacity={0.8}
             >
-              <Text style={styles.backButtonText}>Back to Sign In</Text>
+              {loading ? (
+                // Spinner shows while sending
+                <ActivityIndicator color="white" />
+              ) : (
+                <Text style={styles.sendButtonText}>Send OTP</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Link to go back to login screen */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Login')}
+              disabled={loading}
+            >
+              <Text style={styles.backToSignIn}>Back to Sign In</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -126,26 +120,12 @@ export default ForgotPassword;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: '#2F3180',
   },
   content: {
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  appName: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#E5E7EB',
   },
   card: {
     backgroundColor: 'white',
@@ -159,17 +139,19 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: '600',
-    color: '#1E3A8A',
+    fontWeight: '700',
+    color: '#2F3180',
     marginBottom: 8,
+    textAlign: 'center',
   },
-  description: {
+  subtitle: {
     fontSize: 13,
-    color: '#9CA3AF',
+    color: '#6B7280',
     marginBottom: 24,
+    textAlign: 'center',
   },
   inputContainer: {
-    marginBottom: 20,
+    marginBottom: 24,
   },
   label: {
     fontSize: 12,
@@ -181,9 +163,12 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    paddingBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#F9FAFB',
   },
   icon: {
     fontSize: 16,
@@ -201,7 +186,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
   },
   buttonDisabled: {
     opacity: 0.7,
@@ -211,16 +196,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  backButton: {
-    borderWidth: 1,
-    borderColor: '#1E3A8A',
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  backButtonText: {
-    color: '#1E3A8A',
-    fontSize: 16,
+  backToSignIn: {
+    fontSize: 13,
+    color: '#2F3180',
     fontWeight: '600',
+    textAlign: 'center',
   },
 });

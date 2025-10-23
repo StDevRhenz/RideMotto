@@ -18,42 +18,39 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 const Registration = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [fullName, setFullName] = useState(''); // stores user's full name
+  const [email, setEmail] = useState(''); // stores user's email
+  const [password, setPassword] = useState(''); // stores user's password
+  const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
+  const [loading, setLoading] = useState(false); // shows loading spinner when submitting
 
+  // checks if password has at least 8 characters and 2 numbers
   const validatePassword = (pwd: string) => {
-    const hasMinLength = pwd.length >= 8;
-    const hasMinDigits = (pwd.match(/\d/g) || []).length >= 2;
-    return hasMinLength && hasMinDigits;
+    const digitCount = (pwd.match(/\d/g) || []).length;
+    return pwd.length >= 8 && digitCount >= 2;
   };
 
-  const checkMinLength = (pwd: string) => pwd.length >= 8;
-  const checkMinDigits = (pwd: string) => (pwd.match(/\d/g) || []).length >= 2;
-
-  const handleCreateAccount = async () => {
+  const handleRegistration = async () => {
+    // checks if all fields are filled
     if (!fullName || !email || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
 
+    // checks password strength
     if (!validatePassword(password)) {
       Alert.alert('Error', 'Password must be at least 8 characters with 2 digits');
       return;
     }
 
-    setLoading(true);
+    setLoading(true); // start loading animation
     try {
-      // Add your registration logic here
+      // fake success response (you can replace this with actual registration code later)
       setTimeout(() => {
         setLoading(false);
-        Alert.alert('Success', 'Account created successfully!');
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'Login' }],
-        });
+        Alert.alert('Success', 'Account created successfully!', [
+          { text: 'OK', onPress: () => navigation.navigate('Login') },
+        ]);
       }, 1500);
     } catch (error) {
       setLoading(false);
@@ -69,117 +66,109 @@ const Registration = () => {
       <SafeAreaView style={styles.container}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.content}>
-            {/* Header */}
-            <View style={styles.header}>
-              <Text style={styles.appName}>RideMotto</Text>
-              <Text style={styles.subtitle}>Lorem Ipsum</Text>
+          <View style={styles.card}>
+            <Text style={styles.title}>Get Started</Text>
+            <Text style={styles.subtitle}>Join RideMotto today</Text>
+
+            {/* Full name input field */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>FULL NAME</Text>
+              <View style={styles.inputRow}>
+                <Text style={styles.icon}>👤</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Kean Santos"
+                  placeholderTextColor="#9CA3AF"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  editable={!loading}
+                />
+              </View>
             </View>
 
-            {/* Card */}
-            <View style={styles.card}>
-              <Text style={styles.title}>Get Started</Text>
-              <Text style={styles.subtitle2}>Join RideMotto Today</Text>
-
-              {/* Full Name Input */}
-              <View style={styles.inputContainer}>
-                <Text style={styles.label}>FULL NAME</Text>
-                <View style={styles.inputWrapper}>
-                  <Text style={styles.icon}>👤</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Juan Santos"
-                    placeholderTextColor="#9CA3AF"
-                    value={fullName}
-                    onChangeText={setFullName}
-                    editable={!loading}
-                  />
-                </View>
+            {/* Email input field */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>EMAIL</Text>
+              <View style={styles.inputRow}>
+                <Text style={styles.icon}>✉️</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="your@email.com"
+                  placeholderTextColor="#9CA3AF"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  editable={!loading}
+                />
               </View>
+            </View>
 
-              {/* Email Input */}
-              <View style={styles.inputContainer}>
-                <Text style={styles.label}>EMAIL</Text>
-                <View style={styles.inputWrapper}>
-                  <Text style={styles.icon}>✉</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="you@email.com"
-                    placeholderTextColor="#9CA3AF"
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    editable={!loading}
-                  />
-                </View>
-              </View>
-
-              {/* Password Input */}
-              <View style={styles.inputContainer}>
-                <Text style={styles.label}>PASSWORD</Text>
-                <View style={styles.inputWrapper}>
-                  <Text style={styles.icon}>🔒</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="•••••••"
-                    placeholderTextColor="#9CA3AF"
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry={!showPassword}
-                    editable={!loading}
-                  />
-                  <TouchableOpacity
-                    onPress={() => setShowPassword(!showPassword)}
-                    disabled={loading}
-                  >
-                    <Text style={styles.eyeIcon}>{showPassword ? '👁' : '👁‍🗨'}</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Password Requirements */}
-              <View style={styles.requirementsContainer}>
-                <Text style={styles.requirementLabel}>Your password must contain:</Text>
-                <View style={styles.requirement}>
-                  <Text style={[styles.bullet, checkMinLength(password) && styles.bulletValid]}>
-                    ✓
-                  </Text>
-                  <Text style={styles.requirementText}>At least 8 characters</Text>
-                </View>
-                <View style={styles.requirement}>
-                  <Text style={[styles.bullet, checkMinDigits(password) && styles.bulletValid]}>
-                    ✓
-                  </Text>
-                  <Text style={styles.requirementText}>At least 2 digits</Text>
-                </View>
-              </View>
-
-              {/* Create Account Button */}
-              <TouchableOpacity
-                style={[styles.createButton, loading && styles.buttonDisabled]}
-                onPress={handleCreateAccount}
-                disabled={loading}
-                activeOpacity={0.8}
-              >
-                {loading ? (
-                  <ActivityIndicator color="white" />
-                ) : (
-                  <Text style={styles.createButtonText}>Create Account</Text>
-                )}
-              </TouchableOpacity>
-
-              {/* Sign In Link */}
-              <View style={styles.signInContainer}>
-                <Text style={styles.signInText}>HAVE AN ACCOUNT? </Text>
+            {/* Password input field */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>PASSWORD</Text>
+              <View style={styles.inputRow}>
+                <Text style={styles.icon}>🔒</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="••••••••"
+                  placeholderTextColor="#9CA3AF"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  editable={!loading}
+                />
+                {/* Button to show/hide password */}
                 <TouchableOpacity
-                  onPress={() => navigation.navigate('Login')}
+                  onPress={() => setShowPassword(!showPassword)}
                   disabled={loading}
                 >
-                  <Text style={styles.signInLink}>Sign In</Text>
+                  <Text style={styles.eyeIcon}>{showPassword ? '👁' : '👁‍🗨'}</Text>
                 </TouchableOpacity>
               </View>
+            </View>
+
+            {/* Password rule box */}
+            <View style={styles.requirementsBox}>
+              <Text style={styles.requirementsTitle}>Your password must contain:</Text>
+              <View style={styles.requirementRow}>
+                <Text style={styles.bullet}>•</Text>
+                <Text style={styles.requirementText}>At least 8 characters</Text>
+              </View>
+              <View style={styles.requirementRow}>
+                <Text style={styles.bullet}>•</Text>
+                <Text style={styles.requirementText}>2 digits</Text>
+              </View>
+            </View>
+
+            {/* Create account button */}
+            <TouchableOpacity
+              style={[styles.createButton, loading && styles.buttonDisabled]}
+              onPress={handleRegistration}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={styles.createButtonText}>Create Account</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* Go to Sign In screen */}
+            <View style={styles.signInSection}>
+              <Text style={styles.orText}>HAVE AN ACCOUNT?</Text>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Login')}
+                disabled={loading}
+                activeOpacity={0.8}
+                style={styles.signInButton}
+              >
+                <Text style={styles.signInButtonText}>Sign in</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </ScrollView>
@@ -193,32 +182,16 @@ export default Registration;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: '#2F3180',
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  appName: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#E5E7EB',
+    paddingHorizontal: 24,
+    paddingVertical: 40,
   },
   card: {
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 24,
     shadowColor: '#000',
@@ -229,16 +202,17 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: '600',
-    color: '#1E3A8A',
-    marginBottom: 4,
+    fontWeight: '700',
+    color: '#2F3180',
+    textAlign: 'center',
   },
-  subtitle2: {
+  subtitle: {
     fontSize: 13,
-    color: '#9CA3AF',
+    color: '#6B7280',
+    textAlign: 'center',
     marginBottom: 24,
   },
-  inputContainer: {
+  inputGroup: {
     marginBottom: 16,
   },
   label: {
@@ -248,12 +222,21 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     letterSpacing: 0.5,
   },
-  inputWrapper: {
+  inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    paddingBottom: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#F9FAFB',
+  },
+  input: {
+    flex: 1,
+    fontSize: 14,
+    color: '#1F2937',
+    paddingVertical: 0,
   },
   icon: {
     fontSize: 16,
@@ -264,70 +247,70 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6B7280',
   },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: '#1F2937',
-    paddingVertical: 0,
-  },
-  requirementsContainer: {
-    backgroundColor: '#F9FAFB',
+  requirementsBox: {
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
     borderRadius: 8,
     padding: 12,
+    backgroundColor: '#F9FAFB',
     marginBottom: 20,
   },
-  requirementLabel: {
+  requirementsTitle: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#374151',
+    color: '#1F2937',
     marginBottom: 8,
   },
-  requirement: {
+  requirementRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginBottom: 4,
   },
   bullet: {
-    fontSize: 14,
-    color: '#D1D5DB',
-    fontWeight: 'bold',
     marginRight: 8,
-    width: 16,
-  },
-  bulletValid: {
-    color: '#10B981',
+    color: '#1F2937',
+    fontSize: 14,
   },
   requirementText: {
     fontSize: 12,
-    color: '#6B7280',
+    color: '#374151',
   },
   createButton: {
     backgroundColor: '#EA580C',
-    paddingVertical: 14,
     borderRadius: 8,
+    paddingVertical: 14,
     alignItems: 'center',
     marginBottom: 16,
+  },
+  createButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 16,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
-  createButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  signInContainer: {
-    flexDirection: 'row',
+  signInSection: {
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  signInText: {
+  orText: {
     fontSize: 12,
-    color: '#6B7280',
     fontWeight: '500',
+    color: '#9CA3AF',
+    marginBottom: 12,
+    textAlign: 'center',
   },
-  signInLink: {
-    fontSize: 12,
-    color: '#EA580C',
-    fontWeight: '600',
+  signInButton: {
+    borderWidth: 1,
+    borderColor: '#2F3180',
+    borderRadius: 8,
+    paddingVertical: 12,
+    width: '100%',
+    alignItems: 'center',
+  },
+  signInButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2F3180',
   },
 });
