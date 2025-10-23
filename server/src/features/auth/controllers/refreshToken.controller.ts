@@ -24,7 +24,7 @@ export const refreshToken = async (req: Request, res: Response) => {
       role: decoded.role,
     });
 
-    return res.json({ accessToken: newAccessToken }); //Send the new access token back to the frontend
+    return res.json({ accessToken: newAccessToken });
 
   } catch (err) {
     return res.status(403).json({ message: "Invalid or expired refresh token" });

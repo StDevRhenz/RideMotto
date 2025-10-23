@@ -16,7 +16,10 @@ export const forgotPassword = async (req: Request, res: Response) => {
             return res.status(404).json({ message: "Email not found" });
         }
 
-        return res.status(200).json({ message: "OTP sent to email", otp: result });
+        return res.status(200).json({ 
+            message: "OTP sent to email",
+            // otp: result
+        });
 
     }catch(error: any){
         return res.status(500).json({ message: "Something went wrong", error: error.message });
