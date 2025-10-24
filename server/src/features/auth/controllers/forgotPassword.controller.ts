@@ -62,10 +62,9 @@ export const resetPassword = async (req: Request, res: Response) => {
       return res.status(400).json({ message: result.message });
     }
 
-    return res.status(200).json({ 
+    return res.status(200).json({
       message: result.message,
-      token: result.token,
-      refreshToken: result.refreshToken 
+      user: result.user,
     });
   } catch (error: any) {
     return res.status(500).json({ message: "Something went wrong", error: error.message });

@@ -23,6 +23,7 @@ import CustomerLocation from "../screens/customer/LocateLocation/CustomerLocatio
 
 // Mechanic Screens
 import MechanicTab from "./MechanicTab";
+import NewPassword from "../screens/auth/NewPassword";
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 
@@ -86,6 +87,11 @@ export default function AppNavigator() {
         <Stack.Screen
         name="Otp"
         component={Otp}
+        />
+
+        <Stack.Screen
+        name="NewPassword"
+        component={NewPassword}
         />
 
         {/* Main Tabs */}

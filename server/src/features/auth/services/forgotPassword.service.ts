@@ -102,6 +102,16 @@ export const resetPasswordService = async (email: string, newPassword: string) =
   return { 
     success: true, 
     message: "Password reset successfully", 
-    token,
-    refreshToken };
+    user: {
+      user_id: user.user_id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      image_url: user.image_url,
+      phone: user.phone,
+      address: user.address,
+      token,
+      refreshToken,
+    },
+  };
 };

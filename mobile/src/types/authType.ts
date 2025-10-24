@@ -71,7 +71,7 @@ export interface UpdateUserResponse {
 }
 
 // Request type for forgot password API
-export interface forgotPasswordRequest {
+export interface IforgotPasswordRequest {
   email: string;
 }
 
@@ -82,7 +82,7 @@ export interface forgotPasswordResponse {
 }
 
 // Request type for verify OTP API
-export interface verifyOTPRequest {
+export interface IverifyOTPRequest {
     email: string;
     otp: string;
 }
@@ -94,17 +94,26 @@ export interface verifyOTPResponse {
 }
 
 // Request type for reset password API
-export interface resetPasswordRequest {
+export interface IresetPasswordRequest {
     email: string;
-    new_password: string;
+    newPassword: string;
 }
 
 // Response type for reset password API
 export interface resetPasswordResponse {
-    message: string;
-    token?: string;
-    refreshToken?: string;
-    error?: string;
+  message: string;
+  user?: {
+    user_id: number;
+    name: string;
+    email: string;
+    role: 'customer' | 'mechanic' | 'admin' | 'staff';
+    image_url?: string;
+    phone?: string;
+    address?: string;
+    token: string;
+    refreshToken: string;
+  };
+  error?: string;
 }
 
 // Request type for refresh token API

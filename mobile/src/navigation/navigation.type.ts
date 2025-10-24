@@ -4,6 +4,7 @@ export type RootStackParams = {
   Registration: undefined;
   ForgotPassword: undefined;
   Otp: { email: string };
+  NewPassword: { email: string };
 
   // Customer Tabs
   CustomerTab: undefined;

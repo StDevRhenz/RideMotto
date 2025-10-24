@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../navigation/navigation.type';
+import { forgotPasswordRequest, verifyOTPRequest } from '../../services/authService';
+import { IforgotPasswordRequest, IRegisterRequest, IverifyOTPRequest } from '../../types/authType';
 
 
 type Props = NativeStackScreenProps<RootStackParams, 'Otp'>;
@@ -26,8 +28,21 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
   // shows loading spinner while verifying or resending
   const [loading, setLoading] = useState(false);
 
+  // cooldown timer (seconds) for resend
+  const [resendTimer, setResendTimer] = useState<number>(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   // to control focus between the 4 input boxes
   const inputRefs = useRef<(TextInput | null)[]>([]);
+
+  // cleanup interval on unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+    };
+  }, []);
 
   // runs whenever the user types in one of the input boxes
   const handleCodeChange = (text: string, index: number) => {
@@ -74,49 +89,82 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
   const handleVerify = async () => {
     // console.log(`${apiUrl} VERIFY TRIGGERED`);
     
+
     const entered = code.join(''); // combine all 4 digits
     if (entered.length < 4) {
       Alert.alert('Incomplete code', 'Please enter the full 4-digit code.');
       return;
     }
 
+    console.log(`${email}`)
+    console.log(`Users Entered: ${entered}`);
+
+    const otp = entered;
+    
+    const payload: IverifyOTPRequest = {email, otp}
+    
     setLoading(true);
     try {
-      // fake API call (you can replace this with real one later)
+      const res = await verifyOTPRequest(payload)
+
       setTimeout(() => {
         setLoading(false);
-        if (entered === '1234') {
-          // if correct code, go back to login screen
-          Alert.alert('Success', 'Code verified successfully', [
-            {
-              text: 'OK',
-              //LEMME ADJUST LATER
-              onPress: () => navigation.navigate('Login'),
-            },
-          ]);
-        } else {
-          // if wrong code
-          Alert.alert('Invalid code', 'The code you entered is incorrect.');
-        }
+
+        // Alert.alert(
+        //   entered === '1234' ? 'Success' : 'Invalid code',
+        //   en tered === '1234' ? 'Code verified successfully' : 'The code you entered is incorrect.',
+        //   entered === '1234'
+        //     ? [{
+        //         text: 'OK',
+        //         onPress: () => navigation.navigate('NewPassword'),
+        //       }]
+        //     : undefined
+        // );
       }, 1200);
     } catch (err) {
       setLoading(false);
       Alert.alert('Error', 'Something went wrong. Please try again.');
     }
+    navigation.navigate('NewPassword', {email})
+    setLoading(false);
   };
 
   // sends a new code to the user’s email
   const handleResend = async () => {
+    // prevent multiple resends while loading or during cooldown
+    if (loading || resendTimer > 0) return;
+
     setLoading(true);
+    const payload: IforgotPasswordRequest = { email };
     try {
-      // fake API resend (replace with your actual backend)
-      setTimeout(() => {
-        setLoading(false);
-        Alert.alert('Resent', `A new code has been sent to ${email || 'your email'}.`);
+      const res = await forgotPasswordRequest(payload);
+      console.log(res);
+
+      // Set timer to 40 seconds
+      setResendTimer(40);
+
+      // clear any existing interval
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+      }
+      timerRef.current = setInterval(() => {
+        setResendTimer(prev => {
+          if (prev <= 1) {
+            // stop timer when it reaches 0
+            if (timerRef.current) {
+              clearInterval(timerRef.current);
+              timerRef.current = null;
+            }
+            return 0;
+          }
+          return prev - 1;
+        });
       }, 1000);
-    } catch (err) {
+
       setLoading(false);
-      Alert.alert('Error', 'Failed to resend. Please try again.');
+    } catch (error) {
+      setLoading(false);
+      Alert.alert('Error', 'Failed to send verification code. Please try again.');
     }
   };
 
@@ -140,7 +188,7 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
             <Text style={styles.title}>Enter Verification Code</Text>
             <Text style={styles.sub}>
               We've sent a 4-digit code to{'\n'}
-              <Text style={styles.emailText}>{email || 'your@email.com'}</Text>
+              <Text style={styles.emailText}>{email}</Text>
             </Text>
 
             {/* label above input boxes */}
@@ -170,11 +218,21 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
             <TouchableOpacity
               style={styles.resendWrapper}
               onPress={handleResend}
-              disabled={loading}
+              // 1. In-update para ma-disable din habang may timer
+              disabled={loading || resendTimer > 0} 
             >
+              {/* 2. Ginawang conditional ang text */}
               <Text style={styles.resendText}>
-                Didn't receive the code?{' '}
-                <Text style={styles.resendLink}>Resend Code</Text>
+                {resendTimer > 0 ? (
+                  // Habang may timer, ipakita ito:
+                  `Resend code in ${resendTimer}s`
+                ) : (
+                  // Pagkatapos ng timer, ipakita ang original text:
+                  <>
+                    Didn't receive the code?{' '}
+                    <Text style={styles.resendLink}>Resend Code</Text>
+                  </>
+                )}
               </Text>
             </TouchableOpacity>
 

@@ -8,9 +8,9 @@ export const sendEmail = async ({ email, name }: { email: string, name: string }
       return;
     }
 
-    const otp = generateOTP();
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
-    console.log(`Generated OTP: ${otp}, Expiry: ${otpExpiry}`);
+  const otp = generateOTP();
+  const otpExpiry = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+  console.log(`Generated OTP: ${otp}, Expiry: ${otpExpiry}`);
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
@@ -31,9 +31,9 @@ export const sendEmail = async ({ email, name }: { email: string, name: string }
 
         <p>Ang iyong One-Time Password (OTP) ay:</p>
         <h1 style="color: #000000ff; font-size: 32px; letter-spacing: 4px;">${otp}</h1>
-        
-        <p>This code will expire in <b>10 minutes</b>. If you didn’t request a password reset, please ignore this email.</p>
-        
+
+        <p>This code will expire in <b>5 minutes</b>. If you didn’t request a password reset, please ignore this email.</p>
+
         <p>Thank you,<br/>
         <b>The RideMotto Team 🏍️</b></p>
 

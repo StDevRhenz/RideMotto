@@ -15,6 +15,9 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { forgotPasswordRequest } from '../../services/authService';
+import { IforgotPasswordRequest } from '../../types/authType';
+
 const ForgotPassword = () => {
   // 🔹 Navigation setup to move between screens
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -25,7 +28,8 @@ const ForgotPassword = () => {
 
   // 🔹 Function that runs when "Send OTP" button is clicked
   const handleSendOTP = async () => {
-    // Check if email is empty
+    setLoading(true); // Show loading spinner
+
     if (!email) {
       Alert.alert('Error', 'Please enter your email address');
       return;
@@ -38,12 +42,14 @@ const ForgotPassword = () => {
       return;
     }
 
-    setLoading(true); // Show loading spinner
+    const payload: IforgotPasswordRequest = { email }
+
     try {
-      // Simulate sending OTP (you’ll replace this with real logic later)
+      const res = await forgotPasswordRequest(payload)
+      console.log(res);
+
       setTimeout(() => {
         setLoading(false);
-        // Go to Passcode screen and pass the email to it
         navigation.navigate('Otp', { email });
       }, 1500);
     } catch (error) {
