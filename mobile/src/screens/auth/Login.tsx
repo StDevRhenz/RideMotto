@@ -15,7 +15,6 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-
 import { loginRequest } from '../../services/authService';
 import { saveUserSession } from '../../utils/authStorage';
 import { ILoginRequest } from "../../types/authType";
@@ -29,42 +28,29 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
-
-    console.log(`User Input: ${email} and ${password}`);
-
     setLoading(true);
-
-    const payload: ILoginRequest = {email, password}
-
+    const payload: ILoginRequest = { email, password };
     try {
       const res = await loginRequest(payload);
-      console.log('Login Success:', res);
-     if (!res.user || !res.user.token) {
-      throw new Error("Token missing in backend response");
-    }
-    await saveUserSession(res.user);
-
-    const target = res.user.role === "mechanic" ? "MechanicTab" : "CustomerTab";
-    
-    setTimeout(() => {
+      if (res.user && res.user.token) {
+        await saveUserSession(res.user);
+        const target = res.user.role === "mechanic" ? "MechanicTab" : "CustomerTab";
+        navigation.reset({
+          index: 0,
+          routes: [
+            {
+              name: target,
+              params: { user: res.user },
+            },
+          ],
+        });
+      } else {
+        Alert.alert('Error', res.message || res.error || 'Login failed.');
+      }
+    } catch (error: any) {
+      Alert.alert('Check you internet Connection.');
+    } finally {
       setLoading(false);
-      navigation.reset({
-        index: 0,
-        routes: [{
-          name: target, 
-          params: { user: res.user}}
-        ],
-      });
-    }, 1000);
-
-    } catch (error) {
-      console.error('Login failed:', error);
-      setLoading(false);
-      Alert.alert('Error', 'Login failed. Please try again.');
     }
   };
 
