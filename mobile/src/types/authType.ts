@@ -22,13 +22,10 @@ export interface LoginResponse {
 }
 
 // Request type for register API
-export interface RegisterRequest {
-  role: string;
+export interface IRegisterRequest {
   name: string;
   email: string;
   password: string;
-  phone: string;
-  address: string;
 }
 
 // Response type for register API

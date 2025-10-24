@@ -16,9 +16,16 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+
+
+import { ILoginRequest, IRegisterRequest } from '../../types/authType';
+import { loginRequest, registerRequest } from '../../services/authService';
+import { saveUserSession } from '../../utils/authStorage';
+
 const Registration = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [fullName, setFullName] = useState(''); // stores user's full name
+  
+  const [name, setName] = useState(''); // stores user's name
   const [email, setEmail] = useState(''); // stores user's email
   const [password, setPassword] = useState(''); // stores user's password
   const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
@@ -32,7 +39,7 @@ const Registration = () => {
 
   const handleRegistration = async () => {
     // checks if all fields are filled
-    if (!fullName || !email || !password) {
+    if (!name || !email || !password) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
     }
@@ -43,13 +50,24 @@ const Registration = () => {
       return;
     }
 
-    setLoading(true); // start loading animation
+    setLoading(true);
+
+    const payload: IRegisterRequest = { name, email, password }
+
     try {
-      // fake success response (you can replace this with actual registration code later)
+      const res = await registerRequest(payload)
+
+      await saveUserSession(res.user);
+      
       setTimeout(() => {
         setLoading(false);
         Alert.alert('Success', 'Account created successfully!', [
-          { text: 'OK', onPress: () => navigation.navigate('Login') },
+          { text: 'OK', onPress: () => 
+            // navigation.navigate('Profile')},
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "CustomerTab", params: { screen: "Profile" } }],
+        })}
         ]);
       }, 1500);
     } catch (error) {
@@ -82,8 +100,8 @@ const Registration = () => {
                   style={styles.input}
                   placeholder="Kean Santos"
                   placeholderTextColor="#9CA3AF"
-                  value={fullName}
-                  onChangeText={setFullName}
+                  value={name}
+                  onChangeText={setName}
                   editable={!loading}
                 />
               </View>
