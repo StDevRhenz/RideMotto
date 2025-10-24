@@ -67,7 +67,11 @@ Backend Course
 
 
 
+💡 Rule of thumb:
 
+Persistence and cross-app sessions → AsyncStorage
+Temporary data between screens → params
+Frequent global access → Context/Redux
 
 
 Register route.

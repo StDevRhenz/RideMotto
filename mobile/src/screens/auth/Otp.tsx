@@ -1,4 +1,3 @@
-// src/screens/auth/Passcode.tsx
 import React, { useRef, useState } from 'react';
 import {
   View,
@@ -15,12 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../navigation/navigation.type';
 
-type Props = NativeStackScreenProps<RootStackParams, 'Passcode'>;
 
-const Passcode: React.FC<Props> = ({ route, navigation }) => {
+type Props = NativeStackScreenProps<RootStackParams, 'Otp'>;
+
+const Otp: React.FC<Props> = ({ route, navigation }) => {
   // get the email passed from the previous screen
   const email = route.params?.email ?? '';
-
   // store each number of the 4-digit code in an array
   const [code, setCode] = useState<string[]>(['', '', '', '']);
 
@@ -73,6 +72,8 @@ const Passcode: React.FC<Props> = ({ route, navigation }) => {
 
   // checks if the entered code is correct
   const handleVerify = async () => {
+    // console.log(`${apiUrl} VERIFY TRIGGERED`);
+    
     const entered = code.join(''); // combine all 4 digits
     if (entered.length < 4) {
       Alert.alert('Incomplete code', 'Please enter the full 4-digit code.');
@@ -89,6 +90,7 @@ const Passcode: React.FC<Props> = ({ route, navigation }) => {
           Alert.alert('Success', 'Code verified successfully', [
             {
               text: 'OK',
+              //LEMME ADJUST LATER
               onPress: () => navigation.navigate('Login'),
             },
           ]);
@@ -201,7 +203,7 @@ const Passcode: React.FC<Props> = ({ route, navigation }) => {
   );
 };
 
-export default Passcode;
+export default Otp;
 
 // styling for the screen
 const styles = StyleSheet.create({

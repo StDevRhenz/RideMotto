@@ -1,5 +1,5 @@
 import { StyleSheet, Text, TouchableOpacity, Image } from 'react-native';
-import React from 'react';
+import React, { useEffect, useState,  } from 'react';
 
 // For Screen Navigation (Important)
 import { RootStackParams } from '../../navigation/navigation.type';
@@ -8,13 +8,27 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Rhenz from '../../../assets/images/rhenz.jpeg';
+import { getUserSession } from "../../utils/authStorage";
 
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const [user, setUser] = useState<{ userName?: string } | null>(null);
+
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      const session = await getUserSession();
+      console.log("Logged-in user data:", session);
+      setUser(session);
+    };
+
+
+    fetchUser();
+  }, []);
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Customer Home</Text>
+      <Text style={styles.title}>Hello kneega {user?.userName} </Text>
 
       <Image source={Rhenz} style={{width: 150, height: 150}} />
 

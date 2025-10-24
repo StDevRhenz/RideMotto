@@ -44,7 +44,7 @@ const ForgotPassword = () => {
       setTimeout(() => {
         setLoading(false);
         // Go to Passcode screen and pass the email to it
-        navigation.navigate('Passcode', { email });
+        navigation.navigate('Otp', { email });
       }, 1500);
     } catch (error) {
       setLoading(false);
