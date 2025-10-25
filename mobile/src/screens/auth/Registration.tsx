@@ -29,50 +29,49 @@ const Registration = () => {
   const [email, setEmail] = useState(''); // stores user's email
   const [password, setPassword] = useState(''); // stores user's password
   const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
+  const [confirmPassword, setConfirmPassword] = useState(''); // stores confirm password
   const [loading, setLoading] = useState(false); // shows loading spinner when submitting
+  const [errorMsg, setErrorMsg] = useState(''); // backend error/message
 
-  // checks if password has at least 8 characters and 2 numbers
-  const validatePassword = (pwd: string) => {
-    const digitCount = (pwd.match(/\d/g) || []).length;
-    return pwd.length >= 8 && digitCount >= 2;
-  };
 
   const handleRegistration = async () => {
-    // checks if all fields are filled
-    if (!name || !email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
-
-    // checks password strength
-    if (!validatePassword(password)) {
-      Alert.alert('Error', 'Password must be at least 8 characters with 2 digits');
-      return;
-    }
-
+    setErrorMsg('');
     setLoading(true);
-
-    const payload: IRegisterRequest = { name, email, password }
-
+    const payload: IRegisterRequest = { name, email, password, confirmPassword };
     try {
-      const res = await registerRequest(payload)
-
-      await saveUserSession(res.user);
-      
-      setTimeout(() => {
+      const res = await registerRequest(payload);
+      if (res.user) {
+        await saveUserSession(res.user);
         setLoading(false);
-        Alert.alert('Success', 'Account created successfully!', [
-          { text: 'OK', onPress: () => 
-            // navigation.navigate('Profile')},
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "CustomerTab", params: { screen: "Profile" } }],
-        })}
+        Alert.alert('Success', res.message || 'Account created successfully!', [
+          {
+            text: 'OK',
+            onPress: () =>
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'CustomerTab', params: { screen: 'Profile' } }],
+              }),
+          },
         ]);
-      }, 1500);
-    } catch (error) {
+      } else {
+        setLoading(false);
+        setErrorMsg(res.message || 'Registration failed.');
+      }
+    } catch (error: any) {
       setLoading(false);
-      Alert.alert('Error', 'Registration failed. Please try again.');
+      let msg = 'Registration failed. Please try again.';
+      
+      if (error && typeof error.message === 'string') {
+        try {
+          const parsed = JSON.parse(error.message);
+          if (parsed && parsed.message) {
+            msg = parsed.message;
+          }
+        } catch {
+          msg = error.message;
+        }
+      }
+      setErrorMsg(msg);
     }
   };
 
@@ -149,17 +148,24 @@ const Registration = () => {
               </View>
             </View>
 
-            {/* Password rule box */}
-            <View style={styles.requirementsBox}>
-              <Text style={styles.requirementsTitle}>Your password must contain:</Text>
-              <View style={styles.requirementRow}>
-                <Text style={styles.bullet}>•</Text>
-                <Text style={styles.requirementText}>At least 8 characters</Text>
+            {/* Confirm Password input field */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>CONFIRM PASSWORD</Text>
+              <View style={styles.inputRow}>
+                <Text style={styles.icon}>🔒</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="••••••••"
+                  placeholderTextColor="#9CA3AF"
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry={!showPassword}
+                  editable={!loading}
+                />
               </View>
-              <View style={styles.requirementRow}>
-                <Text style={styles.bullet}>•</Text>
-                <Text style={styles.requirementText}>2 digits</Text>
-              </View>
+                {!!errorMsg && (
+                  <Text style={styles.errorMsg}>{errorMsg}</Text>
+                )}
             </View>
 
             {/* Create account button */}
@@ -330,5 +336,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#2F3180',
+  },
+  errorMsg: {
+    color: '#DC2626',
+    fontSize: 12,
+    // marginTop: 10,
+    marginLeft: 4,
+    textAlign: 'left',
   },
 });

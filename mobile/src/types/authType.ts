@@ -26,6 +26,7 @@ export interface IRegisterRequest {
   name: string;
   email: string;
   password: string;
+  confirmPassword?: string;
 }
 
 // Response type for register API
@@ -77,8 +78,8 @@ export interface IforgotPasswordRequest {
 
 // Response type for forgot password API
 export interface forgotPasswordResponse {
-    message: string ;
-    error?: string;
+  message: string;
+  error?: string;
 }
 
 // Request type for verify OTP API
@@ -89,7 +90,7 @@ export interface IverifyOTPRequest {
 
 // Response type for verify OTP API
 export interface verifyOTPResponse {
-    message: string ;
+    message: string;
     error?: string;
 }
 
@@ -117,12 +118,18 @@ export interface resetPasswordResponse {
 }
 
 // Request type for refresh token API
-export interface refreshTokenRequest {
-    refreshToken: string;
+export interface IrefreshTokenRequest {
+  refreshToken: string;
 }
 
 // Response type for refresh token API
 export interface refreshTokenResponse {
-    accessToken: string;
-    error?: string;
+  accessToken: string;
+  user: {
+    user_id: string;
+    name: string;
+    email: string;
+    role: 'customer' | 'mechanic' | 'admin' | 'staff';
+  };
+  error?: string;
 }

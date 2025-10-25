@@ -7,30 +7,25 @@ export const verifyJWT = (req: Request, res: Response, next: NextFunction) => {
   const authHeader = req.headers.authorization;
 
   if (!JWT_SECRET) {
-    console.error("JWT_SECRET is not defined");
-    return res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Server misconfiguration" });
   }
 
-
   if (!authHeader) {
-    return res.status(401).json({ message: "Token required" });
+    return res.status(401).json({ valid: false, message: "Token required" });
   }
 
   const token = authHeader.split(" ")[1];
 
   try {
-    const decoded = jwt.verify(
-      token, 
-      JWT_SECRET, 
-      {
-        algorithms: ["HS256"],
-        issuer: "RideMottoBackend"
-      });
+    const decoded = jwt.verify(token, JWT_SECRET, {
+      algorithms: ["HS256"],
+      issuer: "RideMottoBackend",
+    }) as jwt.JwtPayload;
 
     (req as any).user = decoded;
-    next();
-    
+
+    return res.json({ valid: true, user: decoded });
   } catch (error) {
-    return res.status(403).json({ message: "Invalid or expired token" });
+    return res.status(403).json({ valid: false, message: "Invalid or expired token" });
   }
 };

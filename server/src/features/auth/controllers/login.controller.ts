@@ -9,14 +9,14 @@ export const loginUser = async (req: Request<{}, {}, ILoginRequest>, res: Respon
     const result = await login(email, password);
 
     if (result.error) {
-      return res.status(401).json(result);
+      return res.status(400).json(result);
     }
     return res.status(200).json(result);
 
   } catch (error: any) {
     return res.status(500).json({ 
       message: "Something went wrong", 
-      error: error.message
+      // error: error.message
     });
   }
 

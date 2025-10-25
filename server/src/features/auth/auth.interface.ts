@@ -39,6 +39,7 @@ export interface IRegisterRequest {
     name: string;
     email: string;
     password: string;
+    confirmPassword?: string;
     role?: 'customer' | 'mechanic' | 'admin' | 'staff';
     phone?: string;
     address?: string;
@@ -70,6 +71,7 @@ export interface IUpdateUserRequest {
     address?: string;
     image_url?: string;
 }
+
 export interface IUpdateUserResponse {
     message: string ;
     user?: {
@@ -82,5 +84,25 @@ export interface IUpdateUserResponse {
         address?: string;
         image_url?: string;
     };
+    error?: string;
+}
+
+export interface IforgotPasswordRequest {
+  email: string;
+}
+
+export interface IforgotPasswordResponse {
+    message: string;
+    otp?: string;
+    error?: string;
+}
+
+export interface IverifyOTPRequest {
+    email: string;
+    otp: string;
+}
+export interface IverifyOTPResponse {
+    message: string;
+    success?: boolean;
     error?: string;
 }

@@ -8,8 +8,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { RootStackParams } from "./navigation.type";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { getUserSession} from "../utils/authStorage";
+import { getUserSession, removeUserSession, saveUserSession} from "../utils/authStorage";
 
 // Auth Screens
 import Login from "../screens/auth/Login";
@@ -24,23 +23,54 @@ import CustomerLocation from "../screens/customer/LocateLocation/CustomerLocatio
 // Mechanic Screens
 import MechanicTab from "./MechanicTab";
 import NewPassword from "../screens/auth/NewPassword";
+import { verifyTokenRequest, refreshTokenRequest} from "../services/authService";
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 
 export default function AppNavigator() {
   const [loading, setLoading] = useState(true);
   const [userSession, setUserSession] = useState<Record<string, string> | null>(null);
-
+  
   useEffect(() => {
-    //initial Starting point of the app.
     const init = async () => {
       try {
         const session = await getUserSession();
+
         if (session && session.token) {
-          setUserSession(session);
+          const valid = await verifyTokenRequest(session.token);
+
+          if (valid) {
+            console.log("Token is valid");
+            setUserSession(session);
+          } else {
+            console.log("Token expired, trying refresh...");
+
+            const refreshData = { refreshToken: session.refreshToken };
+            const newTokens = await refreshTokenRequest(refreshData);
+
+            if (newTokens?.accessToken) {
+              const updatedSession = {
+                ...session,
+                token: newTokens.accessToken,
+              };
+
+              await saveUserSession(updatedSession);
+              setUserSession(updatedSession);
+              console.log("Token refreshed successfully");
+            } else {
+              console.log("Refresh failed, logging out...");
+              await removeUserSession();
+              setUserSession(null);
+            }
+          }
+        } else {
+          console.log("No session found.");
+          setUserSession(null);
         }
       } catch (error) {
-        console.error("Error fetching session:", error);
+        console.error("Error verifying or refreshing token:", error);
+        await removeUserSession();
+        setUserSession(null);
       } finally {
         setLoading(false);
       }

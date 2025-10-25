@@ -35,6 +35,9 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
   // to control focus between the 4 input boxes
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
+  const [errorMsg, setErrorMsg] = useState('');
+
+
   // cleanup interval on unmount
   useEffect(() => {
     return () => {
@@ -85,49 +88,48 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
     }
   };
 
-  // checks if the entered code is correct
-  const handleVerify = async () => {
-    // console.log(`${apiUrl} VERIFY TRIGGERED`);
-    
+const handleVerify = async () => {
+  const entered = code.join('');
 
-    const entered = code.join(''); // combine all 4 digits
-    if (entered.length < 4) {
-      Alert.alert('Incomplete code', 'Please enter the full 4-digit code.');
+  const payload: IverifyOTPRequest = { email, otp: entered };
+  setLoading(true);
+  setErrorMsg('');
+
+  try {
+    const res = await verifyOTPRequest(payload);
+
+    if (res.message !== 'OTP verified successfully') {
+      setErrorMsg(res.message); 
       return;
     }
 
-    console.log(`${email}`)
-    console.log(`Users Entered: ${entered}`);
+    navigation.replace('NewPassword', { email });
 
-    const otp = entered;
-    
-    const payload: IverifyOTPRequest = {email, otp}
-    
-    setLoading(true);
-    try {
-      const res = await verifyOTPRequest(payload)
+  } catch (error: any) {
+    let msg = 'Check your internet connection.';
 
-      setTimeout(() => {
-        setLoading(false);
-
-        // Alert.alert(
-        //   entered === '1234' ? 'Success' : 'Invalid code',
-        //   en tered === '1234' ? 'Code verified successfully' : 'The code you entered is incorrect.',
-        //   entered === '1234'
-        //     ? [{
-        //         text: 'OK',
-        //         onPress: () => navigation.navigate('NewPassword'),
-        //       }]
-        //     : undefined
-        // );
-      }, 1200);
-    } catch (err) {
-      setLoading(false);
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+    if (error && typeof error.message === 'string') {
+      try {
+        const parsed = JSON.parse(error.message); 
+        if (parsed?.message) {
+          msg = parsed.message;
+        } else if (parsed?.error) {
+          msg = parsed.error;
+        } else {
+          msg = error.message;
+        }
+      } catch {
+        msg = error.message;
+      }
     }
-    navigation.navigate('NewPassword', {email})
+
+    setErrorMsg(msg);
+  } finally {
     setLoading(false);
-  };
+  }
+};
+
+
 
   // sends a new code to the user’s email
   const handleResend = async () => {
@@ -213,6 +215,8 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
                 />
               ))}
             </View>
+
+            {!!errorMsg && <Text style={styles.errorMsg}>{errorMsg}</Text>}
 
             {/* resend code link */}
             <TouchableOpacity
@@ -384,5 +388,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     marginTop: 6,
+  },
+  errorMsg: {
+    color: '#DC2626',
+    fontSize: 12,
+    marginBottom: 6,
+    marginLeft: 4,
   },
 });

@@ -7,24 +7,38 @@ const JWT_SECRET = process.env.JWT_SECRET;
 
 export const login = async (email: string, password: string): Promise<ILoginResponse> => {
   if (!JWT_SECRET) {
-    return { message: "Internal server error", error: "JWT_SECRET not defined" };
+    return { 
+      message: "Internal server error", 
+      error: "JWT_SECRET not defined" 
+    };
   }
 
   if (!email || !password) {
     console.log("No Email or Password provided for login");
-    return { message: "Email and password are required", error: "Missing credentials" };
+    return { 
+      message: "Email and password are required", 
+      // error: "Missing credentials" 
+    };
   }
+
+  console.log(`\nAttempting login for email: ${email} and password: ${password}`);
 
   const user = await findUserByEmail(email);
   if (!user) {
     console.log("User not found");
-    return { message: "Invalid email or password", error: "User not found" };
+    return { 
+      message: "Invalid email or password", 
+      // error: "User not found" 
+    };
   }
 
   const isMatch = await comparePasswords(password, user.password);
   if (!isMatch) {
     console.log("Incorrect password");
-    return { message: "Invalid email or password", error: "Incorrect password" };
+    return { 
+      message: "Invalid email or password", 
+      // error: "Incorrect password" 
+    };
   }
 
   const payload = {
@@ -36,8 +50,6 @@ export const login = async (email: string, password: string): Promise<ILoginResp
 
   const token = generateToken(payload);
   const refreshToken = generateRefreshToken(payload);
-
-  console.log(`User ${email} logged in successfully`);
 
   return {
     message: "Login successful",

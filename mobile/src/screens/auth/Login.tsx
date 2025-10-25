@@ -15,9 +15,9 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { loginRequest } from '../../services/authService';
-import { saveUserSession } from '../../utils/authStorage';
-import { ILoginRequest } from "../../types/authType";
+import { useAuth } from '../../hooks/useAuth';
+import Loading from '../component/loadingScreen';
+
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -25,138 +25,122 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const { login, loading, errorMsg, setErrorMsg } = useAuth();
   
   const handleLogin = async () => {
-    setLoading(true);
-    const payload: ILoginRequest = { email, password };
-    try {
-      const res = await loginRequest(payload);
-      if (res.user && res.user.token) {
-        await saveUserSession(res.user);
-        const target = res.user.role === "mechanic" ? "MechanicTab" : "CustomerTab";
-        navigation.reset({
-          index: 0,
-          routes: [
-            {
-              name: target,
-              params: { user: res.user },
-            },
-          ],
-        });
-      } else {
-        Alert.alert('Error', res.message || res.error || 'Login failed.');
-      }
-    } catch (error: any) {
-      Alert.alert('Check you internet Connection.');
-    } finally {
-      setLoading(false);
-    }
+
+// Backend sends: {"message":"Email not found"} (as text).
+
+// Frontend receives: error.message = '{"message":"Email not found"}'.
+
+// parse it → get object → read parsed.message → show to user.
+
+    setErrorMsg('');
+    await login(email, password);
   };
-
-
-
-
   
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.container}>
-        <View style={styles.content}>
-          {/* App header (logo/title area) */}
-          <View style={styles.header}>
-            <Text style={styles.appName}>RideMotto</Text>
-            <Text style={styles.subtitle}>Your journey, our mission</Text>
-          </View>
-
-          {/* White box containing the login form */}
-          <View style={styles.card}>
-            <Text style={styles.title}>Welcome Back</Text>
-
-            {/* Email input field */}
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>EMAIL</Text>
-              <View style={styles.inputWrapper}>
-                <Text style={styles.icon}>✉</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="your@email.com"
-                  placeholderTextColor="#9CA3AF"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  editable={!loading}
-                />
-              </View>
+    <>
+      <Loading visible={loading} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.container}
+      >
+        <SafeAreaView style={styles.container}>
+          <View style={styles.content}>
+            {/* App header (logo/title area) */}
+            <View style={styles.header}>
+              <Text style={styles.appName}>RideMotto</Text>
+              <Text style={styles.subtitle}>Your journey, our mission</Text>
             </View>
 
-            {/* Password input field */}
-            <View style={styles.inputContainer}>
-              <Text style={styles.label}>PASSWORD</Text>
-              <View style={styles.inputWrapper}>
-                <Text style={styles.icon}>🔒</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="•••••••"
-                  placeholderTextColor="#9CA3AF"
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  editable={!loading}
-                />
-                {/* Button to show/hide password */}
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  disabled={loading}
-                >
-                  <Text style={styles.eyeIcon}>{showPassword ? '👁' : '👁‍🗨'}</Text>
-                </TouchableOpacity>
+            {/* White box containing the login form */}
+            <View style={styles.card}>
+              <Text style={styles.title}>Welcome Back</Text>
+
+              {/* Email input field */}
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>EMAIL</Text>
+                <View style={styles.inputWrapper}>
+                  <Text style={styles.icon}>✉</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="your@email.com"
+                    placeholderTextColor="#9CA3AF"
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    editable={!loading}
+                  />
+                </View>
               </View>
-            </View>
 
-            {/* Forgot password button */}
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ForgotPassword')}
-              disabled={loading}
-            >
-              <Text style={styles.forgotPassword}>Forgot Password?</Text>
-            </TouchableOpacity>
+              {/* Password input field */}
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>PASSWORD</Text>
+                <View style={styles.inputWrapper}>
+                  <Text style={styles.icon}>🔒</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="•••••••"
+                    placeholderTextColor="#9CA3AF"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    editable={!loading}
+                  />
+                  {/* Button to show/hide password */}
+                  <TouchableOpacity
+                    onPress={() => setShowPassword(!showPassword)}
+                    disabled={loading}
+                  >
+                    <Text style={styles.eyeIcon}>{showPassword ? '👁' : '👁‍🗨'}</Text>
+                  </TouchableOpacity>
+                </View>
+                {/* Error message below password */}
+                {!!errorMsg && (
+                  <Text style={styles.errorMsg}>{errorMsg}</Text>
+                )}
+              </View>
 
-            {/* Sign in button */}
-            <TouchableOpacity
-              style={[styles.signInButton, loading && styles.buttonDisabled]}
-              onPress={handleLogin}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              {loading ? (
-                <ActivityIndicator color="white" />
-              ) : (
+              {/* Forgot password button */}
+              <TouchableOpacity
+                onPress={() => navigation.navigate('ForgotPassword')}
+                disabled={loading}
+              >
+                <Text style={styles.forgotPassword}>Forgot Password?</Text>
+              </TouchableOpacity>
+
+              {/* Sign in button */}
+              <TouchableOpacity
+                style={[styles.signInButton, loading && styles.buttonDisabled]}
+                onPress={handleLogin}
+                disabled={loading}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.signInButtonText}>Sign In</Text>
-              )}
-            </TouchableOpacity>
+              </TouchableOpacity>
 
-            {/* Small text before create account */}
-            <View style={styles.dividerContainer}>
-              <Text style={styles.dividerText}>NEW HERE?</Text>
+              {/* Small text before create account */}
+              <View style={styles.dividerContainer}>
+                <Text style={styles.dividerText}>NEW HERE?</Text>
+              </View>
+
+              {/* Go to create account page */}
+              <TouchableOpacity
+                style={styles.createAccountButton}
+                onPress={() => navigation.navigate('Registration')}
+                disabled={loading}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.createAccountText}>Create Account</Text>
+              </TouchableOpacity>
             </View>
-
-            {/* Go to create account page */}
-            <TouchableOpacity
-              style={styles.createAccountButton}
-              onPress={() => navigation.navigate('Registration')}
-              disabled={loading}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.createAccountText}>Create Account</Text>
-            </TouchableOpacity>
           </View>
-        </View>
-      </SafeAreaView>
-    </KeyboardAvoidingView>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </>
   );
 };
 
@@ -280,5 +264,11 @@ const styles = StyleSheet.create({
     color: '#2F3180',
     fontSize: 14,
     fontWeight: '700',
+  },
+  errorMsg: {
+    color: '#DC2626',
+    fontSize: 12,
+    marginTop: 6,
+    marginLeft: 4,
   },
 });

@@ -13,11 +13,14 @@ import {
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IresetPasswordRequest } from '../../types/authType';
 import { resetPasswordRequest } from '../../services/authService';
+
+
+import { saveUserSession } from '../../utils/authStorage';
+
 
 type Props = NativeStackScreenProps<RootStackParams, 'NewPassword'>;
 
@@ -26,37 +29,56 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const handleNavigate = async () => {
-    console.log(`Email: ${emailParam}, New Password: ${password}`);
-    
-    const email = emailParam;
-    const newPassword = password;
+const handleNavigate = async () => {
+  setErrorMsg('');
+  setLoading(true);
 
-    const payload: IresetPasswordRequest = { email, newPassword }
+  const payload: IresetPasswordRequest = { email: emailParam, newPassword: password };
 
-    try{
-        const res = await resetPasswordRequest(payload);
-        console.log(res)
+  try {
+    const res = await resetPasswordRequest(payload);
 
-    }catch (error) {
-        setLoading(false);
+    if (res.user) {
+      await saveUserSession(res.user);
     }
-
-
+    
     navigation.reset({
       index: 0,
       routes: [
         {
           name: 'CustomerTab',
-          params: {
-            screen: 'Profile',
-            params: { email: emailParam },
-          },
+          params: { screen: 'Profile', params: { email: emailParam } },
         },
       ],
     });
-  };
+
+    
+
+
+  } catch (error: any) {
+    let msg = 'Check your internet connection.';
+    if (error && typeof error.message === 'string') {
+      try {
+        const parsed = JSON.parse(error.message);
+        if (parsed?.message) {
+          msg = parsed.message;
+        } else if (parsed?.error) {
+          msg = parsed.error;
+        } else {
+          msg = error.message;
+        }
+      } catch {
+        msg = error.message;
+      }
+    }
+    setErrorMsg(msg); 
+  } finally {
+    setLoading(false);
+  }
+};
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -66,7 +88,7 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
         <View style={styles.card}>
           <Text style={styles.title}>Change Password</Text>
           <Text style={{textAlign: 'center', marginBottom: 8, color: '#888'}}>Email: {emailParam}</Text>
-          <View style={[styles.inputWrapper, {marginBottom: 20}]}> 
+          <View style={[styles.inputWrapper, {marginBottom: 5}]}> 
             <Text style={styles.icon}>🔒</Text>
             <TextInput
               style={styles.input}
@@ -81,12 +103,16 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
               <Text style={styles.eyeIcon}>{showPassword ? '👁' : '👁‍🗨'}</Text>
             </TouchableOpacity>
           </View>
+
+          {!!errorMsg && <Text style={styles.errorMsg}>{errorMsg}</Text>}
+          
           <TouchableOpacity
             style={styles.confirmBtn}
             onPress={handleNavigate}
           >
             <Text style={styles.confirmText}>Confirm</Text>
           </TouchableOpacity>
+          
         </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
@@ -164,5 +190,11 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  errorMsg: {
+    color: '#DC2626',
+    fontSize: 12,
+    marginBottom: 20,
+    marginLeft: 4,
   },
 });

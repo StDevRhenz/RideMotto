@@ -12,28 +12,29 @@ const router = Router();
 
 // Public routes
 
-//login
+//login ✔
 router.post("/login", loginRateLimiter, loginUser);
 
-// Refresh token
-router.post("/refresh-token", loginRateLimiter, refreshToken);
-
-// Register
+// Register ✔
 router.post("/register", loginRateLimiter, registerUser);
 
-// Update user details
-//it can be use for updating user profile details like name, phone, address, email, image_url
-router.put("/update", loginRateLimiter, verifyJWT, updateUser);
-
-// Forgot password
+// Forgot password ✔
 router.post("/forgot-password", loginRateLimiter, forgotPassword);
 
-// Verify OTP
+// Verify OTP ✔
 router.post("/verify-otp", loginRateLimiter, verifyOTP);
 
-// Reset Password
+// Reset Password ✔
 router.post("/reset-password", loginRateLimiter, resetPassword);
 
+// verify JWT ✔
+router.post("/verify-token", loginRateLimiter, verifyJWT);
 
+// Refresh token ✔
+router.post("/refresh-token", loginRateLimiter, refreshToken);
+
+// Update user details ✔
+//it can be use for updating user profile details like name, phone, address, email, image_url
+router.put("/update", loginRateLimiter, verifyJWT, updateUser);
 
 export default router;

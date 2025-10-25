@@ -85,7 +85,7 @@ export const resetPasswordService = async (email: string, newPassword: string) =
     console.log("Reset Password: Weak password provided");
     return {
       success: false,
-      message: "Weak password. It must be at least 8 characters long and contain at least 2 numbers.",
+      message: "Password too weak. Minimum 8 characters and 2 numbers required.",
     };
   }
 
@@ -102,6 +102,8 @@ export const resetPasswordService = async (email: string, newPassword: string) =
   return { 
     success: true, 
     message: "Password reset successfully", 
+    token,
+    refreshToken,
     user: {
       user_id: user.user_id,
       name: user.name,

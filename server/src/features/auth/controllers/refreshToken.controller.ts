@@ -12,6 +12,8 @@ export const refreshToken = async (req: Request, res: Response) => {
     return;
   }
 
+  console.log("\nReceived refresh token:", refreshToken);
+
   try {
     const decoded = jwt.verify(refreshToken, REFRESH_SECRET, {
       issuer: "RideMottoBackend",
@@ -23,9 +25,16 @@ export const refreshToken = async (req: Request, res: Response) => {
       email: decoded.email,
       role: decoded.role,
     });
-
-    return res.json({ accessToken: newAccessToken });
-
+    
+    return res.json({
+      accessToken: newAccessToken,
+      user: {
+        user_id: decoded.user_id,
+        name: decoded.name,
+        email: decoded.email,
+        role: decoded.role,
+      },
+    });
   } catch (err) {
     return res.status(403).json({ message: "Invalid or expired refresh token" });
   }

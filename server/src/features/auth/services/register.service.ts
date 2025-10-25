@@ -7,13 +7,19 @@ import { validationRegisterInput } from "../utils/validation.util";
 
 export const register = async (userData: IRegisterRequest): Promise<IRegisterResponse> => {
 
-  const { name, email, password, role, phone, address } = userData;
+  const { name, email, password, confirmPassword, role, phone, address } = userData;
 
-  if (!name || !email || !password) {
-    return { message: "Name, email, and password are required" };
+  // if (!name || !email || !password || !confirmPassword) {
+  //   return { message: "Please fill out all required fields." };
+  // }
+
+  console.log(`\nRegistering user with data: ${JSON.stringify(userData)}`);
+
+  if (password !== confirmPassword) {
+    return { message: "Passwords do not match." };
   }
 
-  const validation = validationRegisterInput({ name, email, password, phone });
+  const validation = validationRegisterInput({ name, email, password, confirmPassword });
 
   if (!validation.valid) {
     return { message: validation.message };
@@ -38,7 +44,7 @@ export const register = async (userData: IRegisterRequest): Promise<IRegisterRes
   const refreshToken = generateRefreshToken({ email: user.email, id: user.user_id });
 
   return {
-    message: "User registered successfully",
+    message: "Your account has been created successfully.",
     user: {
       user_id: user.user_id,
       name: user.name,

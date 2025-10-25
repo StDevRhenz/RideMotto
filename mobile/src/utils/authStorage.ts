@@ -14,14 +14,19 @@ export const hasToken = async (): Promise<boolean> => {
 
 export const saveUserSession = async (user: any) => {
   try {
+    // handle nested object from backend
+    const u = user.user || user;
+    console.log("Session user data before save:", JSON.stringify(u, null, 2));
+    
     await AsyncStorage.multiSet([
-      ["token", user.token],
-      ["refreshToken", user.refreshToken],
-      ["userRole", user.role],
-      ["userId", user.user_id.toString()],
-      ["userName", user.name],
-      ["userEmail", user.email],
+      ["token", user.token || user.accessToken],
+      ["refreshToken", user.refreshToken || ""],
+      ["userRole", u.role],
+      ["userId", u.user_id.toString()],
+      ["userName", u.name],
+      ["userEmail", u.email],
     ]);
+
     console.log("User session saved:", user);
   } catch (error) {
     console.error("Error saving user session:", error);
