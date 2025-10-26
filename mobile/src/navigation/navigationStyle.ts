@@ -3,11 +3,11 @@ import { StyleSheet } from "react-native";
 export const navigationStyle = StyleSheet.create({
   navigation: {
     backgroundColor: "#2F398A",
-    height: "11%",
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     alignItems: "center",
     justifyContent: "center",
+    height: 70,
   },
 });
 

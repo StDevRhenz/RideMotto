@@ -28,16 +28,37 @@ const CustomerHome = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Hello kneega {user?.userName} </Text>
 
-      <Image source={Rhenz} style={{width: 150, height: 150}} />
+      
+      <Text style={styles.title}>Hello Welcome, {user?.userName} </Text>
+      
+      <Image source={Rhenz} style={{width: 200, height: 160}} />
 
       <TouchableOpacity
         style={styles.button}
         onPress={() => navigation.navigate('CustomerLocation')}
       >
-        <Text style={styles.buttonText}>Find Me</Text>
+        <Text style={styles.buttonText}>Stranded? We’ll send help to your location.</Text>
       </TouchableOpacity>
+
+      <Text></Text>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => navigation.navigate('CustomerService')}
+      >
+        <Text style={styles.buttonText}>Book Service</Text>
+      </TouchableOpacity>
+
+      {/* wala pa. Soon Feature */}
+      {/* <TouchableOpacity
+        style={styles.button}
+        onPress={() => navigation.navigate('CustomerBooking')}
+      >
+        <Text style={styles.buttonText}>Products</Text>
+      </TouchableOpacity> */}
+
+
+
     </SafeAreaView>
   );
 };

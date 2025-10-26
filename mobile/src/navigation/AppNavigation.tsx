@@ -9,21 +9,20 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import { RootStackParams } from "./navigation.type";
 import { getUserSession, removeUserSession, saveUserSession} from "../utils/authStorage";
+import { verifyTokenRequest, refreshTokenRequest} from "../services/authService";
 
 // Auth Screens
 import Login from "../screens/auth/Login";
 import Registration from "../screens/auth/Registration";
 import ForgotPassword from "../screens/auth/ForgotPassword";
 import Otp from "../screens/auth/Otp";
+import NewPassword from "../screens/auth/NewPassword";
 
 // Customer Screens
-import CustomerTab from "./CustomerTab";
-import CustomerLocation from "../screens/customer/LocateLocation/CustomerLocation";
+import CustomerStackNav from "./CustomerTabs";
 
 // Mechanic Screens
 import MechanicTab from "./MechanicTab";
-import NewPassword from "../screens/auth/NewPassword";
-import { verifyTokenRequest, refreshTokenRequest} from "../services/authService";
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 
@@ -128,18 +127,13 @@ export default function AppNavigator() {
         {/* For if else Depende sa ipapasa ng backend wag muna gagalawin */}
         <Stack.Screen 
         name="CustomerTab"
-        component={CustomerTab}
+        component={CustomerStackNav}
         />
 
         <Stack.Screen 
         name="MechanicTab" 
         component={MechanicTab}
         />
-
-        {/* Customer Location*/}
-        <Stack.Screen 
-        name="CustomerLocation" 
-        component={CustomerLocation} />
       
       
       </Stack.Navigator>

@@ -1,4 +1,4 @@
-export type RootStackParams = { 
+export type RootStackParams = {
   // Auth Stack
   Login: undefined;
   Registration: undefined;
@@ -6,9 +6,17 @@ export type RootStackParams = {
   Otp: { email: string };
   NewPassword: { email: string };
 
-  // Customer Tabs
+  // Customer Tabs + Children
   CustomerTab: undefined;
+  CustomerTabs: undefined;
   CustomerLocation: undefined;
+  CustomerServiceStatus: undefined;
+  CustomerService: undefined;
+  CustomerBooking: undefined;
+  PaymentTabnavigator: undefined;
+  CustomerBookingConfirmation: undefined;
+  CustomerBookingPayment: undefined;
+  CustomerBookingStatus: undefined;
 
   // Mechanic Tabs
   MechanicTab: undefined;

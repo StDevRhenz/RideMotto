@@ -1,3 +1,5 @@
+// #1 eto start maghahanapan na ung dalawa or tatlong user => Staff || mechanic => Customer
+
 import { StyleSheet, Text, View } from 'react-native';
 import React from 'react';
 
