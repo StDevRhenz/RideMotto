@@ -11,7 +11,7 @@ response.json() - pabalik sa frontend from backend
 ## Command  
 this command will check the current react list: npm list react-native  
 this command will rebuild the whole system: npm start -- --reset-cache
-this command will check if theirs a conflict dependecies: npx expo-doctor
+this command will check if theirs a conflict dependecies: npx expo-doctor --verbose
 
 
 ## Dependencies installed  
