@@ -21,6 +21,9 @@ import Loading from '../component/loadingScreen';
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+
+  const emailP = "h";
+  const passwordP = "h";
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,7 +39,7 @@ const Login = () => {
 // parse it → get object → read parsed.message → show to user.
 
     setErrorMsg('');
-    await login(email, password);
+    // await login(email, password);
   };
   
   return (
@@ -115,7 +118,9 @@ const Login = () => {
               {/* Sign in button */}
               <TouchableOpacity
                 style={[styles.signInButton, loading && styles.buttonDisabled]}
-                onPress={handleLogin}
+                // onPress={handleLogin}
+                onPress={() => navigation.navigate('CustomerTab')}
+                
                 disabled={loading}
                 activeOpacity={0.8}
               >
