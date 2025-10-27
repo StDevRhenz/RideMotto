@@ -12,7 +12,7 @@ import {
   IverifyOTPRequest,
   IrefreshTokenRequest,
   refreshTokenResponse,
-} from '../types/authType';
+} from '../types/authInterface';
 
 export const loginRequest = async (data: ILoginRequest): Promise<LoginResponse> => {
   try {
@@ -59,6 +59,7 @@ export const forgotPasswordRequest = async (data: IforgotPasswordRequest): Promi
 
 export const verifyOTPRequest = async (data: IverifyOTPRequest): Promise<verifyOTPResponse> => {
   try {
+    console.log('Sending OTP:', data.otp);
     const response = await apiFetch('/auth/verify-otp', {
       method: 'POST',
       body: JSON.stringify(data),

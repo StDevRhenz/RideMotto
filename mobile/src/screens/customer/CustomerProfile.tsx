@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, ActivityIndicator, Alert, View, TextInput} from "react-native";
 import React, { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -15,6 +15,8 @@ const CustomerProfile = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   
   useEffect(() => {
     const checkSession = async () => {
@@ -47,15 +49,45 @@ const CustomerProfile = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Customer Profile</Text>
-      {user && (
-        <>
-          <Text>Name: {user.userName}</Text>
-          <Text>Email: {user.userEmail}</Text>
-          <Text>Role: {user.userRole}</Text>
-        </>
-      )}
+
+    <View style={styles.container}>
+      <Text>Name</Text>
+      <Text>First Name</Text>
+      <TextInput
+      style={styles.input}
+      placeholderTextColor="black"
+      placeholder="name"
+
+      />
+
+
+
+      <Text>Last Name</Text>
+      <TextInput
+       style={styles.input}
+      />
+
+      <Text>Contact Number</Text>
+      <TextInput
+       style={styles.input}
+      />
+
+      <Text>Email</Text>
+      <TextInput
+       style={styles.input}
+       />
+
+      <Text>Change Password</Text>
+      <TextInput
+       style={styles.input}
+      />
+
+      <TouchableOpacity
+      style={styles.Save}
+      >
+        <Text style={styles.SaveText}>Save</Text>
+      </TouchableOpacity>
+
       <TouchableOpacity
         style={styles.logoutButton}
         onPress={logout}
@@ -67,7 +99,11 @@ const CustomerProfile = () => {
           <Text style={styles.logoutText}>Logout</Text>
         )}
       </TouchableOpacity>
-    </SafeAreaView>
+
+    </View>
+
+
+
   );
 };
 export default CustomerProfile;
@@ -90,10 +126,57 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 8,
   },
+  Save: {
+    backgroundColor: '#F9833A',
+    color: 'F9833A',
+    alignItems: 'center',
+    width: '50%',
+    borderRadius: 7,
+    paddingVertical: 10,
+    paddingHorizontal: 50,
+
+  },
+  SaveText: {
+    color: 'white',
+  },
+  input: {
+    flex: 1,
+    fontSize: 14,
+    color: 'black',
+    // paddingVertical: 0,
+  },
+
+    inputContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#F9FAFB',
+  },
+  icon: {
+    fontSize: 16,
+    marginRight: 8,
+    color: '#6B7280',
+  },
   logoutText: {
     color: '#991b1b',
     fontWeight: '600',
     textAlign: 'center',
     fontSize: 16,
   },
+
+  
 });

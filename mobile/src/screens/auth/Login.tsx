@@ -17,20 +17,83 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '../../hooks/useAuth';
 import Loading from '../component/loadingScreen';
-
+import { BASE_URL } from '@env';
+import { ILoginRequest } from '../../types/authInterface';
+import { loginRequest } from '../../services/authService';
+import { saveUserSession } from '../../utils/authStorage';
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-
-  const emailP = "h";
-  const passwordP = "h";
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const { login, loading, errorMsg, setErrorMsg } = useAuth();
-  
-  const handleLogin = async () => {
+  // const { login, loading, errorMsg, setErrorMsg } = useAuth();
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+const handleLogin = async () => {
+  setErrorMsg('');
+  setLoading(true);
+  navigation.navigate("CustomerTabs");
+
+  //WAG NYO BUBURAHIN TO MGA REAL NINJAS
+
+  // const payload: ILoginRequest = { email, password };
+  // try {
+  //   console.log(BASE_URL);
+  //   const res = await loginRequest(payload);
+
+  //   if (res.user && res.user.token) {
+  //     await saveUserSession(res.user);
+  //     const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTab';
+
+  //     navigation.reset({
+  //       index: 0,
+  //       routes: [
+  //         {
+  //           name: target,
+  //           params: { user: res.user },
+  //         },
+  //       ],
+  //     });
+
+  //     return true;
+  //   } 
+  //   // if backend returned a message (like "invalid credentials")
+  //   else if (res.message) {
+  //     setErrorMsg(res.message);
+  //   } 
+  //   else {
+  //     setErrorMsg('Login failed.');
+  //   }
+  // } catch (error: any) {
+  //   let msg = 'Check your internet connection.';
+  //   if (error && typeof error.message === 'string') {
+  //     try {
+  //       const parsed = JSON.parse(error.message);
+  //       if (parsed && (parsed.message || parsed.error)) {
+  //         msg = parsed.message || parsed.error || msg;
+  //       }
+  //     } catch {
+  //       msg = error.message;
+  //     }
+  //   }
+  //   setErrorMsg(msg);
+  // } finally {
+  //   setLoading(false);
+  // }
+
+  // return false;
+};
+
+
+
+
+
+
+
+
 
 // Backend sends: {"message":"Email not found"} (as text).
 
@@ -38,9 +101,9 @@ const Login = () => {
 
 // parse it → get object → read parsed.message → show to user.
 
-    setErrorMsg('');
+    // setErrorMsg('');
     // await login(email, password);
-  };
+  // };
   
   return (
     <>
@@ -65,7 +128,7 @@ const Login = () => {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>EMAIL</Text>
                 <View style={styles.inputWrapper}>
-                  <Text style={styles.icon}>✉</Text>
+                  {/* <Text style={styles.icon}>✉</Text> */}
                   <TextInput
                     style={styles.input}
                     placeholder="your@email.com"
@@ -83,7 +146,7 @@ const Login = () => {
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>PASSWORD</Text>
                 <View style={styles.inputWrapper}>
-                  <Text style={styles.icon}>🔒</Text>
+                  {/* <Text style={styles.icon}>🔒</Text> */}
                   <TextInput
                     style={styles.input}
                     placeholder="•••••••"
@@ -118,8 +181,11 @@ const Login = () => {
               {/* Sign in button */}
               <TouchableOpacity
                 style={[styles.signInButton, loading && styles.buttonDisabled]}
-                // onPress={handleLogin}
-                onPress={() => navigation.navigate('CustomerTab')}
+                onPress={handleLogin}
+                // onPress={() => {
+                //   console.log(BASE_URL);
+                //   navigation.navigate('CustomerTab');
+                // }}
                 
                 disabled={loading}
                 activeOpacity={0.8}

@@ -1,7 +1,7 @@
 import nodemailer from "nodemailer";
 import { generateOTP } from "../utils/otp.util";
 
-export const sendEmail = async ({ email, name }: { email: string, name: string }) => {
+export const sendEmail = async ({ email, firstname, lastname }: { email: string, firstname: string, lastname: string }) => {
   try {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
       console.error("Email credentials are not set in environment variables");
@@ -26,7 +26,7 @@ export const sendEmail = async ({ email, name }: { email: string, name: string }
     subject: "RideMotto - Password Reset OTP",
     html: `
         <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
-        <h2>Hi, ${name}</h2>
+        <h2>Hi, ${firstname} ${lastname}</h2>
         <p>We received a request to reset your password for your <b>RideMotto</b> account.</p>
 
         <p>Ang iyong One-Time Password (OTP) ay:</p>

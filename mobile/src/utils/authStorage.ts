@@ -14,30 +14,36 @@ export const hasToken = async (): Promise<boolean> => {
 
 export const saveUserSession = async (user: any) => {
   try {
-    // handle nested object from backend
+    // Handle nested "user" object from backend response
     const u = user.user || user;
+
     console.log("Session user data before save:", JSON.stringify(u, null, 2));
-    
+
     await AsyncStorage.multiSet([
-      ["token", user.token || user.accessToken],
-      ["refreshToken", user.refreshToken || ""],
-      ["userRole", u.role],
-      ["userId", u.user_id.toString()],
-      ["userName", u.name],
-      ["userEmail", u.email],
+      ["token", u.token || ""],
+      ["refreshToken", u.refreshToken || ""],
+      ["userRole", u.role || ""],
+      ["userId", u.user_id ? u.user_id.toString() : ""],
+      ["userName", u.userName || ""],
+      ["userEmail", u.email || ""],
+      ["firstname", u.firstname || ""],
+      ["lastname", u.lastname || ""],
     ]);
 
-    console.log("User session saved:", user);
+    console.log("User session saved:", u);
   } catch (error) {
     console.error("Error saving user session:", error);
   }
 };
+
 
 export const getUserSession = async () => {
   try {
     const data = await AsyncStorage.multiGet([
       "userId",
       "userName",
+      "firstname",
+      "lastname",
       "userEmail",
       "userRole",
       "token",
@@ -56,6 +62,7 @@ export const getUserSession = async () => {
   }
 };
 
+
 export const removeUserSession = async () => {
   try {
     await AsyncStorage.multiRemove([
@@ -64,6 +71,8 @@ export const removeUserSession = async () => {
       "userRole",
       "userId",
       "userName",
+      "firstname",
+      "lastname",
       "userEmail",
     ]);
     console.log("User session removed successfully");
@@ -71,3 +80,4 @@ export const removeUserSession = async () => {
     console.error("Error removing user session:", error);
   }
 };
+

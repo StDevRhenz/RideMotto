@@ -15,8 +15,8 @@ export function generateToken(payload: object): string {
   }
   return jwt.sign(payload, JWT_SECRET, { 
     algorithm: "HS256", 
-    // expiresIn: "15m", //15 minutes
-    expiresIn: "10s", //1 hour
+    expiresIn: "60m", //60 minutes
+    // expiresIn: "10s", //1 second for testing
     issuer: ISSUER_SECRET, //important for security
 });
 }
@@ -27,7 +27,7 @@ export function generateRefreshToken(payload: object): string {
   }
   return jwt.sign(payload, REFRESH_TOKEN_SECRET, {
     algorithm: "HS256",
-    expiresIn: "7d", // 7 days
+    expiresIn: "31d", // 31 days
     issuer: ISSUER_SECRET, // important for security
   });
 }

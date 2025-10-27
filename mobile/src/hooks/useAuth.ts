@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { loginRequest } from '../services/authService';
 import { saveUserSession } from '../utils/authStorage';
-import { ILoginRequest } from '../types/authType';
+import { ILoginRequest } from '../types/authInterface';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../navigation/navigation.type';

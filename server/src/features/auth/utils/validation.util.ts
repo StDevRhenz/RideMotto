@@ -19,17 +19,21 @@ export const isValidPhoneNumber = (phone: string): boolean => {
 };
 
 export const validationRegisterInput = (data: IRegisterRequest) => {
-    const { name, email, password, confirmPassword, phone } = data;
+    const { firstname, lastname, email, password, confirmPassword, phone } = data;
 
-    if (!name || !email || !password || !confirmPassword) {
+    if (!firstname || !lastname || !email || !password || !confirmPassword) {
       return { valid: false, message: "Please fill in all required fields." };
     }
-    if (!isValidEmail(email)) {
-      return { valid: false, message: "Please enter a valid email address." };
+    if (password !== confirmPassword) {
+      return { valid: false, message: "Passwords do not match." };
     }
     if (!isStrongPassword(password)) {
       return { valid: false, message: "Password too weak. Minimum 8 characters and 2 numbers required." };
     }
+    if (!isValidEmail(email)) {
+      return { valid: false, message: "Please enter a valid email address." };
+    }
+
     if (phone && !isValidPhoneNumber(phone)) {
       return { valid: false, message: "Please enter a valid phone number." };
     }

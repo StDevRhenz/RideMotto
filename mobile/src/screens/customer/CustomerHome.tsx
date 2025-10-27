@@ -12,7 +12,7 @@ import { getUserSession } from "../../utils/authStorage";
 
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [user, setUser] = useState<{ userName?: string } | null>(null);
+  const [user, setUser] = useState<Record<string, string> | null>(null);
 
 
   useEffect(() => {
@@ -30,7 +30,7 @@ const CustomerHome = () => {
     <SafeAreaView style={styles.container}>
 
       
-      <Text style={styles.title}>Hello Welcome, {user?.userName} </Text>
+      <Text style={styles.title}>Hello Welcome, {user?.firstname} </Text>
       
       <Image source={Rhenz} style={{width: 200, height: 160}} />
 

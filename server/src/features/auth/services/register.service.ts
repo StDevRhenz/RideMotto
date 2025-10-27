@@ -3,57 +3,61 @@ import { hashPassword } from "../utils/bcrypt.util";
 import { IRegisterRequest, IRegisterResponse } from "../auth.interface";
 import { generateToken, generateRefreshToken } from "../utils/jwt.util";
 import { validationRegisterInput } from "../utils/validation.util";
+import { error } from "console";
 
 
 export const register = async (userData: IRegisterRequest): Promise<IRegisterResponse> => {
-
-  const { name, email, password, confirmPassword, role, phone, address } = userData;
-
-  // if (!name || !email || !password || !confirmPassword) {
-  //   return { message: "Please fill out all required fields." };
-  // }
+  const { email, firstname, lastname, password, confirmPassword, role, phone, address } = userData;
 
   console.log(`\nRegistering user with data: ${JSON.stringify(userData)}`);
 
-  if (password !== confirmPassword) {
-    return { message: "Passwords do not match." };
-  }
-
-  const validation = validationRegisterInput({ name, email, password, confirmPassword });
+  const validation = validationRegisterInput({ email, firstname, lastname, password, confirmPassword });
 
   if (!validation.valid) {
-    return { message: validation.message };
+    return { 
+      message: validation.message,
+      error: validation.message
+    };
   }
 
   const existingUser = await findUserByEmail(email);
 
   if (existingUser) {
-    return { message: "User already exists" };
+    return { 
+      message: "User already exists",
+      error: "User already exists"
+    };
   }
 
   const hashedPassword = await hashPassword(password);
 
   const userToInsert = { ...userData, password: hashedPassword };
 
-  const user = await createUser(userToInsert);
+  const createdUser = await createUser(userToInsert);
 
   console.log(`User ${email} registered successfully`);
 
-  const token = generateToken({ email: user.email, id: user.user_id });
-  
-  const refreshToken = generateRefreshToken({ email: user.email, id: user.user_id });
+  const token = generateToken({ email: email, id: createdUser.user!.user_id });
+  const refreshToken = generateRefreshToken({ email: email, id: createdUser.user!.user_id });
+
+
+
 
   return {
-    message: "Your account has been created successfully.",
-    user: {
-      user_id: user.user_id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      phone: user.phone,
-      address: user.address,
-      token,
-      refreshToken,
-    },
-  };
+  message: "Your account has been created successfully.",
+  user: {
+    user_id: createdUser.user!.user_id,
+    firstname: createdUser.user!.firstname,
+    lastname: createdUser.user!.lastname,
+    userName: `${createdUser.user!.firstname} ${createdUser.user!.lastname}`,
+    email: createdUser.user!.email,
+    role: createdUser.user!.role,
+    phone: createdUser.user!.phone,
+    address: createdUser.user!.address,
+    image_url: createdUser.user!.image_url,
+    specialty: createdUser.user!.specialty,
+    token,
+    refreshToken,
+  },
+};
 };

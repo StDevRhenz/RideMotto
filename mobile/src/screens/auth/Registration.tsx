@@ -16,16 +16,15 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-
-
-import { ILoginRequest, IRegisterRequest } from '../../types/authType';
-import { loginRequest, registerRequest } from '../../services/authService';
+import { IRegisterRequest } from '../../types/authInterface';
+import { registerRequest } from '../../services/authService';
 import { saveUserSession } from '../../utils/authStorage';
 
 const Registration = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   
-  const [name, setName] = useState(''); // stores user's name
+  const [firstname, setFirstname] = useState(''); // stores user's name
+  const [lastname, setLastname] = useState(''); // UI-only: stores user's last name
   const [email, setEmail] = useState(''); // stores user's email
   const [password, setPassword] = useState(''); // stores user's password
   const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
@@ -33,26 +32,36 @@ const Registration = () => {
   const [loading, setLoading] = useState(false); // shows loading spinner when submitting
   const [errorMsg, setErrorMsg] = useState(''); // backend error/message
 
-
+  
   const handleRegistration = async () => {
     setErrorMsg('');
     setLoading(true);
-    const payload: IRegisterRequest = { name, email, password, confirmPassword };
+    const payload: IRegisterRequest = {firstname, lastname, email, password, confirmPassword };
     try {
       const res = await registerRequest(payload);
       if (res.user) {
         await saveUserSession(res.user);
         setLoading(false);
+
         Alert.alert('Success', res.message || 'Account created successfully!', [
           {
             text: 'OK',
             onPress: () =>
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'CustomerTab', params: { screen: 'Profile' } }],
+            navigation.reset({
+              index: 0,
+              routes: [
+                {
+                  name: 'CustomerTabs',
+                  params: {
+                    screen: 'Home', 
+                    },
+                  },
+                ],
               }),
           },
         ]);
+
+        
       } else {
         setLoading(false);
         setErrorMsg(res.message || 'Registration failed.');
@@ -90,19 +99,37 @@ const Registration = () => {
             <Text style={styles.title}>Get Started</Text>
             <Text style={styles.subtitle}>Join RideMotto today</Text>
 
-            {/* Full name input field */}
+            {/* Names on one line */}
             <View style={styles.inputGroup}>
-              <Text style={styles.label}>FULL NAME</Text>
-              <View style={styles.inputRow}>
-                <Text style={styles.icon}>👤</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Kean Santos"
-                  placeholderTextColor="#9CA3AF"
-                  value={name}
-                  onChangeText={setName}
-                  editable={!loading}
-                />
+              <View style={styles.nameRow}>
+                <View style={[styles.nameCol, styles.nameColLeft]}>
+                  <Text style={styles.label}>First Name</Text>
+                  <View style={styles.inputRow}>
+                    {/* <Text style={styles.icon}>👤</Text> */}
+                    <TextInput
+                      style={styles.input}
+                      placeholder="First name"
+                      placeholderTextColor="#9CA3AF"
+                      value={firstname}
+                      onChangeText={setFirstname}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
+                <View style={[styles.nameCol, styles.nameColRight]}>
+                  <Text style={styles.label}>Last Name</Text>
+                  <View style={styles.inputRow}>
+                    {/* <Text style={styles.icon}>👤</Text> */}
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Last name"
+                      placeholderTextColor="#9CA3AF"
+                      value={lastname}
+                      onChangeText={setLastname}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
               </View>
             </View>
 
@@ -110,7 +137,7 @@ const Registration = () => {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>EMAIL</Text>
               <View style={styles.inputRow}>
-                <Text style={styles.icon}>✉️</Text>
+                {/* <Text style={styles.icon}>✉️</Text> */}
                 <TextInput
                   style={styles.input}
                   placeholder="your@email.com"
@@ -128,7 +155,7 @@ const Registration = () => {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>PASSWORD</Text>
               <View style={styles.inputRow}>
-                <Text style={styles.icon}>🔒</Text>
+                {/* <Text style={styles.icon}>🔒</Text> */}
                 <TextInput
                   style={styles.input}
                   placeholder="••••••••"
@@ -152,7 +179,7 @@ const Registration = () => {
             <View style={styles.inputGroup}>
               <Text style={styles.label}>CONFIRM PASSWORD</Text>
               <View style={styles.inputRow}>
-                <Text style={styles.icon}>🔒</Text>
+                {/* <Text style={styles.icon}>🔒</Text> */}
                 <TextInput
                   style={styles.input}
                   placeholder="••••••••"
@@ -261,6 +288,18 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#1F2937',
     paddingVertical: 0,
+  },
+  nameRow: {
+    flexDirection: 'row',
+  },
+  nameCol: {
+    flex: 1,
+  },
+  nameColLeft: {
+    marginRight: 8,
+  },
+  nameColRight: {
+    marginLeft: 8,
   },
   icon: {
     fontSize: 16,

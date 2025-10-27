@@ -7,12 +7,13 @@ import CustomerHome from "../screens/customer/CustomerHome";
 import CustomerProfile from "../screens/customer/CustomerProfile";
 import CustomerHistory from "../screens/customer/CustomerHistory";
 
-// Child Screens
+// Screens inside Home stack
 import CustomerLocation from "../screens/customer/LocateLocation/CustomerLocation";
 import CustomerServiceStatus from "../screens/customer/LocateLocation/CustomerServiceStatus";
-
 import CustomerService from "../screens/customer/CustomerService/CustomerService";
 import CustomerBooking from "../screens/customer/CustomerService/CustomerBooking";
+
+// Payment Steps
 import CustomerBookingConfirmation from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingConfirmation";
 import CustomerBookingPayment from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingPayment";
 import CustomerBookingStatus from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingStatus";
@@ -30,46 +31,28 @@ import navigationStyle, { tabBarColors } from "./navigationStyle";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
+// Hidden bottom tabs for payment steps
 const PaymentTabnavigator = () => (
-  <Tab.Navigator
-    screenOptions={{
-      headerShown: false,
-      tabBarStyle: { display: "none" }, //itago ko na
-    }}
-  >
-    <Tab.Screen
-      name="BookingConfirmation"
-      component={CustomerBookingConfirmation}
-      options={{
-        tabBarLabel: "Step 1",
-        tabBarIcon: ({ color, size }) => (
-          <HomeActive width={size} height={size} fill={color} />
-        ),
-      }}
-    />
-    <Tab.Screen
-      name="CustomerBookingPayment"
-      component={CustomerBookingPayment}
-      options={{
-        tabBarLabel: "Step 2",
-        tabBarIcon: ({ color, size }) => (
-          <HomeActive width={size} height={size} fill={color} />
-        ),
-      }}
-    />
-    <Tab.Screen
-      name="CustomerBookingStatus"
-      component={CustomerBookingStatus}
-      options={{
-        tabBarLabel: "Step 3",
-        tabBarIcon: ({ color, size }) => (
-          <HomeActive width={size} height={size} fill={color} />
-        ),
-      }}
-    />
+  <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: { display: "none" } }}>
+    <Tab.Screen name="BookingConfirmation" component={CustomerBookingConfirmation} />
+    <Tab.Screen name="CustomerBookingPayment" component={CustomerBookingPayment} />
+    <Tab.Screen name="CustomerBookingStatus" component={CustomerBookingStatus} />
   </Tab.Navigator>
 );
 
+// Stack inside Home tab
+const HomeStack = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="CustomerHomeMain" component={CustomerHome} />
+    <Stack.Screen name="CustomerLocation" component={CustomerLocation} />
+    <Stack.Screen name="CustomerServiceStatus" component={CustomerServiceStatus} />
+    <Stack.Screen name="CustomerService" component={CustomerService} />
+    <Stack.Screen name="CustomerBooking" component={CustomerBooking} />
+    <Stack.Screen name="PaymentTabnavigator" component={PaymentTabnavigator} />
+  </Stack.Navigator>
+);
+
+// Main Bottom Tabs
 const CustomerTabs = () => (
   <Tab.Navigator
     screenOptions={{
@@ -81,7 +64,7 @@ const CustomerTabs = () => (
   >
     <Tab.Screen
       name="Home"
-      component={CustomerHome}
+      component={HomeStack}
       options={{
         tabBarIcon: ({ focused, color, size }) =>
           focused ? (
@@ -118,15 +101,4 @@ const CustomerTabs = () => (
   </Tab.Navigator>
 );
 
-const CustomerStackNav = () => (
-  <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name="CustomerTabs" component={CustomerTabs} />
-    <Stack.Screen name="CustomerLocation" component={CustomerLocation} />
-    <Stack.Screen name="CustomerServiceStatus" component={CustomerServiceStatus} />
-    <Stack.Screen name="CustomerService" component={CustomerService} />
-    <Stack.Screen name="CustomerBooking" component={CustomerBooking} />
-    <Stack.Screen name="PaymentTabnavigator" component={PaymentTabnavigator} />
-  </Stack.Navigator>
-);
-
-export default CustomerStackNav;
+export default CustomerTabs;

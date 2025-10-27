@@ -1,9 +1,10 @@
 import { pool } from "../../../config/db";
-import { IUser, IRegisterRequest, IUpdateUserRequest } from "../auth.interface";
+import { IUser, IRegisterRequest, IUpdateUserRequest, IRegisterResponse } from "../auth.interface";
 
 // Find a user by email
 export async function findUserByEmail(email: string): Promise<IUser | null> {
   const result = await pool.query("SELECT * FROM users WHERE email = $1", [email]);
+  console.log(`FINDRESULT: ${JSON.stringify(result.rows[0])}`);
   return result.rows[0] || null;
 }
 
@@ -14,16 +15,36 @@ export async function findUserById(userId: number): Promise<IUser | null> {
 }
 
 // Create new acc
-export async function createUser(userData: IRegisterRequest): Promise<IUser> {
-  const { name, email, password, role, phone, address } = userData;
+export async function createUser(userData: IRegisterRequest): Promise<IRegisterResponse> {
+  const { firstname, lastname, email, password, role, phone, address, 
+    specialty //for the future registration of mechanics in admin side
+  } = userData;
 
-  const result = await pool.query(
-    `INSERT INTO users (name, email, password, role, phone, address)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-    [name, email, password, role, phone, address]
-  );
+  const userInsertQuery = `
+    INSERT INTO users (firstname, lastname, email, password, role, phone, address)
+    VALUES ($1, $2, $3, $4, $5, $6, $7)
+    RETURNING *`;
 
-  return result.rows[0];
+  const userValues = [firstname, lastname, email, password, role, phone, address];
+  const userResult = await pool.query(userInsertQuery, userValues);
+  const newUser = userResult.rows[0];
+
+  return {
+    user: {
+        user_id: newUser.user_id,
+        firstname: newUser.firstname,
+        lastname: newUser.lastname,
+        email: newUser.email,
+        role: newUser.role,
+        phone: newUser.phone,
+        address: newUser.address,
+        image_url: newUser.image_url,
+        specialty: specialty, //for the future registration of mechanics in admin side
+      token: "", // temporary (you can assign later in register)
+      refreshToken: "" // same here
+    },
+    message: "User created successfully",
+  };
 }
 
 // Update users

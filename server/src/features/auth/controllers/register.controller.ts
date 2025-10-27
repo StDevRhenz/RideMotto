@@ -4,11 +4,11 @@ import { IRegisterRequest, IRegisterResponse } from "../auth.interface";
 
 export const registerUser = async (req: Request<{}, {}, IRegisterRequest>, res: Response<IRegisterResponse>) => {
   try {
-    const { name, email, password, confirmPassword, phone, address } = req.body;
+    const { firstname, lastname, email, password, confirmPassword, phone, address } = req.body;
     const role = req.body.role || "customer";
 
-    const result = await register({ name, email, password, confirmPassword, role, phone, address });
-    
+    const result = await register({ firstname, lastname, email, password, confirmPassword, role, phone, address });
+
     if (result.error) {
       return res.status(401).json(result);
     }

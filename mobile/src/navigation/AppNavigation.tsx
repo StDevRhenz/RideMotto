@@ -23,6 +23,7 @@ import CustomerStackNav from "./CustomerTabs";
 
 // Mechanic Screens
 import MechanicTab from "./MechanicTab";
+import CustomerTabs from "./CustomerTabs";
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 
@@ -30,94 +31,102 @@ export default function AppNavigator() {
   const [loading, setLoading] = useState(true);
   const [userSession, setUserSession] = useState<Record<string, string> | null>(null);
   
-  useEffect(() => {
-    const init = async () => {
-      try {
-        const session = await getUserSession();
+  //WAG NYO BUBURAHIN TO MGA REAL NINJAS
+  // useEffect(() => {
+  //   const init = async () => {
+  //     try {
+  //       const session = await getUserSession();
 
-        if (session && session.token) {
-          const valid = await verifyTokenRequest(session.token);
+  //       if (session && session.token) {
+  //         const valid = await verifyTokenRequest(session.token);
 
-          if (valid) {
-            console.log("Token is valid");
-            setUserSession(session);
-          } else {
-            console.log("Token expired, trying refresh...");
+  //         if (valid) {
+  //           console.log("Token is valid");
+  //           setUserSession(session);
+  //         } else {
+  //           console.log("Token expired, trying refresh...");
 
-            const refreshData = { refreshToken: session.refreshToken };
-            const newTokens = await refreshTokenRequest(refreshData);
+  //           const refreshData = { refreshToken: session.refreshToken };
+  //           const newTokens = await refreshTokenRequest(refreshData);
 
-            if (newTokens?.accessToken) {
-              const updatedSession = {
-                ...session,
-                token: newTokens.accessToken,
-              };
+  //           if (newTokens?.accessToken) {
+  //             const updatedSession = {
+  //               ...session,
+  //               token: newTokens.accessToken,
+  //             };
 
-              await saveUserSession(updatedSession);
-              setUserSession(updatedSession);
-              console.log("Token refreshed successfully");
-            } else {
-              console.log("Refresh failed, logging out...");
-              await removeUserSession();
-              setUserSession(null);
-            }
-          }
-        } else {
-          console.log("No session found.");
-          setUserSession(null);
-        }
-      } catch (error) {
-        console.error("Error verifying or refreshing token:", error);
-        await removeUserSession();
-        setUserSession(null);
-      } finally {
-        setLoading(false);
-      }
-    };
+  //             await saveUserSession(updatedSession);
+  //             setUserSession(updatedSession);
+  //             console.log("Token refreshed successfully");
+  //           } else {
+  //             console.log("Refresh failed, logging out...");
+  //             await removeUserSession();
+  //             setUserSession(null);
+  //           }
+  //         }
+  //       } else {
+  //         console.log("No session found.");
+  //         setUserSession(null);
+  //       }
+  //     } catch (error) {
+  //       console.error("Error verifying or refreshing token:", error);
+  //       await removeUserSession();
+  //       setUserSession(null);
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
 
-    init();
-  }, []);
+  //   init();
+  // }, []);
 
-  if(loading){
-    return(
-      <View>
-        <ActivityIndicator size="large"/>
-      </View>
-    );
-  }
+  // if(loading){
+  //   return(
+  //     <View>
+  //       <ActivityIndicator size="large"/>
+  //     </View>
+  //   );
+  // }
 
-  const initialRoute = !userSession
-  ? "Login"
-  : userSession.role === "mechanic"
-  ? "MechanicTab"
-  : "CustomerTab";
+  // const initialRoute = !userSession
+  // ? "Login"
+  // : userSession.role === "mechanic"
+  // ? "MechanicTab"
+  // : "CustomerTab";
 
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName={initialRoute}
+      // initialRouteName={initialRoute}
+        initialRouteName="Login"
         screenOptions={{ headerShown: false }}
       >
+
+        {/* ✔ */}
         {/* Auth Stack */}
         <Stack.Screen 
         name="Login" 
         component={Login}
         />
-
+        
+        {/* ✔ */}
         <Stack.Screen 
         name="Registration" 
         component={Registration}
         />
 
+        {/* ✔ */}
         <Stack.Screen 
         name="ForgotPassword"
         component={ForgotPassword} />
 
+        {/* ✔ */}
         <Stack.Screen
         name="Otp"
         component={Otp}
         />
 
+        {/* ✔ */}
         <Stack.Screen
         name="NewPassword"
         component={NewPassword}
@@ -125,9 +134,10 @@ export default function AppNavigator() {
 
         {/* Main Tabs */}
         {/* For if else Depende sa ipapasa ng backend wag muna gagalawin */}
+        {/* ✔ */}
         <Stack.Screen 
-        name="CustomerTab"
-        component={CustomerStackNav}
+        name="CustomerTabs"
+        component={CustomerTabs}
         />
 
         <Stack.Screen 

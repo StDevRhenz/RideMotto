@@ -6,7 +6,7 @@ export const loginUser = async (req: Request<{}, {}, ILoginRequest>, res: Respon
   try {
     const { email, password } = req.body;
 
-    const result = await login(email, password);
+    const result = await login({ email, password });
 
     if (result.error) {
       return res.status(400).json(result);

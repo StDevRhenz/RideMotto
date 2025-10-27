@@ -1,11 +1,11 @@
 import { findUserByEmail } from "../repository/user.repository";
 import { generateToken, generateRefreshToken } from "../utils/jwt.util";
 import { comparePasswords } from "../utils/bcrypt.util";
-import { ILoginResponse } from "../auth.interface";
+import { ILoginRequest, ILoginResponse } from "../auth.interface";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
-export const login = async (email: string, password: string): Promise<ILoginResponse> => {
+export const login = async (userData: ILoginRequest ): Promise<ILoginResponse> => {
   if (!JWT_SECRET) {
     return { 
       message: "Internal server error", 
@@ -13,11 +13,13 @@ export const login = async (email: string, password: string): Promise<ILoginResp
     };
   }
 
+  const { email, password } = userData;
+  
   if (!email || !password) {
     console.log("No Email or Password provided for login");
     return { 
       message: "Email and password are required", 
-      // error: "Missing credentials" 
+      // error: "Missing credentials"
     };
   }
 
@@ -41,21 +43,18 @@ export const login = async (email: string, password: string): Promise<ILoginResp
     };
   }
 
-  const payload = {
-    user_id: user.user_id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-  };
+  const token = generateToken({ email: email, id: user.user_id });
+  const refreshToken = generateRefreshToken({ email: email, id: user.user_id });
 
-  const token = generateToken(payload);
-  const refreshToken = generateRefreshToken(payload);
-
+  console.log(`User ${user.firstname} and ${user.lastname} logged in successfully`);
+  
   return {
     message: "Login successful",
     user: {
       user_id: user.user_id,
-      name: user.name,
+      firstname: user.firstname,
+      lastname: user.lastname,
+      userName: `${user.firstname} ${user.lastname}`,
       email: user.email,
       role: user.role,
       image_url: user.image_url,

@@ -9,12 +9,15 @@ export interface LoginResponse {
     message: string;
     user?: {
         user_id: number;
-        name: string;
+        firstname: string;
+        lastname: string;
+        username?: string;
         email: string;
         role: 'customer' | 'mechanic' | 'admin' | 'staff';
         image_url?: string;
         phone?: string;
         address?: string;
+        specialty?: string;
         token: string;
         refreshToken: string;
     };
@@ -23,25 +26,30 @@ export interface LoginResponse {
 
 // Request type for register API
 export interface IRegisterRequest {
-  name: string;
+  firstname: string;
+  lastname: string;
   email: string;
   password: string;
-  confirmPassword?: string;
+  confirmPassword: string;
 }
 
 // Response type for register API
 export interface RegisterResponse {
-  message: string;
-  user: {
-    user_id: string;
-    name: string;
-    email: string;
-    role: string;
-    phone: string;
-    address: string;
-    token: string;
-    refreshToken: string;
-  };
+    message: string;
+    user?: {
+        user_id: number;
+        firstname: string;
+        lastname: string;
+        email: string;
+        role: 'customer' | 'mechanic' | 'admin' | 'staff';
+        phone?: string;
+        address?: string;
+        image_url?: string;
+        specialty?: string;
+        token: string;
+        refreshToken: string;
+    };
+    error?: string;
 }
 
 // Request type for update user Profile API
@@ -105,7 +113,9 @@ export interface resetPasswordResponse {
   message: string;
   user?: {
     user_id: number;
-    name: string;
+    firstname: string;
+    lastname: string;
+    userName?: string;
     email: string;
     role: 'customer' | 'mechanic' | 'admin' | 'staff';
     image_url?: string;

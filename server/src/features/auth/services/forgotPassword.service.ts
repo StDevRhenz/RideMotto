@@ -6,14 +6,13 @@ import { hashPassword } from "../utils/bcrypt.util";
 import { generateToken, generateRefreshToken } from "../utils/jwt.util";
 
 export const forgotPasswordService = async (email: string) => {
-    const user = await findUserByEmail(email);
-    
+    const user = await findUserByEmail(email); 
     if (!user) {
         console.log("Forgot Password: Email not found in database");
         return null;
     }
 
-    const sendOtp = await sendEmail({ email, name: user.name });
+    const sendOtp = await sendEmail({ email, firstname: user.firstname, lastname: user.lastname });
 
     if (!sendOtp) {
         console.log("Forgot Password: Failed to send OTP email");
@@ -106,7 +105,9 @@ export const resetPasswordService = async (email: string, newPassword: string) =
     refreshToken,
     user: {
       user_id: user.user_id,
-      name: user.name,
+      firstname: user.firstname,
+      lastname: user.lastname,
+      userName: `${user.firstname} ${user.lastname}`,
       email: user.email,
       role: user.role,
       image_url: user.image_url,

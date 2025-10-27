@@ -16,7 +16,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { forgotPasswordRequest } from '../../services/authService';
-import { IforgotPasswordRequest } from '../../types/authType';
+import { IforgotPasswordRequest } from '../../types/authInterface';
 
 const ForgotPassword = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();

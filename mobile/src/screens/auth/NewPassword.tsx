@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IresetPasswordRequest } from '../../types/authType';
+import { IresetPasswordRequest } from '../../types/authInterface';
 import { resetPasswordRequest } from '../../services/authService';
 
 
