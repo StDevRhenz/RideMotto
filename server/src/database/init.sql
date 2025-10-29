@@ -21,13 +21,22 @@ $$;
 CREATE TABLE IF NOT EXISTS users (
     user_id SERIAL PRIMARY KEY,
     role VARCHAR(20) NOT NULL, -- (‘customer’, ‘mechanic’, ‘admin’, ‘staff’)
-    name VARCHAR(100) NOT NULL,
+    firstname VARCHAR(50),
+    lastname VARCHAR(50),
     email VARCHAR(100) UNIQUE NOT NULL,
     password TEXT NOT NULL, 
     phone VARCHAR(20),
     address TEXT,
     image_url TEXT,
+    otp VARCHAR(10),
+    otp_expiry TIMESTAMP,
     created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS mechanics_users (
+    mechanic_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id),
+    specialty VARCHAR(100)
 );
 
 -- =========================
@@ -62,12 +71,13 @@ CREATE TABLE IF NOT EXISTS appointments (
 -- =========================
 CREATE TABLE IF NOT EXISTS products (
     product_id SERIAL PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
+    productname VARCHAR(100) NOT NULL,
     description TEXT,
     price NUMERIC(10,2),
-    quantity INT DEFAULT 0,
-    available BOOLEAN DEFAULT TRUE,
+    quantity INT DEFAULT 0, --tatanggalin ito
+    availability BOOLEAN DEFAULT TRUE,
     updated_by INT REFERENCES users(user_id),
+    category VARCHAR(255),
     image_url TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
@@ -130,8 +140,3 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
     payment_status VARCHAR(20) DEFAULT 'unpaid',
     paid_at TIMESTAMP DEFAULT NOW()
 );
-
-
-ALTER TABLE IF EXISTS users
-ADD COLUMN IF NOT EXISTS otp VARCHAR(10),
-ADD COLUMN IF NOT EXISTS otp_expiry TIMESTAMP;

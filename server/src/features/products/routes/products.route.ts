@@ -12,10 +12,10 @@ const router = Router();
 router.post("/createProduct", createProductController);
 
 //deleteProduct
-router.delete("/deleteProduct", deleteProductController);
+router.delete("/deleteProduct/:id", deleteProductController);
 
 //updateProduct
-router.put("/updateProduct", updateProductController);
+router.put("/updateProduct/:id", updateProductController);
 
 //selectProduct
 router.get("/selectProduct", selectProductController);
