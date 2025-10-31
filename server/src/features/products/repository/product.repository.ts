@@ -73,7 +73,6 @@ export async function deleteProductRepository(productData:IDeleteProductRequest)
     }
 }
 
-
 export const updateProductRepository = async (product_id: number, updates: IUpdateProductRequest): Promise<IUpdateProductResponse> => {
   try {
     const newName = updates.productname || undefined;
@@ -108,4 +107,34 @@ export const updateProductRepository = async (product_id: number, updates: IUpda
   }
 };
 
+//for getting all products
+export async function getAllProducts(): Promise<IProduct[]> {
+  const result = await pool.query("SELECT * FROM products");
+  return result.rows;
+}
+
+//For future porposes only
+//for category filter
+export async function getProductsByCategory(category: string): Promise<IProduct[]> {
+    const result = await pool.query(
+        "SELECT * FROM products WHERE category = $1",
+        [category]
+    );
+    return result.rows;
+}
+
+export async function getAvailableProducts(): Promise<IProduct[]> {
+    const result = await pool.query(
+        "SELECT * FROM products WHERE availability = true"
+    );
+    return result.rows;
+}
+
+export async function getProductbyName(productname: string): Promise<IProduct[]> {
+    const result = await pool.query(
+        "SELECT * FROM products WHERE productname ILIKE $1",
+        [`%${productname}%`]
+    );
+    return result.rows;
+}
 

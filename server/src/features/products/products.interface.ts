@@ -1,27 +1,16 @@
+// products.interface.ts
 export interface IProduct {
-    product_id: number;
-    product?: {
-        product_id: number;
-        productname: string;
-        description: string;
-        price: number;
-        availability: boolean;
-        category: string;
-        image_url?: string; 
-        created_at: Date;
-        updated_at: Date;
-    }
-    productname: string;
-    description: string;
-    price: number;
-    availability: boolean;
-    category: string;
-    image_url?: string; 
-    created_at: Date;
-    updated_at: Date;
-    message?: string;
-    error?: string;
+  product_id: number;
+  productname: string;
+  description: string;
+  price: number;
+  availability: boolean;
+  category: string;
+  image_url?: string;
+  created_at: Date;
+  updated_at: Date;
 }
+
 
 export interface ICreateProductRequest {
     productname: string;

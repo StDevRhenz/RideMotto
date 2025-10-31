@@ -2,7 +2,7 @@ import { Router } from "express";
 import { createProductController } from "../controllers/createProduct.controller";
 import { deleteProductController } from "../controllers/deleteProduct.controller";
 import { updateProductController } from "../controllers/updateProduct.controller";
-import { selectProductController } from "../controllers/selectProduct.controller";
+import { getProductController } from "../controllers/getProduct.controller";
 
 const router = Router();
     
@@ -17,7 +17,7 @@ router.delete("/deleteProduct/:id", deleteProductController);
 //updateProduct
 //router.put("/updateProduct/:id", updateProductController); switched to patch method
 router.patch("/updateProduct", updateProductController);
-//selectProduct
-router.get("/selectProduct", selectProductController);
+//getAllProduct
+router.get("/getAllProduct", getProductController);
 
 export default router;
