@@ -1,6 +1,6 @@
 import { ICreateProductRequest } from "../products.interface";
 
-export const checkProductValidation = (product: ICreateProductRequest)=> {
+export const checkProductValidation = (product: any)=> {
 
     const { productname, description, price, availability } = product;
 

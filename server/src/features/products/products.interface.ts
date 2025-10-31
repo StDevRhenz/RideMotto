@@ -1,5 +1,16 @@
 export interface IProduct {
     product_id: number;
+    product?: {
+        product_id: number;
+        productname: string;
+        description: string;
+        price: number;
+        availability: boolean;
+        category: string;
+        image_url?: string; 
+        created_at: Date;
+        updated_at: Date;
+    }
     productname: string;
     description: string;
     price: number;
@@ -8,6 +19,8 @@ export interface IProduct {
     image_url?: string; 
     created_at: Date;
     updated_at: Date;
+    message?: string;
+    error?: string;
 }
 
 export interface ICreateProductRequest {
@@ -27,6 +40,7 @@ export interface ICreateProductResponse {
 }
 
 export interface IUpdateProductRequest {
+    user_id: number;
     product_id: number;
     productname?: string;
     description?: string;
@@ -34,7 +48,9 @@ export interface IUpdateProductRequest {
     availability?: boolean;
     category?: string;
     updated_at?: Date;
+    created_at?: Date;
     image_url?: string;
+    updated_by?: number;
 }
 
 export interface IUpdateProductResponse {

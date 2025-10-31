@@ -15,8 +15,8 @@ router.post("/createProduct", createProductController);
 router.delete("/deleteProduct/:id", deleteProductController);
 
 //updateProduct
-router.put("/updateProduct/:id", updateProductController);
-
+//router.put("/updateProduct/:id", updateProductController); switched to patch method
+router.patch("/updateProduct", updateProductController);
 //selectProduct
 router.get("/selectProduct", selectProductController);
 
