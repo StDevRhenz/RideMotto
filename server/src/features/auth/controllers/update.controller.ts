@@ -1,0 +1,31 @@
+import { Request, Response } from "express";
+import { updateUserService } from "../services/update.service";
+import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
+
+export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: Response<IUpdateUserResponse>) => {
+  try {
+    const { user_id, name, email, phone, address, image_url, password } = req.body;
+    // Proceed with update
+    const result = await updateUserService(user_id, {user_id, name, email, phone, address, image_url, password});
+
+    if(result.message === "User not found.") {
+      return  res.status(404).json(result);
+    }
+
+    if(result.message === "Email is already in use.") {
+      return res.status(409).json(result);
+    }
+
+    if (result.error) {
+      return res.status(400).json(result);
+    }
+
+    return res.status(200).json(result);
+
+  } catch (error: any) {
+    return res.status(500).json({ 
+      message: "Something went wrong.", 
+      error: error.message 
+    });
+  }
+};

@@ -1,0 +1,72 @@
+import { pool } from "../../../config/db";
+import {IAddServiceResponse, Service } from "../services.interface";
+
+
+// Add a new service
+export async function addServicetoDb(serviceData: Service): Promise<IAddServiceResponse> {
+    try {
+        console.log("Adding service to DB:", serviceData);
+        
+        const {name, description, price, image_url} = serviceData;
+
+        const result = await pool.query(
+            `INSERT INTO services (name, description, price, image_url)
+            VALUES ($1, $2, $3, $4) RETURNING *`,
+            [name, description, price, image_url]
+        );
+        return result.rows[0];
+
+    } catch (error) {
+        console.error("Error adding service:", error);
+        throw error;
+    }
+}
+
+// Delete a service by ID
+export const deleteServiceFromDb = async (service_id: number) => {
+    try {
+        const result = await pool.query(
+            `DELETE FROM services WHERE service_id = $1 RETURNING *`,
+            [service_id]
+        );
+
+        return result.rows[0];
+    } catch (error) {
+        console.error("Error deleting service:", error);
+        throw error;
+    }
+};
+
+// Select all services
+export const selectServicesFromDb = async (): Promise<Service[]> => {
+    try {
+        const result = await pool.query(`SELECT * FROM services ORDER BY created_at DESC`);
+        return result.rows;
+    } catch (error) {
+        console.error("Error fetching services:", error);
+        throw error;
+    }
+};
+
+// Update a service
+export const updateServiceInDb = async (service_id: number, updatedData: Partial<Service>): Promise<Service | null> => {
+    try {
+        const { name, description, price, image_url } = updatedData;
+
+        const result = await pool.query(
+            `UPDATE services 
+             SET name = COALESCE($1, name),
+                 description = COALESCE($2, description),
+                 price = COALESCE($3, price),
+                 image_url = COALESCE($4, image_url)
+             WHERE service_id = $5
+             RETURNING *`,
+            [name, description, price, image_url, service_id]
+        );
+
+        return result.rows[0] || null;
+    } catch (error) {
+        console.error("Error updating service:", error);
+        throw error;
+    }
+};

@@ -11,7 +11,7 @@ response.json() - pabalik sa frontend from backend
 ## Command  
 this command will check the current react list: npm list react-native  
 this command will rebuild the whole system: npm start -- --reset-cache
-this command will check if theirs a conflict dependecies: npx expo-doctor
+this command will check if theirs a conflict dependecies: npx expo-doctor --verbose
 
 
 ## Dependencies installed  
@@ -32,8 +32,11 @@ npx expo install react-native-safe-area-context
 npm install @react-navigation/bottom-tabs --save
 npx expo install react-native-screens react-native-worklets
 npm install --save-dev prettier prettier-plugin-tailwindcss
-
-
+npm install react-native-dotenv
+npx expo install expo-constants
+npm install dotenv
+npx expo install @react-native-async-storage/async-storage
+npm install @reduxjs/toolkit react-redux
 
 expo upgrade Dependencies
 npm install expo@54.0.8 (from 54.0.7 to 54.0.8) (09/17/25)
