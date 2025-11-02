@@ -92,7 +92,7 @@ export default function AppNavigator() {
   // ? "Login"
   // : userSession.role === "mechanic"
   // ? "MechanicTab"
-  // : "CustomerTab";
+  // : "CustomerTabs";
 
   return (
     <NavigationContainer>

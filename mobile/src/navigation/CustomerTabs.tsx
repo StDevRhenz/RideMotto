@@ -52,6 +52,9 @@ const HomeStack = () => (
   </Stack.Navigator>
 );
 
+import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
+
+
 // Main Bottom Tabs
 const CustomerTabs = () => (
   <Tab.Navigator
@@ -65,15 +68,35 @@ const CustomerTabs = () => (
     <Tab.Screen
       name="Home"
       component={HomeStack}
-      options={{
-        tabBarIcon: ({ focused, color, size }) =>
-          focused ? (
-            <HomeActive width={size} height={size} fill={color} />
-          ) : (
-            <HomeInactive width={size} height={size} fill={color} />
-          ),
+      options={({ route }) => {
+        const routeName = getFocusedRouteNameFromRoute(route) ?? "";
+        const hideOnScreens = [
+          "CustomerLocation",
+          "CustomerServiceStatus",
+          "CustomerService",
+          "CustomerBooking",
+          "PaymentTabnavigator",
+          "BookingConfirmation",
+          "CustomerBookingPayment",
+          "CustomerBookingStatus"
+        ];
+
+        if (hideOnScreens.includes(routeName)) {
+          return { tabBarStyle: { display: "none" } };
+        }
+
+        return {
+          tabBarIcon: ({ focused, color, size }) =>
+            focused ? (
+              <HomeActive width={size} height={size} fill={color} />
+            ) : (
+              <HomeInactive width={size} height={size} fill={color} />
+            ),
+        };
       }}
     />
+
+
     <Tab.Screen
       name="History"
       component={CustomerHistory}
@@ -86,6 +109,8 @@ const CustomerTabs = () => (
           ),
       }}
     />
+
+
     <Tab.Screen
       name="Profile"
       component={CustomerProfile}
@@ -98,6 +123,8 @@ const CustomerTabs = () => (
           ),
       }}
     />
+
+    
   </Tab.Navigator>
 );
 

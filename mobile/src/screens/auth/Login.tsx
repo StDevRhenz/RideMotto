@@ -35,10 +35,12 @@ const Login = () => {
 const handleLogin = async () => {
   setErrorMsg('');
   setLoading(true);
+  // remove when done kean
   navigation.navigate("CustomerTabs");
 
   //WAG NYO BUBURAHIN TO MGA REAL NINJAS
 
+  //Add when ready 
   // const payload: ILoginRequest = { email, password };
   // try {
   //   console.log(BASE_URL);
