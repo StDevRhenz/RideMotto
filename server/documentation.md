@@ -92,3 +92,10 @@ Evaluation - Nov 24 to 29
 
 
 ngrok http 5000
+
+FOR hci requirements
+10 Usability HEURISTIC, SUS 
+
+find 1 app.
+tas gagamitan ng Usability HEURISTIC
+4 evaluator 
