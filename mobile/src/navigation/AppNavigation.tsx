@@ -32,73 +32,73 @@ export default function AppNavigator() {
   const [userSession, setUserSession] = useState<Record<string, string> | null>(null);
   
   //WAG NYO BUBURAHIN TO MGA REAL NINJAS
-  // useEffect(() => {
-  //   const init = async () => {
-  //     try {
-  //       const session = await getUserSession();
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const session = await getUserSession();
 
-  //       if (session && session.token) {
-  //         const valid = await verifyTokenRequest(session.token);
+        if (session && session.token) {
+          const valid = await verifyTokenRequest(session.token);
 
-  //         if (valid) {
-  //           console.log("Token is valid");
-  //           setUserSession(session);
-  //         } else {
-  //           console.log("Token expired, trying refresh...");
+          if (valid) {
+            console.log("Token is valid");
+            setUserSession(session);
+          } else {
+            console.log("Token expired, trying refresh...");
 
-  //           const refreshData = { refreshToken: session.refreshToken };
-  //           const newTokens = await refreshTokenRequest(refreshData);
+            const refreshData = { refreshToken: session.refreshToken };
+            const newTokens = await refreshTokenRequest(refreshData);
 
-  //           if (newTokens?.accessToken) {
-  //             const updatedSession = {
-  //               ...session,
-  //               token: newTokens.accessToken,
-  //             };
+            if (newTokens?.accessToken) {
+              const updatedSession = {
+                ...session,
+                token: newTokens.accessToken,
+              };
 
-  //             await saveUserSession(updatedSession);
-  //             setUserSession(updatedSession);
-  //             console.log("Token refreshed successfully");
-  //           } else {
-  //             console.log("Refresh failed, logging out...");
-  //             await removeUserSession();
-  //             setUserSession(null);
-  //           }
-  //         }
-  //       } else {
-  //         console.log("No session found.");
-  //         setUserSession(null);
-  //       }
-  //     } catch (error) {
-  //       console.error("Error verifying or refreshing token:", error);
-  //       await removeUserSession();
-  //       setUserSession(null);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
+              await saveUserSession(updatedSession);
+              setUserSession(updatedSession);
+              console.log("Token refreshed successfully");
+            } else {
+              console.log("Refresh failed, logging out...");
+              await removeUserSession();
+              setUserSession(null);
+            }
+          }
+        } else {
+          console.log("No session found.");
+          setUserSession(null);
+        }
+      } catch (error) {
+        console.error("Error verifying or refreshing token:", error);
+        await removeUserSession();
+        setUserSession(null);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  //   init();
-  // }, []);
+    init();
+  }, []);
 
-  // if(loading){
-  //   return(
-  //     <View>
-  //       <ActivityIndicator size="large"/>
-  //     </View>
-  //   );
-  // }
+  if(loading){
+    return(
+      <View>
+        <ActivityIndicator size="large"/>
+      </View>
+    );
+  }
 
-  // const initialRoute = !userSession
-  // ? "Login"
-  // : userSession.role === "mechanic"
-  // ? "MechanicTab"
-  // : "CustomerTabs";
+  const initialRoute = !userSession
+  ? "Login"
+  : userSession.role === "mechanic"
+  ? "MechanicTab"
+  : "CustomerTabs";
 
   return (
     <NavigationContainer>
       <Stack.Navigator
-      // initialRouteName={initialRoute}
-        initialRouteName="Login"
+      initialRouteName={initialRoute}
+        // initialRouteName="Login"
         screenOptions={{ headerShown: false }}
       >
 
@@ -144,7 +144,6 @@ export default function AppNavigator() {
         name="MechanicTab" 
         component={MechanicTab}
         />
-      
       
       </Stack.Navigator>
     </NavigationContainer>

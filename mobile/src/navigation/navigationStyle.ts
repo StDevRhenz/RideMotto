@@ -7,7 +7,9 @@ export const navigationStyle = StyleSheet.create({
     borderTopRightRadius: 30,
     alignItems: "center",
     justifyContent: "center",
-    height: 70,
+    position: "absolute", // para di mag-overlay
+    borderTopWidth: 0, // Pang alis ng white lines
+    elevation: 0, // remove shadow sa Android
   },
 });
 
