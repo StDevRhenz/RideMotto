@@ -15,7 +15,70 @@ const CustomerHistory = () => {
       date: '25 Dec 2024',
       amount: 'P800',
       status: 'Rebook'
-    }
+    },
+    {
+      id: 2,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 3,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 4,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 5,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 6,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 7,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 8,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 9,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
+    {
+      id: 10,
+      title: 'Scooter Promo',
+      date: '25 Dec 2024',
+      amount: 'P800',
+      status: 'Rebook'
+    },
   ];
 
   return (
@@ -38,7 +101,9 @@ const CustomerHistory = () => {
             </TouchableOpacity>
           </View>
         ))}
+        <Text style={styles.footer}></Text>
       </ScrollView>
+      
     </SafeAreaView>
   );
 };
@@ -49,7 +114,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f9fafb',
-    paddingBottom: 25,
   },
   scrollView: {
     flex: 1,
@@ -61,6 +125,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#312e81',
     marginBottom: 16,
+  },
+  footer: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#312e81',
+    marginBottom: 5,
   },
   card: {
     backgroundColor: '#ffffff',
