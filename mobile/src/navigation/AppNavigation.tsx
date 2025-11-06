@@ -18,19 +18,21 @@ import ForgotPassword from "../screens/auth/ForgotPassword";
 import Otp from "../screens/auth/Otp";
 import NewPassword from "../screens/auth/NewPassword";
 
-// Customer Screens
-import CustomerStackNav from "./CustomerTabs";
 
 // Mechanic Screens
 import MechanicTab from "./MechanicTab";
 import CustomerTabs from "./CustomerTabs";
+
+//Splash Screen
+import SplashScreen from "../screens/component/splashScreen"; 
 
 const Stack = createNativeStackNavigator<RootStackParams>();
 
 export default function AppNavigator() {
   const [loading, setLoading] = useState(true);
   const [userSession, setUserSession] = useState<Record<string, string> | null>(null);
-  
+  const [showSplash, setShowSplash] = useState(true);
+
   //WAG NYO BUBURAHIN TO MGA REAL NINJAS
   useEffect(() => {
     const init = async () => {
@@ -73,17 +75,25 @@ export default function AppNavigator() {
         await removeUserSession();
         setUserSession(null);
       } finally {
-        setLoading(false);
+        setTimeout(() => {
+          setLoading(false);
+          setShowSplash(false);
+        }, 1000 //1 sec palitan nalang
+      );
       }
     };
 
     init();
   }, []);
 
-  if(loading){
-    return(
-      <View>
-        <ActivityIndicator size="large"/>
+  if (showSplash) {
+    return <SplashScreen />;
+  }
+
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#2F388A" />
       </View>
     );
   }
