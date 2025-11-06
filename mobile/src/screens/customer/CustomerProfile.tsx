@@ -2,7 +2,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  ActivityIndicator,
   Alert,
   View,
   TextInput,
@@ -12,7 +11,8 @@ import React, { useState, useEffect } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { removeUserSession, getUserSession } from "../../utils/authStorage";
+// STATIC PREVIEW MODE: Auth/session calls are disabled for design work
+// import { removeUserSession, getUserSession } from "../../utils/authStorage";
 import Cancel from "../../../assets/icons/cancel.svg";
 import Edit from "../../../assets/icons/edit.svg";
 import Rhenz from '../../../assets/images/rhenz.jpeg';
@@ -20,59 +20,59 @@ import Logout from '../../../assets/icons/logout.svg'
 
 const CustomerProfile = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  // STATIC PREVIEW MODE: fixed user data for layout/design
+  const STATIC_USER = {
+    firstname: "Rhenz",
+    lastname: "Ganotice",
+    phone: "0912 345 6789",
+    userEmail: "juan.delacruz@example.com",
+    userRole: "Customer",
+    image_url: "",
+  };
+
+  const [user, setUser] = useState<any>(STATIC_USER);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
-    firstname: "",
-    lastname: "",
-    phone: "",
-    email: "",
+    firstname: STATIC_USER.firstname,
+    lastname: STATIC_USER.lastname,
+    phone: STATIC_USER.phone,
+    email: STATIC_USER.userEmail,
   });
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      const session = await getUserSession();
-      if (session) {
-        setUser(session);
-        setEditData({
-          firstname: session.firstname || "",
-          lastname: session.lastname || "",
-          phone: session.phone || "",
-          email: session.userEmail || "",
-        });
-      }
-    };
-    fetchUser();
-  }, []);
+  // STATIC PREVIEW MODE: Skip fetching session/user data
+  // useEffect(() => {
+  //   const fetchUser = async () => {
+  //     const session = await getUserSession();
+  //     if (session) {
+  //       setUser(session);
+  //       setEditData({
+  //         firstname: session.firstname || "",
+  //         lastname: session.lastname || "",
+  //         phone: session.phone || "",
+  //         email: session.userEmail || "",
+  //       });
+  //     }
+  //   };
+  //   fetchUser();
+  // }, []);
 
   const handleSave = () => {
-    setUser({
-      ...user,
-      firstname: editData.firstname,
-      lastname: editData.lastname,
-      phone: editData.phone,
-      userEmail: editData.email,
-    });
-    setIsEditing(false);
+    // setUser({
+    //   ...user,
+    //   firstname: editData.firstname,
+    //   lastname: editData.lastname,
+    //   phone: editData.phone,
+    //   userEmail: editData.email,
+    // });
+    // setIsEditing(false);
   };
 
   const logout = async () => {
-    setLoading(true);
-    try {
-      await removeUserSession();
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Login" }],
-      });
-    } catch (error) {
-      Alert.alert("Error", "Hindi ma-logout. Check your Internet Connection");
-    } finally {
-      setLoading(false);
-    }
+    // STATIC PREVIEW MODE: Disable real logout/navigation
+    Alert.alert("Static Mode", "Logout is disabled in static preview.");
   };
 
-  if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
+  // if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
     <View style={styles.container}>
@@ -89,8 +89,8 @@ const CustomerProfile = () => {
       {/* Profile Picture */}
       <View style={styles.avatarContainer}>
         <Image
-        //source={{ uri: user.image_url }} eto original
-          source={user.image_url ? { uri: user.image_url } : Rhenz}
+          // STATIC PREVIEW MODE: use bundled image
+          source={Rhenz}
           style={styles.avatar}
         />
       </View>
@@ -187,19 +187,11 @@ const CustomerProfile = () => {
 
             <View style={styles.horizontalLine} />
 
-            <TouchableOpacity
-              style={styles.logoutButtonFlat}
-              onPress={logout}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#2F398A" />
-              ) : (
-                <View style={styles.logoutContent}>
-                  <Logout width={20} height={20} fill="#2F398A" />
-                  <Text style={styles.logoutTextFlat}>Logout</Text>
-                </View>
-              )}
+            <TouchableOpacity style={styles.logoutButtonFlat} onPress={logout}>
+              <View style={styles.logoutContent}>
+                <Logout width={20} height={20} fill="#2F398A" />
+                <Text style={styles.logoutTextFlat}>Logout</Text>
+              </View>
             </TouchableOpacity>
 
             <View style={styles.horizontalLine} />

@@ -35,50 +35,51 @@ const Login = () => {
 const handleLogin = async () => {
   setErrorMsg('');
   setLoading(true);
-  const payload: ILoginRequest = { email, password };
-  try {
-    console.log(BASE_URL);
-    const res = await loginRequest(payload);
+  navigation.navigate('CustomerTabs');
+  // const payload: ILoginRequest = { email, password };
+  // try {
+  //   console.log(BASE_URL);
+  //   const res = await loginRequest(payload);
 
-    if (res.user && res.user.token) {
-      await saveUserSession(res.user);
-      const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTabs';
+  //   if (res.user && res.user.token) {
+  //     await saveUserSession(res.user);
+  //     const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTabs';
 
-      navigation.reset({
-        index: 0,
-        routes: [
-          {
-            name: target,
-            params: { user: res.user },
-          },
-        ],
-      });
+  //     navigation.reset({
+  //       index: 0,
+  //       routes: [
+  //         {
+  //           name: target,
+  //           params: { user: res.user },
+  //         },
+  //       ],
+  //     });
 
-      return true;
-    } 
-    // if backend returned a message (like "invalid credentials")
-    else if (res.message) {
-      setErrorMsg(res.message);
-    } 
-    else {
-      setErrorMsg('Login failed.');
-    }
-  } catch (error: any) {
-    let msg = 'Check your internet connection.';
-    if (error && typeof error.message === 'string') {
-      try {
-        const parsed = JSON.parse(error.message);
-        if (parsed && (parsed.message || parsed.error)) {
-          msg = parsed.message || parsed.error || msg;
-        }
-      } catch {
-        msg = error.message;
-      }
-    }
-    setErrorMsg(msg);
-  } finally {
-    setLoading(false);
-  }
+  //     return true;
+  //   } 
+  //   // if backend returned a message (like "invalid credentials")
+  //   else if (res.message) {
+  //     setErrorMsg(res.message);
+  //   } 
+  //   else {
+  //     setErrorMsg('Login failed.');
+  //   }
+  // } catch (error: any) {
+  //   let msg = 'Check your internet connection.';
+  //   if (error && typeof error.message === 'string') {
+  //     try {
+  //       const parsed = JSON.parse(error.message);
+  //       if (parsed && (parsed.message || parsed.error)) {
+  //         msg = parsed.message || parsed.error || msg;
+  //       }
+  //     } catch {
+  //       msg = error.message;
+  //     }
+  //   }
+  //   setErrorMsg(msg);
+  // } finally {
+  //   setLoading(false);
+  // }
 
   return false;
 };
