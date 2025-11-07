@@ -1,18 +1,177 @@
 // #2 eto na ung part if Service Completed or Failed
 
-import { StyleSheet, Text, View } from 'react-native'
-import React from 'react'
+import React from "react";
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  Image,
+} from "react-native";
+
+// For Screen Navigation (Important)
+import { RootStackParams } from '../../../navigation/navigation.type';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import Check from "../../../../assets/icons/check.svg";
+import LogoRider from "../../../../assets/logo/logoRider.svg";
+import Clock from "../../../../assets/icons/clock.svg";
+import Location from "../../../../assets/icons/location.svg";
+import Rectangle from "../../../../assets/icons/topRec.png";
 
 const CustomerServiceStatus = () => {
-  return (
-    <View>
-      <Text>CustomerServiceStatus</Text>
-    </View>
-  )
-}
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 
-export default CustomerServiceStatus
+  const serviceCompleted = () => {
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+    });
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Top Rectangle Background */}
+      <Image
+        source={Rectangle}
+        style={{ width: '100%', height: 50 }} // adjust height as needed
+        resizeMode="cover" // para full width at stretch
+      />
+
+
+      <View style={styles.container}>
+        {/* Service Completed */}
+        <View style={styles.cardCenter}>
+          <Check width={120} height={120} style={{ marginBottom: 20 }} />
+          <View style={[styles.rowCenter, { marginBottom: 15 }]}>
+            <Text style={styles.cardTitle}>Service Completed</Text>
+          </View>
+          <Text style={[styles.cardSubtitle, { marginTop: 0 }]}>
+            Your vehicle is ready to go
+          </Text>
+        </View>
+
+        {/* Mechanic Details */}
+        <View style={styles.card}>
+          <View style={styles.rowCenter}>
+            <LogoRider width={50} height={50} />
+            <View style={styles.mechanicDetails}>
+              <Text style={styles.cardTitle}>Lorena Sanchez</Text>
+              <Text style={styles.cardSubtitle}>617 MotorParts & Accessories</Text>
+              <Text style={styles.cardSubtitle}>09123456789</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Location & Duration */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Service Summary</Text>
+          <View style={styles.rowSpace}>
+            <View style={styles.rowCenter}>
+              <Clock width={25} height={25} />
+              <View style={{ marginLeft: 8 }}>
+                <Text style={styles.cardSubtitle}>Duration</Text>
+                <Text style={styles.userinfo}>45 Minutes</Text>
+              </View>
+            </View>
+          </View>
+          <View style={styles.rowCenter}>
+            <Location width={25} height={25} />
+            <View style={{ marginLeft: 8 }}>
+              <Text style={styles.cardSubtitle}>Location</Text>
+              <Text style={styles.userinfo}>Bahay ko, Taguig City</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Complete Button */}
+        <TouchableOpacity style={styles.completeButton} onPress={serviceCompleted}>
+          <Text style={styles.completeButtonText}>Complete</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+};
+
+
+export default CustomerServiceStatus;
 
 const styles = StyleSheet.create({
-    
-})
+  container: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: "#f0f0f0",
+  },
+  cardCenter: {
+    backgroundColor: "#fff",
+    borderRadius: 15,
+    padding: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    marginBottom: 15,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 15,
+    padding: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    marginBottom: 15,
+  },
+  rowCenter: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  rowSpace: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
+  mechanicDetails: {
+    marginLeft: 15,
+    justifyContent: "center",
+  },
+  cardTitle: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#333",
+    // marginLeft: 8,
+  },
+  cardSubtitle: {
+    fontSize: 14,
+    color: "#555",
+    marginTop: 2,
+  },
+  userinfo:{
+    fontSize: 14,
+    color: "#000000ff",
+    marginTop: 2,
+    fontWeight: "bold",
+  },
+  completeButton: {
+    position: 'absolute',
+    bottom: 30,
+    left: 20,
+    right: 20,
+    backgroundColor: "#2F398A",
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+  },
+  completeButtonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+});
