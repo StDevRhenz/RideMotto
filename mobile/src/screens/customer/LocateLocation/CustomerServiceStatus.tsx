@@ -1,17 +1,18 @@
 // #2 eto na ung part if Service Completed or Failed
 
-import React from "react";
+import React, {useCallback} from "react";
 import {
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
   Image,
+  BackHandler,
 } from "react-native";
 
 // For Screen Navigation (Important)
 import { RootStackParams } from '../../../navigation/navigation.type';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import Check from "../../../../assets/icons/check.svg";
@@ -23,6 +24,21 @@ import Rectangle from "../../../../assets/icons/topRec.png";
 const CustomerServiceStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 
+  useFocusEffect(
+    useCallback(() => {
+      const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+        });
+        return true;
+      });
+
+      return () => backHandler.remove();
+    }, [navigation])
+  );
+
+
   const serviceCompleted = () => {
     navigation.reset({
       index: 0,
@@ -32,16 +48,14 @@ const CustomerServiceStatus = () => {
 
   return (
     <View style={{ flex: 1 }}>
-      {/* Top Rectangle Background */}
       <Image
         source={Rectangle}
-        style={{ width: '100%', height: 50 }} // adjust height as needed
-        resizeMode="cover" // para full width at stretch
+        style={{ width: '100%', height: 50 }}
+        resizeMode="cover"
       />
 
 
       <View style={styles.container}>
-        {/* Service Completed */}
         <View style={styles.cardCenter}>
           <Check width={120} height={120} style={{ marginBottom: 20 }} />
           <View style={[styles.rowCenter, { marginBottom: 15 }]}>
@@ -87,7 +101,7 @@ const CustomerServiceStatus = () => {
 
         {/* Complete Button */}
         <TouchableOpacity style={styles.completeButton} onPress={serviceCompleted}>
-          <Text style={styles.completeButtonText}>Complete</Text>
+          <Text style={styles.completeButtonText}>Completed</Text>
         </TouchableOpacity>
       </View>
     </View>

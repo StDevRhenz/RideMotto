@@ -1,22 +1,62 @@
 // #1 eto start maghahanapan na ung dalawa or tatlong user => Staff || mechanic => Customer
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   TouchableOpacity,
   Animated,
   View,
-  Modal,
+  BackHandler,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import MapView, { PROVIDER_DEFAULT, PROVIDER_GOOGLE, Marker } from 'react-native-maps';
+import * as Location from "expo-location";
+
 import BackButton from "../../../../assets/icons/backButton.svg";
 import LogoRider from "../../../../assets/logo/logoRider.svg";
 
 // For Screen Navigation (Important)
 import { RootStackParams } from '../../../navigation/navigation.type';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+// Get API key for Google map and Direction(optional)
+// location = Longtitude and Latitude of the user
+
+// for getting the user's current location
+// import * as Location from "expo-location";
+
+// export async function requestUserLocation() {
+//   const { status } = await Location.requestForegroundPermissionsAsync();
+
+//   if (status !== "granted") {
+//     throw new Error("Permission to access location was denied");
+//   }
+
+//   const current = await Location.getCurrentPositionAsync({
+//     accuracy: Location.Accuracy.High,
+//   });
+
+//   return current;
+// }
+
+
+//using socket.io or websocket
+// request
+// {
+//   userid
+//   longtitude
+//   latitude
+// }
+
+// response
+// {
+//   status
+// }
+
+// 10 km in diameter
+// radius for half diameter of a circle
 
 const CustomerLocation = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -24,6 +64,58 @@ const CustomerLocation = () => {
   const slideAnim = useRef(new Animated.Value(300)).current;
   const [showAssistance, setShowAssistance] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const [hasPermission, setHasPermission] = useState(false);
+  const [userLocation, setUserLocation] = useState<{latitude: number; longitude: number} | null>(null);
+  const mapRef = useRef<MapView | null>(null);
+  const [hasAnimated, setHasAnimated] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+        });
+        return true;
+      });
+
+      return () => backHandler.remove();
+    }, [navigation])
+  );
+
+  useEffect(() => {
+  const getUserLocation = async () => {
+    let { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== "granted") {
+      setHasPermission(false);
+      return;
+    }
+
+    let location = await Location.getCurrentPositionAsync({});
+    console.log("User location:", location.coords);
+    setUserLocation({
+      latitude: location.coords.latitude,
+      longitude: location.coords.longitude,
+    });
+  };
+
+  getUserLocation();
+  }, []);
+
+  //latitudeDelta/longitudeDelta for zoom level; duration for speed
+  useEffect(() => {
+    if (userLocation && mapRef.current && !hasAnimated) {
+      const targetRegion = {
+        latitude: userLocation.latitude,
+        longitude: userLocation.longitude,
+        latitudeDelta: 0.002, // smaller delta = closer zoom
+        longitudeDelta: 0.002,
+      };
+      // Animate to the user's position smoothly in ~1s
+      mapRef.current.animateToRegion(targetRegion, 1000);
+      setHasAnimated(true);
+    }
+  }, [userLocation, hasAnimated]);
 
 const toggleBottomInfo = () => {
   if (!showInfo) {
@@ -66,8 +158,25 @@ const nextButton = () => {
   navigation.navigate("CustomerServiceStatus");
 }
 
+const initialRegion = {
+  latitude: 14.5995,
+  longitude: 120.9842,
+  latitudeDelta: 0.01,
+  longitudeDelta: 0.01,
+};
+
   return (
   <SafeAreaView style={styles.container}>
+    <MapView
+      provider={PROVIDER_GOOGLE}
+      ref={mapRef}
+      style={{ flex: 1 }}
+      showsUserLocation={true}
+
+      initialRegion={initialRegion}
+      />
+        
+
     {/*Back Button */}
     <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
       <BackButton width={40} height={30} />
@@ -86,6 +195,8 @@ const nextButton = () => {
           Almost there! Your mechanic is just around the corner.
         </Text>
 
+        <View style={styles.horizontalLine} />
+
         <View style={styles.mechanicRow}>
           <View style={styles.mechanicDetails}>
             <Text style={styles.mechanicName}>Lorena Sanchez</Text>
@@ -101,9 +212,9 @@ const nextButton = () => {
         </TouchableOpacity>
 
         {/* for testing button next status */}
-        <TouchableOpacity style={styles.nextButton} onPress={nextButton}>
+        {/* <TouchableOpacity style={styles.nextButton} onPress={nextButton}>
           <Text style={styles.cancelText}>Next (testing Status Only)</Text>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </Animated.View>
     )}
 
@@ -131,8 +242,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#fff",
-    justifyContent: "flex-start",
-    alignItems: "center",
+    // justifyContent: "flex-start",
+    // alignItems: "center",
   },
 
   // Back Button
@@ -317,9 +428,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
 
-
-
-
-
+  horizontalLine: {
+    width: "100%",
+    height: 1,
+    backgroundColor: "#DFE2FF",
+    marginBottom: 10,
+  },
 
 });

@@ -5,12 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function App() {
   return (
-    <SafeAreaView 
-    style={{
-      flex: 1, 
-      backgroundColor: "#2F398A"
-    }} 
-    >
+    <SafeAreaView style={{flex: 1, backgroundColor: "#2F398A"}}>
       <SafeAreaProvider>
         <AppNavigator/>
       </SafeAreaProvider>
