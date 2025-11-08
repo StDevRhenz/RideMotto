@@ -13,6 +13,7 @@ export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
 
     const headers = {
       "Content-Type": "application/json",
+      "ngrok-skip-browser-warning": "true",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     };
