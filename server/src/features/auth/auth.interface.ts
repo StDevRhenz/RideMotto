@@ -74,7 +74,8 @@ export interface IRegisterResponse {
 
 export interface IUpdateUserRequest {
     user_id: number;
-    name?: string;
+    firstname?: string;
+    lastname?: string;
     email?: string;
     password?: string;
     role?: 'customer' | 'mechanic' | 'admin' | 'staff';

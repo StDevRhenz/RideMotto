@@ -50,7 +50,8 @@ export async function createUser(userData: IRegisterRequest): Promise<IRegisterR
 // Update users
 export const updateUser = async (userId: number, updates: IUpdateUserRequest) => {
 
-  const newName = updates.name || undefined;
+  const newfirstName = updates.firstname || undefined;
+  const newlastName = updates.lastname || undefined;
   const newPhone = updates.phone || undefined;
   const newPassword = updates.password || undefined;
   const newAddress = updates.address || undefined;
@@ -59,15 +60,16 @@ export const updateUser = async (userId: number, updates: IUpdateUserRequest) =>
 
   const result = await pool.query(
     `UPDATE users
-     SET name = COALESCE($1, name),
-         phone = COALESCE($2, phone),
-         address = COALESCE($3, address),
-         password = COALESCE($4, password),
-         email = COALESCE($5, email),
-         image_url = COALESCE($6, image_url)
-     WHERE user_id = $7
+     SET firstname = COALESCE($1, firstname),
+         lastname = COALESCE($2, lastname),
+         phone = COALESCE($3, phone),
+         address = COALESCE($4, address),
+         password = COALESCE($5, password),
+         email = COALESCE($6, email),
+         image_url = COALESCE($7, image_url)
+     WHERE user_id = $8
      RETURNING *`,
-    [newName, newPhone, newAddress, newPassword, newEmail, newImageUrl, userId]
+    [newfirstName, newlastName, newPhone, newAddress, newPassword, newEmail, newImageUrl, userId]
   );
 
   return result.rows[0];

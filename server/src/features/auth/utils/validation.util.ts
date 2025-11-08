@@ -40,7 +40,7 @@ export const validationRegisterInput = (data: IRegisterRequest) => {
     return { valid: true, message: "Valid input" };
 };
 
-export const validationUpdateInput = (data: { name?: string; email?: string; password?: string; phone?: string }) => {
+export const validationUpdateInput = (data: { firstname?: string; lastname?: string; email?: string; password?: string; phone?: string }) => {
   const { email, password, phone } = data;
 
   if (email && !isValidEmail(email)) {

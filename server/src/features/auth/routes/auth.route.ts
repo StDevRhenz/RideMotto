@@ -40,6 +40,6 @@ router.post("/refresh-token", loginRateLimiter, refreshToken);
 
 // Update user details ✔
 //it can be use for updating user profile details like name, phone, address, email, image_url
-router.put("/update", loginRateLimiter, verifyJWT, updateUser);
+router.put("/update", loginRateLimiter, updateUser);
 
 export default router;
