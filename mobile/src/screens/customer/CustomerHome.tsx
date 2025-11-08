@@ -7,6 +7,17 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import pinloc from '../../../assets/images/pinloc.png';
+import shock1 from '../../../assets/images/rcb1- shock.png';
+import shock2 from '../../../assets/images/rcb -shock v2.png';
+import shock3 from '../../../assets/images/rcb- dual shock.jpg';
+import mirror1 from '../../../assets/images/streetking- sidemirror.jpg';
+import mirror2 from '../../../assets/images/streetking - sidemirror 2.jpg';
+import pipe2 from '../../../assets/images/jvtv3-pipe.jpg';
+import pipe1 from '../../../assets/images/kenochi-pipe.jpeg';
+import cvt3 from '../../../assets/images/jvt-cvt.jpg';
+import cvt2 from '../../../assets/images/mutarru-cvt.jpg';
+import cvt1 from '../../../assets/images/sunracing-cvt.jpg';
 import service4 from '../../../assets/images/service4.png';
 import service3 from '../../../assets/images/service3.png';
 import service2 from '../../../assets/images/service2.png';
@@ -36,12 +47,19 @@ const CustomerHome = () => {
   ]
 
   const products = [
-    { id: "1", name: "110ah Leisure Battery", price: "₱1000 x99", image: Rhenz },
-    { id: "2", name: "DC Sports Replacement Air Filter Open Top", price: "₱1000 x99", image: Rhenz },
-    { id: "3", name: "Oil Filter Premium", price: "₱500 x99", image: Rhenz },
-    { id: "4", name: "Spark Plugs Set", price: "₱800 x99", image: Rhenz },
+    { id: "1", name: "Sun Racing CVT set", stock: "x99", image: cvt1 },
+    { id: "2", name: "Mutarru CVT set", stock: "x99", image: cvt2 },
+    { id: "3", name: "JVT CVT set", stock: "x99", image: cvt3 },
+    { id: "4", name: "JVT Pipe v3", stock: "x99", image: pipe2 },
+    { id: "5", name: "Kenochi Pipe", stock: "x99", image: pipe1 },
+    { id: "6", name: "RCB Shock absorber v1", stock: "x99", image: shock1 },
+    { id: "7", name: "RCB Shock absorber v2", stock: "x99", image: shock2 },
+    { id: "8", name: "RCB Dual Shock absorber", stock: "x99", image: shock3 },
+    { id: "9", name: "Streetking side mirror v1", stock: "x99", image: mirror1 },
+    { id: "10", name: "Streetking side mirror v2", stock: "x99", image: mirror2 },
   ]
 
+  
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView 
@@ -57,7 +75,7 @@ const CustomerHome = () => {
         </View>
 
         <TouchableOpacity style={styles.alertBanner} onPress={() => navigation.navigate("CustomerLocation")}>
-          <Text style={styles.alertIcon}>🚨</Text>
+          <Image source={pinloc} style={{ width: 20, height: 20,}} />
           <Text style={styles.alertText}>Stranded? We'll send help to your location.</Text>
         </TouchableOpacity>
 
@@ -83,17 +101,17 @@ const CustomerHome = () => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Products</Text>
-          <View style={styles.gridContainer}>
-            {products.map((product, index) => (
-              <View key={product.id || `product-${index}`} style={styles.gridItem}>
-                <Image source={product.image} style={styles.productImage} />
-                <Text style={styles.productName}>{`${index + 1}. ${product.name}`}</Text>
-                <Text style={styles.productPrice}>{product.price}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+      <Text style={styles.sectionTitle}>Products</Text>
+    <View style={styles.gridContainer}>
+    {products.map((item) => (
+      <View key={item.id} style={styles.gridItem}> 
+        <Image source={item.image} style={styles.productImage} />
+        <Text style={styles.productName}>{item.name}</Text>
+        <Text style={styles.productPrice}> {item.stock}</Text>
+      </View>
+    ))}
+  </View>
+    </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -108,9 +126,9 @@ const styles = StyleSheet.create({
     paddingBottom: 25, //import for other screens pala
   },
   scrollContent: {
-    alignItems: 'center',
+    flexGrow: 1,
     paddingVertical: 20,
-    paddingHorizontal: 16,
+    paddingHorizontal: 16
   },
 heroSection: {
     width: "100%",
@@ -164,6 +182,7 @@ heroSection: {
     fontSize: 14,
     fontWeight: "500",
     color: "#fb923c",
+    marginLeft: 12,
   },
   section: {
     marginBottom: 24,
@@ -200,33 +219,34 @@ heroSection: {
     height: "100%",
   },
   gridContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    gap: 12,
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  justifyContent: 'space-between',
+  paddingBottom: 16,
   },
   gridItem: {
-    width: "48%",
-    backgroundColor: "#f9fafb",
+    width: '48%',
+    backgroundColor: '#f9fafb',
     borderRadius: 12,
-    overflow: "hidden",
-    padding: 8,
+    padding: 10,
+    marginBottom: 12,
   },
   productImage: {
-    width: "100%",
+    width: '100%',
     height: 100,
     borderRadius: 8,
     marginBottom: 8,
+    resizeMode: 'cover',
   },
   productName: {
     fontSize: 13,
-    fontWeight: "600",
-    color: "#111827",
+    fontWeight: '600',
+    color: '#111827',
     marginBottom: 4,
   },
   productPrice: {
     fontSize: 12,
-    fontWeight: "500",
-    color: "#fb923c",
+    fontWeight: '500',
+    color: '#fb923c',
   },
 });
