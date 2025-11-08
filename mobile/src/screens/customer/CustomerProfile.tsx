@@ -7,6 +7,8 @@ import {
   View,
   TextInput,
   Image,
+  KeyboardAvoidingView,
+  Platform
 } from "react-native";
 import React, { useState, useEffect } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
@@ -17,6 +19,7 @@ import Cancel from "../../../assets/icons/cancel.svg";
 import Edit from "../../../assets/icons/edit.svg";
 import Rhenz from '../../../assets/images/rhenz.jpeg';
 import Logout from '../../../assets/icons/logout.svg'
+import { updateUserRequest } from "../../services/authService";
 
 const CustomerProfile = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -24,40 +27,54 @@ const CustomerProfile = () => {
   const [user, setUser] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [editData, setEditData] = useState({
+    user_id: "",
     firstname: "",
     lastname: "",
-    phone: "",
     email: "",
+    phone: "",
+    address: "",
+    image_url: "",
+    confirmPassword: "",
+    password: "",
   });
 
-  useEffect(() => {
-    const fetchUser = async () => {
-      const session = await getUserSession();
-      if (session) {
-        setUser(session);
-        setEditData({
-          firstname: session.firstname || "",
-          lastname: session.lastname || "",
-          phone: session.phone || "",
-          email: session.userEmail || "",
-        });
-      }
-    };
-    fetchUser();
-  }, []);
+useEffect(() => {
+  const fetchUser = async () => {
+    const session = await getUserSession();
+    console.log(`${session?.userId}`);
+    const userId = Number(session?.userId);
+    console.log(typeof userId);
+    if (session) {
+      setUser(session);
+      setEditData({
+        user_id: userId?.toString() || "",
+        firstname: session.firstname || "",
+        lastname: session.lastname || "",
+        phone: session.phone || "",
+        email: session.userEmail || "",
+        address: session.address || "",
+        image_url: session.image_url || "",
+        password: "",
+        confirmPassword: "",
+      });
+    }
+    
+    
+    
+  };
+  fetchUser();
+}, []);
 
-  const handleSave = () => {
-    setUser({
-      ...user,
-      firstname: editData.firstname,
-      lastname: editData.lastname,
-      phone: editData.phone,
-      userEmail: editData.email,
-    });
+  const handleSave = async () => {
+    const result = await updateUserRequest(editData);
     setIsEditing(false);
   };
 
-  const logout = async () => {
+  const handlechangePassword = async () => {
+    navigation.navigate("ForgotPassword");
+  }
+
+  const logout = async () => { 
     setLoading(true);
     try {
       await removeUserSession();
@@ -75,7 +92,10 @@ const CustomerProfile = () => {
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView 
+    style={styles.container}
+    behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
       <View style={styles.topRight}>
         <TouchableOpacity onPress={() => setIsEditing((prev) => !prev)}>
           {isEditing ? (
@@ -89,7 +109,7 @@ const CustomerProfile = () => {
       {/* Profile Picture */}
       <View style={styles.avatarContainer}>
         <Image
-        //source={{ uri: user.image_url }} eto original
+        // source={{ uri: user.image_url }}
           source={user.image_url ? { uri: user.image_url } : Rhenz}
           style={styles.avatar}
         />
@@ -135,6 +155,7 @@ const CustomerProfile = () => {
               onChangeText={(text) => setEditData({ ...editData, phone: text })}
               placeholder="Enter contact number"
               placeholderTextColor="#ACACAC"
+              keyboardType="numeric"
             />
           </View>
 
@@ -150,10 +171,30 @@ const CustomerProfile = () => {
             />
           </View>
 
+          <View style={styles.labelContainerFull}>
+            <Text style={styles.label}>Address</Text>
+            <TextInput
+              style={styles.input}
+              value={editData.address}
+              onChangeText={(text) => setEditData({ ...editData, address: text })}
+              placeholder="Enter Address"
+              placeholderTextColor="#ACACAC"
+            />
+          </View>
+
+
+
           {/* Save Button*/}
           <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
             <Text style={styles.saveText}>Save</Text>
           </TouchableOpacity>
+
+          {/* <View style={styles.horizontalLineEditing} /> */}
+
+          <TouchableOpacity style={styles.passwordButton} onPress={handlechangePassword}>
+            <Text style={styles.passwordText}>--Request Change Password--</Text>
+          </TouchableOpacity>
+
         </>
       ) : (
         <>
@@ -173,14 +214,20 @@ const CustomerProfile = () => {
             <View style={styles.section}>
               {/* Phone */}
               <View style={styles.detailBlock}>
-                <Text style={styles.detailTitle}>Phone</Text>
+                <Text style={styles.detailTitle}>Phone:</Text>
                 <Text style={styles.detailValue}>{user.phone || "N/A"}</Text>
               </View>
 
               {/* Email */}
               <View style={styles.detailBlock}>
-                <Text style={styles.detailTitle}>Email</Text>
+                <Text style={styles.detailTitle}>Email:</Text>
                 <Text style={styles.detailValue}>{user.userEmail}</Text>
+              </View>
+
+              {/* Email */}
+              <View style={styles.detailBlock}>
+                <Text style={styles.detailTitle}>Address:</Text>
+                <Text style={styles.detailValue}>{user.address || "N/A"}</Text>
               </View>
 
             </View>
@@ -206,7 +253,7 @@ const CustomerProfile = () => {
           </View>
         </>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -218,7 +265,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: 90,
+    paddingTop: 60,
     backgroundColor: "#fff",
   },
 
@@ -229,9 +276,16 @@ const styles = StyleSheet.create({
     marginVertical: 15,
   },
 
+  horizontalLineEditing: {
+    width: "40%",
+    height: 1,
+    backgroundColor: "#DFE2FF",
+    marginVertical: 15,
+  },
+
   topRight: {
     position: "absolute",
-    top: 50,
+    top: 20,
     right: 25,
     zIndex: 10,
   },
@@ -260,7 +314,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   label: {
-    fontWeight: "600",
+    fontWeight: "500",
     color: "#2F398A",
     marginBottom: 6,
     fontSize: 14,
@@ -282,7 +336,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F9833A",
     paddingVertical: 14,
     borderRadius: 10,
-    marginTop: 5,
+    // marginTop: 5,
     alignItems: "center",
   },
   saveText: { color: "#fff", fontWeight: "600", fontSize: 16 },
@@ -304,6 +358,7 @@ const styles = StyleSheet.create({
     width: "90%",
   },
   detailBlock: {
+    // flexDirection: "row",
     marginBottom: 12,
   },
   detailTitle: {
@@ -325,7 +380,7 @@ const styles = StyleSheet.create({
   },
   contact: {
     fontWeight: "bold",
-    marginBottom: 10,
+    // marginBottom: 10,
     color: "#2F398A",
     fontSize: 16,
   },
@@ -345,6 +400,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginLeft: 8,
   },
+  passwordButton:{
+    // width: "90%",
+    // backgroundColor: "#F9833A",
+    
+    paddingVertical: 14,
+    borderRadius: 10,
+    marginTop: 5,
+    alignItems: "center",
+  },
+
+  passwordText: {
+    color: "#ACACAC",
+    fontSize: 12
+  }
 });
 
 

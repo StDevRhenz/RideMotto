@@ -55,7 +55,8 @@ export interface RegisterResponse {
 // Request type for update user Profile API
 export interface UpdateUserRequest {
   user_id: string;
-  name?: string;
+  firstname?: string;
+  lastname?: string;
   email?: string;
   phone?: string;
   address?: string;

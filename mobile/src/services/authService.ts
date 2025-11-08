@@ -12,6 +12,8 @@ import {
   IverifyOTPRequest,
   IrefreshTokenRequest,
   refreshTokenResponse,
+  UpdateUserRequest,
+  UpdateUserResponse
 } from '../types/authInterface';
 
 export const loginRequest = async (data: ILoginRequest): Promise<LoginResponse> => {
@@ -115,3 +117,17 @@ export const verifyTokenRequest = async (token: string): Promise<boolean> => {
     return false;
   }
 };
+
+export const updateUserRequest = async (data: UpdateUserRequest): Promise<UpdateUserResponse> => {
+  try {
+    const response = await apiFetch('/auth/update', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    console.log('Update User response from backend:', response);
+    return response;
+  } catch (error) {
+    console.error('Update User API error:', error);
+    throw error;
+  }
+}
