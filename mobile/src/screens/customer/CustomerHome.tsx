@@ -121,14 +121,14 @@ export default CustomerHome;
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    // flex: 1,
     backgroundColor: '#fff',
-    paddingBottom: 25, //import for other screens pala
+    // paddingBottom: 25, //import for other screens pala
   },
   scrollContent: {
     flexGrow: 1,
-    paddingVertical: 20,
-    paddingHorizontal: 16
+    // paddingVertical: 20, eto isa pa to dahilan bat may padding ka
+    // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
   },
 heroSection: {
     width: "100%",
