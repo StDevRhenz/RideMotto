@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { loginUser} from "./../controllers/login.controller";
 import { registerUser } from "../controllers/register.controller";
+import { history } from "../controllers/history.controller";
 import { updateUser } from "../controllers/update.controller";
 import { loginRateLimiter } from "../middleware/rateLimiter";
 import { verifyJWT } from "../middleware/auth.middleware";
@@ -14,6 +15,10 @@ const router = Router();
 
 //login ✔
 router.post("/login", loginRateLimiter, loginUser);
+
+// router.post("/login-admin", loginRateLimiter, loginUser);
+
+router.post("/history", loginRateLimiter, history);
 
 // Register ✔
 router.post("/register", loginRateLimiter, registerUser);

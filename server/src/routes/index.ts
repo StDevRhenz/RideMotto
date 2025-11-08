@@ -13,7 +13,7 @@ router.use("/services", ServicesRoute);
 
 router.use("/products", ProductsRoute);
 
-router.use("/appointments", AppointmentRoute);
+// router.use("/appointments", AppointmentRoute);
 
 // router.use("/tracking", );
 

@@ -1,5 +1,5 @@
 import { pool } from "../../../config/db";
-import { IUser, IRegisterRequest, IUpdateUserRequest, IRegisterResponse } from "../auth.interface";
+import { IUser, IRegisterRequest, IUpdateUserRequest, IRegisterResponse, IHistoryResponse } from "../auth.interface";
 
 // Find a user by email
 export async function findUserByEmail(email: string): Promise<IUser | null> {
@@ -96,3 +96,61 @@ export const updateUserPassword = async (email: string, newPassword: string) => 
   );
   return result.rows[0];
 }
+
+export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse> => {
+  try {
+    // Appointments
+    const appointments = await pool.query(`
+      SELECT 
+        a.appointment_id AS id,
+        CONCAT(s.name, ' with ', m.firstname, ' ', m.lastname) AS title,
+        a.schedule_date AS date,
+        sp.service_price AS amount,
+        a.status AS status
+      FROM appointments a
+      JOIN services s ON a.service_id = s.service_id
+      JOIN users m ON a.mechanic_id = m.user_id
+      LEFT JOIN service_payments sp ON a.appointment_id = sp.appointment_id
+      WHERE a.customer_id = $1 AND a.status = 'completed'
+    `, [user_id]);
+
+    // Product Sales
+    const productSales = await pool.query(`
+      SELECT 
+        ps.sale_id AS id,
+        CONCAT('Bought ', p.productname, ' x', ps.quantity) AS title,
+        ps.sale_date AS date,
+        ps.total_price AS amount,
+        ps.payment_status AS status
+      FROM product_sales ps
+      JOIN products p ON ps.product_id = p.product_id
+      WHERE ps.customer_id = $1
+    `, [user_id]);
+
+    // Rescue Payments
+    const rescuePayments = await pool.query(`
+      SELECT 
+        rp.rescue_payment_id AS id,
+        CONCAT('Roadside Rescue by ', m.firstname, ' ', m.lastname) AS title,
+        rp.paid_at AS date,
+        rp.rescue_fee AS amount,
+        rp.payment_status AS status
+      FROM rescue_payments rp
+      JOIN users m ON rp.mechanic_id = m.user_id
+      WHERE rp.customer_id = $1
+    `, [user_id]);
+
+    const history = [
+      ...appointments.rows,
+      ...productSales.rows,
+      ...rescuePayments.rows
+    ];
+
+    history.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    return { success: true, data: history }; 
+  } catch (error) {
+    console.error("Error in getHistory:", error);
+    return { success: false, error: "Failed to fetch history" };
+  }
+};

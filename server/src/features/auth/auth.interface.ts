@@ -117,3 +117,11 @@ export interface IverifyOTPResponse {
     success?: boolean;
     error?: string;
 }
+export interface IHistoryRequest {
+    user_id: number;
+}
+export interface IHistoryResponse {
+    success: boolean;
+    data?: any[];
+    error?: string;
+}
