@@ -99,8 +99,9 @@ export interface IverifyOTPRequest {
 
 // Response type for verify OTP API
 export interface verifyOTPResponse {
-    message: string;
-    error?: string;
+  message: string;
+  success?: boolean;
+  error?: string;
 }
 
 // Request type for reset password API
@@ -137,10 +138,18 @@ export interface IrefreshTokenRequest {
 export interface refreshTokenResponse {
   accessToken: string;
   user: {
-    user_id: string;
-    name: string;
-    email: string;
-    role: 'customer' | 'mechanic' | 'admin' | 'staff';
+      user_id: number;
+      firstname: string;
+      lastname: string;
+      username?: string;
+      email: string;
+      role: 'customer' | 'mechanic' | 'admin' | 'staff';
+      image_url?: string;
+      phone?: string;
+      address?: string;
+      specialty?: string;
+      token: string;
+      refreshToken: string;
   };
   error?: string;
 }

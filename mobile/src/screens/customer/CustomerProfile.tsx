@@ -67,6 +67,8 @@ useEffect(() => {
 
   const handleSave = async () => {
     const result = await updateUserRequest(editData);
+    console.log(`${result.user?.user_id}`);
+
     setIsEditing(false);
   };
 

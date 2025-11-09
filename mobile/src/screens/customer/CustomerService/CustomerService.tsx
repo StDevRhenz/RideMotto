@@ -15,6 +15,7 @@ import service3 from '../../../../assets/images/service3.png';
 import service4 from '../../../../assets/images/service4.png'; 
 import service5 from '../../../../assets/images/service5.png';
 import service6 from '../../../../assets/images/service6.png';
+import BackButton from "../../../../assets/icons/backButton.svg";
 const services = [
   { id: '1', image: service1 },
   { id: '2', image: service2 },
@@ -37,14 +38,14 @@ const CustomerService = () => {
  //onPress={() => navigation.navigate('CustomerBooking')}
   return (
     <SafeAreaView style={styles.container} >
-      
-      
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backbuttonbackground} >
-          <Image source={require('../../../../assets/images/Back.png')} style={styles.backIcon} />
+        {/*Back Button */}
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <BackButton width={40} height={30} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Choose your service</Text>
       </View>
+
+
 
       <FlatList
         data={services}
@@ -52,6 +53,7 @@ const CustomerService = () => {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        style={{ flex: 1, width: '100%' }}
       />
 
       
@@ -65,20 +67,13 @@ export default CustomerService
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48, // compact height
+    height: 70, // compact height
     padding: 12,
   
-  },
-  backIcon: {
-    width: 24,
-    height: 24,
-    resizeMode: 'contain',
   },
   headerTitle: {
     flex: 1,
@@ -88,7 +83,8 @@ const styles = StyleSheet.create({
     marginRight: 24, // balances the back icon space
   },
   card: {
-    flex: 1,  
+    // flex: 1,                    // remove flex:1 here
+    width: '100%',                // make card stretch so child image can be 100%
     backgroundColor: '#f9f9f9',
     borderRadius: 8,
     padding: 12,
@@ -114,5 +110,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 40,
     width: 40,
+  },
+    // Back Button
+  backButton: {
+    position: "absolute",
+    top: 20,
+    left: 20,
+    backgroundColor: "#fff",
+    width: 45,
+    height: 45,
+    borderRadius: 25,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 3,
+    zIndex: 100,
   },
 });
