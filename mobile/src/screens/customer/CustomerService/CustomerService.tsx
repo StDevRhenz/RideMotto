@@ -1,6 +1,6 @@
 //Frontpage ng Book Service #1
 
-import { StyleSheet, Text, TouchableOpacity, Image, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Image, View, ScrollView, FlatList } from 'react-native';
 import React, { useEffect, useState,  } from 'react';
 
 
@@ -9,30 +9,52 @@ import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import service1 from '../../../../assets/images/service1.png';
+import service2 from '../../../../assets/images/service2.png';
+import service3 from '../../../../assets/images/service3.png';
+import service4 from '../../../../assets/images/service4.png'; 
+import service5 from '../../../../assets/images/service5.png';
+import service6 from '../../../../assets/images/service6.png';
+const services = [
+  { id: '1', image: service1 },
+  { id: '2', image: service2 },
+  { id: '3', image: service3 },
+  { id: '4', image: service4 },
+  { id: '5', image: service5 },
+  { id: '6', image: service6 },
+];
 
 const CustomerService = () => {
   
+  
+    const renderItem = ({ item }: { item: typeof services[0] }) => (
+        <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking')}>
+          <Image source={item.image} style={styles.cardImage} />
+        </TouchableOpacity>
+      );
   //magagamit mo to to take and give parameters to other screen
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-
+ //onPress={() => navigation.navigate('CustomerBooking')}
   return (
     <SafeAreaView style={styles.container} >
+      
+      
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backbuttonbackground} >
+          <Image source={require('../../../../assets/images/Back.png')} style={styles.backIcon} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Choose your service</Text>
+      </View>
 
-      <Text></Text>
-      <Text>Pumili ka</Text>
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate('CustomerBooking')}
-      >
-        <Text style={styles.buttonText}>Rhenz</Text>
-      </TouchableOpacity>
+      <FlatList
+        data={services}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+      />
 
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate('CustomerBooking')}
-      >
-        <Text style={styles.buttonText}>CVT PROMO SERVICE</Text>
-      </TouchableOpacity>
+      
 
     </SafeAreaView>
   )
@@ -46,22 +68,51 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  button: {
-    backgroundColor: '#007BFF',
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    borderRadius: 12,
-    marginVertical: 10,
-    width: '100%',
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
+    height: 48, // compact height
+    padding: 12,
+  
   },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
+  backIcon: {
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginRight: 24, // balances the back icon space
+  },
+  card: {
+    flex: 1,  
+    backgroundColor: '#f9f9f9',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 16,
+    alignItems: 'center',
+    elevation: 2,
+  },
+  cardImage: {
+    width: '100%',
+    height: 150,
+    borderRadius: 8,
+    resizeMode: 'cover',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
+  },
+  backbuttonbackground: {
+    backgroundColor: '#2F398A',
+    borderRadius: 80,
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: 40,
+    width: 40,
   },
 });

@@ -34,7 +34,7 @@ const Login = () => {
 
 const handleLogin = async () => {
   setErrorMsg('');
-  setLoading(true);
+ // setLoading(true);
   navigation.navigate('CustomerTabs');
   // const payload: ILoginRequest = { email, password };
   // try {
