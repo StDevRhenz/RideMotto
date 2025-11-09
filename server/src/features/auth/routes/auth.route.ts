@@ -6,7 +6,7 @@ import { history } from "../controllers/history.controller";
 import { updateUser } from "../controllers/update.controller";
 import { loginRateLimiter } from "../middleware/rateLimiter";
 import { verifyJWT } from "../middleware/auth.middleware";
-import { refreshToken } from "../controllers/refreshToken.controller";
+import { refreshTokenController } from "../controllers/refreshToken.controller";
 import { forgotPassword, verifyOTP, resetPassword } from "../controllers/forgotPassword.controller";
 
 const router = Router();
@@ -36,7 +36,7 @@ router.post("/reset-password", loginRateLimiter, resetPassword);
 router.post("/verify-token", loginRateLimiter, verifyJWT);
 
 // Refresh token ✔
-router.post("/refresh-token", loginRateLimiter, refreshToken);
+router.post("/refresh-token", loginRateLimiter, refreshTokenController);
 
 // Update user details ✔
 //it can be use for updating user profile details like name, phone, address, email, image_url

@@ -126,3 +126,24 @@ export interface IHistoryResponse {
     data?: any[];
     error?: string;
 }
+export interface IrefreshTokenRequest {
+    refreshToken: string;
+}
+export interface IrefreshTokenResponse {
+  accessToken: string;
+  user: {
+      user_id: number;
+      firstname: string;
+      lastname: string;
+      username?: string;
+      email: string;
+      role: 'customer' | 'mechanic' | 'admin' | 'staff';
+      image_url?: string;
+      phone?: string;
+      address?: string;
+      specialty?: string;
+      token: string;
+      refreshToken: string;
+  };
+  error?: string;
+}

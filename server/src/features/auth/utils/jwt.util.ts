@@ -15,7 +15,7 @@ export function generateToken(payload: object): string {
   }
   return jwt.sign(payload, JWT_SECRET, { 
     algorithm: "HS256", 
-    expiresIn: "60m", //60 minutes
+    expiresIn: "1s", //60 minutes
     // expiresIn: "10s", //1 second for testing
     issuer: ISSUER_SECRET, //important for security
 });
