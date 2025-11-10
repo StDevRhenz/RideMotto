@@ -34,6 +34,7 @@ const Login = () => {
   const setUser = useAuthStore(state => state.setUser);
 
   const handleLogin = async () => {
+    if (loading) return; //para hindi mag double submit
     setErrorMsg('');
     setLoading(true);
     
@@ -44,32 +45,30 @@ const Login = () => {
       token: "123",
     };
     setUser(fakeaccountmuna);
+    navigation.navigate('CustomerTabs');
 
+    try {
+      const payload: ILoginRequest = { email, password };
+      const res = await loginRequest(payload);
 
-    // navigation.navigate('CustomerTabs');
-
-    // try {
-    //   const payload: ILoginRequest = { email, password };
-    //   const res = await loginRequest(payload);
-
-    //   if (res.user?.token) {
-    //     const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
-
-    //     setUser(convertToString);
-    //     return true;
-    //   } else if (res.message) {
-    //     setErrorMsg(res.message);
-    //   } else {
-    //     setErrorMsg('Login failed.');
-    //   }
-    // } catch (error: any) {
-    //   let msg = 'Check your internet connection.';
-    //   setErrorMsg(msg);
-    // }finally {
-    //   setLoading(false);
-    // }
-
-    // return false;
+      if (res.user?.token) {
+        const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
+        setUser(convertToString);
+        await saveUserSession(convertToString)
+        navigation.navigate('CustomerTabs');
+        return true;
+      } else if (res.message) {
+        setErrorMsg(res.message);
+      } else {
+        setErrorMsg('Login failed.');
+      }
+    } catch (error: any) {
+      let msg = 'Check your internet connection.';
+      setErrorMsg(msg);
+    }finally {
+      setLoading(false);
+    }
+    return false;
   };
 
   return (

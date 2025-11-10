@@ -68,6 +68,7 @@ const CustomerProfile = () => {
           ...result.user,
           user_id: result.user.user_id?.toString() ?? "",
         });
+        // await saveUserSession(convertToString)
         setIsEditing(false);
         Alert.alert("Success", "Profile updated successfully!");
       } else {
@@ -85,7 +86,8 @@ const CustomerProfile = () => {
   }
 
   const handleLogout = () => {
-    logoutStore();
+    removeUserSession(); //remove talaga
+    logoutStore(); //Remove for Global State
     const currentUser = useAuthStore.getState().user;
     console.log("Ang current user ay: ", currentUser);
   };
