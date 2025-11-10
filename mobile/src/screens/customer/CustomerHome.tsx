@@ -81,8 +81,10 @@ const CustomerHome = () => {
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Book Service</Text>
-            <Text style={styles.chevron}>›</Text>
+            <TouchableOpacity style={{width: '100%', flexDirection: "row", justifyContent: "space-between", alignItems: "center",}} onPress={() => navigation.navigate("CustomerService")}>
+              <Text style={styles.sectionTitle}>Book Service</Text>
+              <Text style={styles.chevron}>›</Text>
+            </TouchableOpacity>
           </View>
           <FlatList
             data={bookServiceItems}

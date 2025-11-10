@@ -8,11 +8,14 @@ import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Calendar } from 'react-native-calendars';
+
 
 const serviceinfo = [
-  { id: "1", ServiceTitle: "Scooter Promo", inclusions: "PMS package includes: 115cc to 150cc", description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement", price: "₱800" },
+  { id: "1", ServiceTitle: "Scooter Promo", inclusions: "PMS package includes: 115cc to 150cc", description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement", price: "800" },
 ]
 const CustomerBooking = () => {
+  
   
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 //onPress={() => navigation.navigate('PaymentTabnavigator')}
@@ -35,6 +38,28 @@ const CustomerBooking = () => {
             <Text style={styles.serviceDescription}>{service.description}</Text>
           </View>
         ))}
+          <View>
+            <Text style={styles.chooseMechanicText}>Choose Mechanic</Text>
+            <TouchableOpacity style={styles.mechanicbutton}>
+              <Text style={{color: '#FFFFFF', fontWeight: '600'}}>Kean Santos</Text>
+              <Image source={require('../../../../assets/images/Back.png')} style={{width: 20, height: 20, transform: [{ rotate: '180deg' }]}} />
+            </TouchableOpacity>
+          </View>
+          
+      </View>
+
+
+
+
+      <View style={styles.reservecontainer}>
+        
+        <Text style={styles.reservetext}>Total Price: ₱{serviceinfo[0].price}</Text>
+        <TouchableOpacity
+          style={styles.reservebutton}
+          onPress={() => navigation.navigate('PaymentTabnavigator')}
+        >
+          <Text style={styles.buttonText}>Reserve</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   )
@@ -48,6 +73,7 @@ const styles = StyleSheet.create({
   },
    scrollContent: {
     flexGrow: 1,
+    
     // paddingVertical: 20, eto isa pa to dahilan bat may padding ka
     // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
   },
@@ -85,11 +111,12 @@ const styles = StyleSheet.create({
   },
   booking: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderTopStartRadius: 20,
     marginTop: -40,
     padding: 20,
     width: '100%',
-    height: '100%',
+    height: '70%',
+    
   },
   serviceTitle: {
     fontSize: 24,
@@ -107,5 +134,48 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '400',
     marginBottom: 15,
-  }
+  },
+  chooseMechanicText: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 10,
+  },
+  mechanicbutton: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#2F398A',  
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    borderRadius: 8,
+  },
+  reservecontainer: {
+    justifyContent: 'center',
+    alignContent: 'center',
+    height: 100,
+    width: '100%',
+    backgroundColor: '#2F398A',
+    padding: 40,
+    flexDirection: 'row',
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+    elevation: 1,
+  },
+  reservetext: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
+    marginRight: 80,
+  },
+  reservebutton: {
+    backgroundColor: '#F9833A',
+    paddingVertical: 10,
+    paddingHorizontal: 30,
+    height: 40,
+    marginTop: -12,
+    borderRadius: 100,
+  },
 })
