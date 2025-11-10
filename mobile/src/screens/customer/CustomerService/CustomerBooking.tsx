@@ -18,11 +18,11 @@ const CustomerBooking = () => {
     { id: "1", ServiceTitle: "Scooter Promo", inclusions: "PMS package includes: 115cc to 150cc", description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement", price: "800" },
   ]
 
-  // Default selected date (today)
+
   const today = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string>(today);
 
-  // Reserve bar sizing
+
   const insets = useSafeAreaInsets();
   const RESERVE_BAR_HEIGHT = 100;
 
@@ -92,7 +92,7 @@ const CustomerBooking = () => {
               minDate={today}
               theme={{
                 todayTextColor: '#2F398A',
-                arrowColor: '#2F398A', // not used by custom arrow, safe to keep/remove
+                arrowColor: '#2F398A', 
                 selectedDayBackgroundColor: '#2F398A',
                 selectedDayTextColor: '#FFFFFF',
               }}
@@ -170,7 +170,6 @@ const styles = StyleSheet.create({
     marginTop: -40,
     padding: 20,
     width: '100%',
-    // height: '70%', // ...removed to avoid content being cut and overlapped
   },
   serviceTitle: {
     fontSize: 24,
@@ -204,7 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   mechanicSection: {
-    marginBottom: 28, // spacing before Schedule Date
+    marginBottom: 28,
   },
   scheduleDateLabel: {
     marginTop: 0,
