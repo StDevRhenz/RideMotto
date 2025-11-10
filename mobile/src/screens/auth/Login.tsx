@@ -43,7 +43,14 @@ const handleLogin = async () => {
 
   //   if (res.user && res.user.token) {
   //     await saveUserSession(res.user);
-  //     const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTabs';
+  //     // const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTabs';
+  //     let target: keyof RootStackParams;
+      
+  //     if (res.user.role === 'mechanic') {
+  //       target = 'MechanicTab';
+  //     } else {
+  //       target = 'CustomerTabs';
+  //     }
 
   //     navigation.reset({
   //       index: 0,
