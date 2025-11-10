@@ -7,53 +7,109 @@ import header from '../../../../assets/images/headerbooking.png';
 import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Calendar } from 'react-native-calendars';
 
 
-const serviceinfo = [
-  { id: "1", ServiceTitle: "Scooter Promo", inclusions: "PMS package includes: 115cc to 150cc", description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement", price: "800" },
-]
+
 const CustomerBooking = () => {
-  
-  
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-//onPress={() => navigation.navigate('PaymentTabnavigator')}
+  const serviceinfo = [
+    { id: "1", ServiceTitle: "Scooter Promo", inclusions: "PMS package includes: 115cc to 150cc", description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement", price: "800" },
+  ]
+
+  // Default selected date (today)
+  const today = new Date().toISOString().split('T')[0];
+  const [selectedDate, setSelectedDate] = useState<string>(today);
+
+  // Reserve bar sizing
+  const insets = useSafeAreaInsets();
+  const RESERVE_BAR_HEIGHT = 100;
+
+  //onPress={() => navigation.navigate('PaymentTabnavigator')}
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          />
-      <ImageBackground style={styles.headersection} source={header}> 
-         <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.navigate('CustomerService' )} >
-                  <Image source={require('../../../../assets/images/Back.png')} style={styles.backIcon}  />
-                </TouchableOpacity>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <ImageBackground style={styles.headersection} source={header}>
+          <TouchableOpacity
+            style={styles.backbuttonbackground}
+            onPress={() => navigation.navigate('CustomerService')}
+          >
+            <Image
+              source={require('../../../../assets/images/Back.png')}
+              style={styles.backIcon}
+            />
+          </TouchableOpacity>
         </ImageBackground>
-      <View style={styles.booking} >
-        {serviceinfo.map((service) => (
-          <View key={service.id}>
-            <Text style={styles.serviceTitle}>{service.ServiceTitle}</Text>
-            <Text style={styles.serviceinclusion}>{service.inclusions}</Text>
-            <Text style={styles.serviceDescription}>{service.description}</Text>
-          </View>
-        ))}
-          <View>
+
+        <View style={styles.booking}>
+          {serviceinfo.map((service) => (
+            <View key={service.id}>
+              <Text style={styles.serviceTitle}>{service.ServiceTitle}</Text>
+              <Text style={styles.serviceinclusion}>{service.inclusions}</Text>
+              <Text style={styles.serviceDescription}>{service.description}</Text>
+            </View>
+          ))}
+
+          <View style={styles.mechanicSection}>
             <Text style={styles.chooseMechanicText}>Choose Mechanic</Text>
             <TouchableOpacity style={styles.mechanicbutton}>
-              <Text style={{color: '#FFFFFF', fontWeight: '600'}}>Kean Santos</Text>
-              <Image source={require('../../../../assets/images/Back.png')} style={{width: 20, height: 20, transform: [{ rotate: '180deg' }]}} />
+              <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Kean Santos</Text>
+              <Image
+                source={require('../../../../assets/images/Back.png')}
+                style={{
+                  width: 20,
+                  height: 20,
+                  transform: [{ rotate: '180deg' }],
+                }}
+              />
             </TouchableOpacity>
           </View>
-          
-      </View>
 
+          <Text style={styles.scheduleDateLabel}>Schedule Date</Text>
+          {/* Centered Calendar */}
+          <View style={{ alignItems: 'center', marginTop: 10 }}>
+            
+            <Calendar
+              style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
+              renderArrow={(direction) => (
+                <View style={styles.calendarArrow}>
+                  <Text style={styles.calendarArrowText}>{direction === 'left' ? '<' : '>'}</Text>
+                </View>
+              )}
+              onDayPress={(day) => setSelectedDate(day.dateString)}
+              markedDates={{
+                [selectedDate]: {
+                  selected: true,
+                  selectedColor: '#2F398A',
+                  selectedTextColor: '#FFFFFF',
+                },
+              }}
+              enableSwipeMonths
+              minDate={today}
+              theme={{
+                todayTextColor: '#2F398A',
+                arrowColor: '#2F398A', // not used by custom arrow, safe to keep/remove
+                selectedDayBackgroundColor: '#2F398A',
+                selectedDayTextColor: '#FFFFFF',
+              }}
+            />
+          </View>
+        </View>
+      </ScrollView>
 
-
-
-      <View style={styles.reservecontainer}>
-        
-        <Text style={styles.reservetext}>Total Price: ₱{serviceinfo[0].price}</Text>
+      <View
+        style={[
+          styles.reservecontainer,
+          { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom },
+        ]}
+      >
+        <Text style={styles.reservetext}>
+          Total Price: ₱{serviceinfo[0].price}
+        </Text>
         <TouchableOpacity
           style={styles.reservebutton}
           onPress={() => navigation.navigate('PaymentTabnavigator')}
@@ -69,11 +125,10 @@ export default CustomerBooking
 
 const styles = StyleSheet.create({
   container: {
-   
+   flex: 1
   },
-   scrollContent: {
+  scrollContent: {
     flexGrow: 1,
-    
     // paddingVertical: 20, eto isa pa to dahilan bat may padding ka
     // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
   },
@@ -115,8 +170,7 @@ const styles = StyleSheet.create({
     marginTop: -40,
     padding: 20,
     width: '100%',
-    height: '70%',
-    
+    // height: '70%', // ...removed to avoid content being cut and overlapped
   },
   serviceTitle: {
     fontSize: 24,
@@ -144,18 +198,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#2F398A',  
+    backgroundColor: '#2F398A',
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderRadius: 8,
   },
+  mechanicSection: {
+    marginBottom: 28, // spacing before Schedule Date
+  },
+  scheduleDateLabel: {
+    marginTop: 0,
+    fontSize: 14,
+    fontWeight: '600',
+  },
   reservecontainer: {
     justifyContent: 'center',
-    alignContent: 'center',
+    alignItems: 'center',
     height: 100,
     width: '100%',
     backgroundColor: '#2F398A',
-    padding: 40,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     position: 'absolute',
     bottom: 0,
@@ -177,5 +239,19 @@ const styles = StyleSheet.create({
     height: 40,
     marginTop: -12,
     borderRadius: 100,
+  },
+  calendarArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#DFE2FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calendarArrowText: {
+    color: '#2F398A',
+    fontSize: 16,
+    fontWeight: '700',
+    lineHeight: 16,
   },
 })
