@@ -24,6 +24,9 @@ export const validationRegisterInput = (data: IRegisterRequest) => {
     if (!firstname || !lastname || !email || !password || !confirmPassword) {
       return { valid: false, message: "Please fill in all required fields." };
     }
+    if (/\s{2,}/.test(firstname) || /\s{2,}/.test(lastname)) {
+      return { valid: false, message: "No space allowed" };
+    }
     if (password !== confirmPassword) {
       return { valid: false, message: "Passwords do not match." };
     }
