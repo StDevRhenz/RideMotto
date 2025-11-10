@@ -16,36 +16,42 @@ import service4 from '../../../../assets/images/service4.png';
 import service5 from '../../../../assets/images/service5.png';
 import service6 from '../../../../assets/images/service6.png';
 import BackButton from "../../../../assets/icons/backButton.svg";
-const services = [
-  { id: '1', image: service1 },
-  { id: '2', image: service2 },
-  { id: '3', image: service3 },
-  { id: '4', image: service4 },
-  { id: '5', image: service5 },
-  { id: '6', image: service6 },
-];
+
 
 const CustomerService = () => {
-  
-  
-    const renderItem = ({ item }: { item: typeof services[0] }) => (
-        <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking')}>
-          <Image source={item.image} style={styles.cardImage} />
-        </TouchableOpacity>
-      );
   //magagamit mo to to take and give parameters to other screen
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
- //onPress={() => navigation.navigate('CustomerBooking')}
+
+  const services = [
+    { id: '1', image: service1 },
+    { id: '2', image: service2 },
+    { id: '3', image: service3 },
+    { id: '4', image: service4 },
+    { id: '5', image: service5 },
+    { id: '6', image: service6 },
+  ];
+
+  const goBack = () => {
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+    });
+  };
+  
+  const renderItem = ({ item }: { item: typeof services[0] }) => (
+      <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking')}>
+        <Image source={item.image} style={styles.cardImage} />
+      </TouchableOpacity>
+  );
+  
   return (
-    <SafeAreaView style={styles.container} >
+    <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        {/*Back Button */}
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        {/* Back Button */}
+        <TouchableOpacity style={styles.backButton} onPress={goBack}>
           <BackButton width={40} height={30} />
         </TouchableOpacity>
       </View>
-
-
 
       <FlatList
         data={services}
@@ -55,9 +61,6 @@ const CustomerService = () => {
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, width: '100%' }}
       />
-
-      
-
     </SafeAreaView>
   )
 }
