@@ -65,6 +65,8 @@ const Login = () => {
     // } catch (error: any) {
     //   let msg = 'Check your internet connection.';
     //   setErrorMsg(msg);
+    // }finally {
+    //   setLoading(false);
     // }
 
     // return false;
