@@ -144,6 +144,7 @@ const handleLogin = async () => {
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
+                    autoCapitalize="none"
                     editable={!loading}
                   />
                   {/* Button to show/hide password */}

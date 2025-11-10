@@ -163,6 +163,7 @@ const Registration = () => {
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
+                  autoCapitalize="none"
                   editable={!loading}
                 />
                 {/* Button to show/hide password */}
@@ -187,6 +188,7 @@ const Registration = () => {
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry={!showPassword}
+                  autoCapitalize="none"
                   editable={!loading}
                 />
               </View>
