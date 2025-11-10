@@ -36,28 +36,38 @@ const Login = () => {
   const handleLogin = async () => {
     setErrorMsg('');
     setLoading(true);
-    navigation.navigate("Login");
+    
+    const fakeaccountmuna = {
+      user_id: "1",
+      username: "Rhenz Mapagmahal",
+      role: "customer",
+      token: "123",
+    };
+    setUser(fakeaccountmuna);
 
-    try {
-      const payload: ILoginRequest = { email, password };
-      const res = await loginRequest(payload);
 
-      if (res.user?.token) {
-        const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
+    // navigation.navigate('CustomerTabs');
 
-        setUser(convertToString);
-        return true;
-      } else if (res.message) {
-        setErrorMsg(res.message);
-      } else {
-        setErrorMsg('Login failed.');
-      }
-    } catch (error: any) {
-      let msg = 'Check your internet connection.';
-      setErrorMsg(msg);
-    }
+    // try {
+    //   const payload: ILoginRequest = { email, password };
+    //   const res = await loginRequest(payload);
 
-    return false;
+    //   if (res.user?.token) {
+    //     const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
+
+    //     setUser(convertToString);
+    //     return true;
+    //   } else if (res.message) {
+    //     setErrorMsg(res.message);
+    //   } else {
+    //     setErrorMsg('Login failed.');
+    //   }
+    // } catch (error: any) {
+    //   let msg = 'Check your internet connection.';
+    //   setErrorMsg(msg);
+    // }
+
+    // return false;
   };
 
   return (
