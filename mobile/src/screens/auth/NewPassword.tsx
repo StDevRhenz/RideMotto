@@ -49,7 +49,7 @@ const handleNavigate = async () => {
       routes: [
         {
           name: 'CustomerTabs',
-          params: { screen: 'Profile', params: { email: emailParam } },
+          params: { screen: 'Profile', params: { user: res.user } },
         },
       ],
     });

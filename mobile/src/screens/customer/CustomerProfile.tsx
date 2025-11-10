@@ -20,12 +20,16 @@ import Edit from "../../../assets/icons/edit.svg";
 import Rhenz from '../../../assets/images/rhenz.jpeg';
 import Logout from '../../../assets/icons/logout.svg'
 import { updateUserRequest } from "../../services/authService";
+import { useAuthStore } from '../../store/useAuthStore';
 
 const CustomerProfile = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
+
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
+  const logoutStore = useAuthStore(state => state.logout);
   const [editData, setEditData] = useState({
     user_id: "",
     firstname: "",
@@ -38,68 +42,63 @@ const CustomerProfile = () => {
     password: "",
   });
 
-useEffect(() => {
-  const fetchUser = async () => {
-    const session = await getUserSession();
-    console.log(`${session?.userId}`);
-    const userId = Number(session?.userId);
-    console.log(typeof userId);
-    if (session) {
-      setUser(session);
+  useEffect(() => {
+    if (user) {
       setEditData({
-        user_id: userId?.toString() || "",
-        firstname: session.firstname || "",
-        lastname: session.lastname || "",
-        phone: session.phone || "",
-        email: session.userEmail || "",
-        address: session.address || "",
-        image_url: session.image_url || "",
+        user_id: user.user_id ?? "",
+        firstname: user.firstname ?? "",
+        lastname: user.lastname ?? "",
+        email: user.email ?? "",
+        phone: user.phone ?? "",
+        address: user.address ?? "",
+        image_url: user.image_url ?? "",
         password: "",
         confirmPassword: "",
       });
     }
-    
-    
-    
-  };
-  fetchUser();
-}, []);
+  }, [user]);
 
   const handleSave = async () => {
-    const result = await updateUserRequest(editData);
-    console.log(`${result.user?.user_id}`);
-
-    setIsEditing(false);
-  };
-
-  const handlechangePassword = async () => {
-    navigation.navigate("ForgotPassword");
-  }
-
-  const logout = async () => { 
     setLoading(true);
     try {
-      await removeUserSession();
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Login" }],
-      });
+      const result = await updateUserRequest(editData);
+
+      if (result.user) {
+        setUser({
+          ...result.user,
+          user_id: result.user.user_id?.toString() ?? "",
+        });
+        setIsEditing(false);
+        Alert.alert("Success", "Profile updated successfully!");
+      } else {
+        Alert.alert("Update failed", result.error || "Could not update profile.");
+      }
     } catch (error) {
-      Alert.alert("Error", "Hindi ma-logout. Check your Internet Connection");
+      Alert.alert("Error", "Check your internet connection.");
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleChangePassword = () => {
+    navigation.navigate("ForgotPassword");
+  }
+
+  const handleLogout = () => {
+    logoutStore();
+    const currentUser = useAuthStore.getState().user;
+    console.log("Ang current user ay: ", currentUser);
   };
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
     <KeyboardAvoidingView 
-    style={styles.container}
-    behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.topRight}>
-        <TouchableOpacity onPress={() => setIsEditing((prev) => !prev)}>
+        <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
           {isEditing ? (
             <Cancel width={28} height={28} fill="#ef4444" />
           ) : (
@@ -108,10 +107,8 @@ useEffect(() => {
         </TouchableOpacity>
       </View>
 
-      {/* Profile Picture */}
       <View style={styles.avatarContainer}>
         <Image
-        // source={{ uri: user.image_url }}
           source={user.image_url ? { uri: user.image_url } : Rhenz}
           style={styles.avatar}
         />
@@ -119,56 +116,48 @@ useEffect(() => {
 
       {isEditing ? (
         <>
-          {/* Firstname + Lastname Row */}
           <View style={styles.row}>
             <View style={[styles.labelContainer, { marginRight: 10 }]}>
               <Text style={styles.label}>First Name</Text>
               <TextInput
                 style={styles.input}
                 value={editData.firstname}
-                onChangeText={(text) =>
-                  setEditData({ ...editData, firstname: text })
-                }
-                placeholder="Enter first name"
+                onChangeText={text => setEditData({ ...editData, firstname: text })}
+                placeholder={user.firstname || "Enter first name"}
                 placeholderTextColor="#ACACAC"
               />
             </View>
-
             <View style={styles.labelContainer}>
               <Text style={styles.label}>Last Name</Text>
               <TextInput
                 style={styles.input}
                 value={editData.lastname}
-                onChangeText={(text) =>
-                  setEditData({ ...editData, lastname: text })
-                }
-                placeholder="Enter last name"
+                onChangeText={text => setEditData({ ...editData, lastname: text })}
+                placeholder={user.lastname || "Enter last name"}
                 placeholderTextColor="#ACACAC"
               />
             </View>
           </View>
 
-          {/* Contact Number */}
           <View style={styles.labelContainerFull}>
             <Text style={styles.label}>Contact Number</Text>
             <TextInput
               style={styles.input}
               value={editData.phone}
-              onChangeText={(text) => setEditData({ ...editData, phone: text })}
-              placeholder="Enter contact number"
+              onChangeText={text => setEditData({ ...editData, phone: text })}
+              placeholder={user.phone || "Enter contact number"}
               placeholderTextColor="#ACACAC"
               keyboardType="numeric"
             />
           </View>
 
-          {/* Email Address */}
           <View style={styles.labelContainerFull}>
             <Text style={styles.label}>Email Address</Text>
             <TextInput
               style={styles.input}
               value={editData.email}
-              onChangeText={(text) => setEditData({ ...editData, email: text })}
-              placeholder="Enter email"
+              onChangeText={text => setEditData({ ...editData, email: text })}
+              placeholder={user.email || "Enter email"}
               placeholderTextColor="#ACACAC"
             />
           </View>
@@ -178,67 +167,48 @@ useEffect(() => {
             <TextInput
               style={styles.input}
               value={editData.address}
-              onChangeText={(text) => setEditData({ ...editData, address: text })}
-              placeholder="Enter Address"
+              onChangeText={text => setEditData({ ...editData, address: text })}
+              placeholder={user.address || "Enter Address"}
               placeholderTextColor="#ACACAC"
             />
           </View>
 
-
-
-          {/* Save Button*/}
-          <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-            <Text style={styles.saveText}>Save</Text>
+          <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={loading}>
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Save</Text>}
           </TouchableOpacity>
 
-          {/* <View style={styles.horizontalLineEditing} /> */}
-
-          <TouchableOpacity style={styles.passwordButton} onPress={handlechangePassword}>
+          <TouchableOpacity style={styles.passwordButton} onPress={handleChangePassword}>
             <Text style={styles.passwordText}>--Request Change Password--</Text>
           </TouchableOpacity>
-
         </>
       ) : (
         <>
-        
-          <Text style={styles.nameText}>
-            {user.firstname} {user.lastname}
-          </Text>
-          <Text style={styles.roleText}>{user.userRole}</Text>
+          <Text style={styles.nameText}>{user.firstname} {user.lastname}</Text>
+          <Text style={styles.roleText}>{user.role}</Text>
 
           <View style={styles.horizontalLine} />
 
-          
-          
           <View style={styles.section}>
-            <Text style={styles.contact} >Contact Details</Text>
+            <Text style={styles.contact}>Contact Details</Text>
 
-            <View style={styles.section}>
-              {/* Phone */}
-              <View style={styles.detailBlock}>
-                <Text style={styles.detailTitle}>Phone:</Text>
-                <Text style={styles.detailValue}>{user.phone || "N/A"}</Text>
-              </View>
-
-              {/* Email */}
-              <View style={styles.detailBlock}>
-                <Text style={styles.detailTitle}>Email:</Text>
-                <Text style={styles.detailValue}>{user.userEmail}</Text>
-              </View>
-
-              {/* Email */}
-              <View style={styles.detailBlock}>
-                <Text style={styles.detailTitle}>Address:</Text>
-                <Text style={styles.detailValue}>{user.address || "N/A"}</Text>
-              </View>
-
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Phone:</Text>
+              <Text style={styles.detailValue}>{user.phone || "N/A"}</Text>
+            </View>
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Email:</Text>
+              <Text style={styles.detailValue}>{user.email}</Text>
+            </View>
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Address:</Text>
+              <Text style={styles.detailValue}>{user.address || "N/A"}</Text>
             </View>
 
             <View style={styles.horizontalLine} />
 
             <TouchableOpacity
               style={styles.logoutButtonFlat}
-              onPress={logout}
+              onPress={handleLogout}
               disabled={loading}
             >
               {loading ? (

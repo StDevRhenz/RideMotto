@@ -120,6 +120,7 @@ export const verifyTokenRequest = async (token: string): Promise<boolean> => {
 
 export const updateUserRequest = async (data: UpdateUserRequest): Promise<UpdateUserResponse> => {
   try {
+    console.log(`Updating user with ID: ${data.user_id}`);
     const response = await apiFetch('/auth/update', {
       method: 'PUT',
       body: JSON.stringify(data),

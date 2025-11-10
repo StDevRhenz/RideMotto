@@ -21,6 +21,7 @@ import { BASE_URL } from '@env';
 import { ILoginRequest } from '../../types/authInterface';
 import { loginRequest } from '../../services/authService';
 import { saveUserSession } from '../../utils/authStorage';
+import { useAuthStore } from '../../store/useAuthStore';
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -28,80 +29,37 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  // const { login, loading, errorMsg, setErrorMsg } = useAuth();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const setUser = useAuthStore(state => state.setUser);
 
-const handleLogin = async () => {
-  setErrorMsg('');
-  setLoading(true);
-  navigation.navigate('CustomerTabs');
-  // const payload: ILoginRequest = { email, password };
-  // try {
-  //   console.log(BASE_URL);
-  //   const res = await loginRequest(payload);
+  const handleLogin = async () => {
+    setErrorMsg('');
+    setLoading(true);
+    navigation.navigate("Login");
 
-  //   if (res.user && res.user.token) {
-  //     await saveUserSession(res.user);
-  //     // const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTabs';
-  //     let target: keyof RootStackParams;
-      
-  //     if (res.user.role === 'mechanic') {
-  //       target = 'MechanicTab';
-  //     } else {
-  //       target = 'CustomerTabs';
-  //     }
+    try {
+      const payload: ILoginRequest = { email, password };
+      const res = await loginRequest(payload);
 
-  //     navigation.reset({
-  //       index: 0,
-  //       routes: [
-  //         {
-  //           name: target,
-  //           params: { user: res.user },
-  //         },
-  //       ],
-  //     });
+      if (res.user?.token) {
+        const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
 
-  //     return true;
-  //   } 
-  //   // if backend returned a message (like "invalid credentials")
-  //   else if (res.message) {
-  //     setErrorMsg(res.message);
-  //   } 
-  //   else {
-  //     setErrorMsg('Login failed.');
-  //   }
-  // } catch (error: any) {
-  //   let msg = 'Check your internet connection.';
-  //   if (error && typeof error.message === 'string') {
-  //     try {
-  //       const parsed = JSON.parse(error.message);
-  //       if (parsed && (parsed.message || parsed.error)) {
-  //         msg = parsed.message || parsed.error || msg;
-  //       }
-  //     } catch {
-  //       msg = error.message;
-  //     }
-  //   }
-  //   setErrorMsg(msg);
-  // } finally {
-  //   setLoading(false);
-  // }
+        setUser(convertToString);
+        return true;
+      } else if (res.message) {
+        setErrorMsg(res.message);
+      } else {
+        setErrorMsg('Login failed.');
+      }
+    } catch (error: any) {
+      let msg = 'Check your internet connection.';
+      setErrorMsg(msg);
+    }
 
-  // return false;
-};
+    return false;
+  };
 
-
-// Backend sends: {"message":"Email not found"} (as text).
-
-// Frontend receives: error.message = '{"message":"Email not found"}'.
-
-// parse it → get object → read parsed.message → show to user.
-
-    // setErrorMsg('');
-    // await login(email, password);
-  // };
-  
   return (
     <>
       <Loading visible={loading} />

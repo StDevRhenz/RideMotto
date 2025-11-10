@@ -11,7 +11,7 @@ export interface LoginResponse {
         user_id: number;
         firstname: string;
         lastname: string;
-        username?: string;
+        userName?: string;
         email: string;
         role: 'customer' | 'mechanic' | 'admin' | 'staff';
         image_url?: string;
@@ -141,7 +141,7 @@ export interface refreshTokenResponse {
       user_id: number;
       firstname: string;
       lastname: string;
-      username?: string;
+      userName?: string;
       email: string;
       role: 'customer' | 'mechanic' | 'admin' | 'staff';
       image_url?: string;
