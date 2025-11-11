@@ -35,7 +35,6 @@ const Registration = () => {
   const setUser = useAuthStore(state => state.setUser);
   
   const handleRegistration = async () => {
-    // Reset error and start loading
     if (loading) return;
     setErrorMsg('');
     setLoading(true);
@@ -48,7 +47,7 @@ const Registration = () => {
         const convertToString = { ...res.user, user_id: res.user.user_id?.toString() };
         setUser(convertToString);
         await saveUserSession(convertToString);
-
+        console.log(`${res.user.token} and ${res.user.refreshToken}`);
         Alert.alert(
           'Success',
           res.message || 'Account created successfully!',
@@ -75,9 +74,6 @@ const Registration = () => {
     }
     return false;
   };
-
-
-
 
   return (
     <KeyboardAvoidingView
