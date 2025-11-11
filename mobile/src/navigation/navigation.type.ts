@@ -2,7 +2,10 @@ export type RootStackParams = {
   // Auth Stack
   Login: undefined;
   Registration: undefined;
-  ForgotPassword: undefined;
+  ForgotPassword: {
+    isChangePassword?: boolean;
+    currentEmail?: string;
+  };
   Otp: { email: string };
   NewPassword: { email: string };
 

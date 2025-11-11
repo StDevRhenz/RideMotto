@@ -14,16 +14,19 @@ import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { RouteProp, useRoute } from '@react-navigation/native';
 import { forgotPasswordRequest } from '../../services/authService';
 import { IforgotPasswordRequest } from '../../types/authInterface';
 
 const ForgotPassword = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const route = useRoute<RouteProp<RootStackParams, 'ForgotPassword'>>();
 
-  const [email, setEmail] = useState('');
+  const { isChangePassword = false, currentEmail = '' } = route.params || {};
+  const [email, setEmail] = useState(currentEmail);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  
 
 const handleSendOTP = async () => {
   setErrorMsg('');
@@ -75,7 +78,7 @@ const handleSendOTP = async () => {
                 <Text style={styles.icon}>✉</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="you@email.com"
+                  placeholder={isChangePassword ? "Enter your current email" : "you@email.com"}
                   placeholderTextColor="#9CA3AF"
                   value={email}
                   onChangeText={(text) => {
@@ -104,10 +107,18 @@ const handleSendOTP = async () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => navigation.navigate('Login')}
+              onPress={() => {
+                if (isChangePassword) {
+                  navigation.goBack(); 
+                } else {
+                  navigation.navigate('Login');
+                }
+              }}
               disabled={loading}
             >
-              <Text style={styles.backToSignIn}>Back to Sign In</Text>
+              <Text style={styles.backToSignIn}>
+                {isChangePassword ? "Go Back" : "Back to Sign In"}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>

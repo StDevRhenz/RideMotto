@@ -55,7 +55,7 @@ const Login = () => {
         const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
         setUser(convertToString);
         await saveUserSession(convertToString)
-        navigation.navigate('CustomerTabs');
+        // navigation.navigate('CustomerTabs');
         return true;
       } else if (res.message) {
         setErrorMsg(res.message);
@@ -139,7 +139,12 @@ const Login = () => {
 
               {/* Forgot password button */}
               <TouchableOpacity
-                onPress={() => navigation.navigate('ForgotPassword')}
+                onPress={() =>
+                  navigation.navigate('ForgotPassword', {
+                    isChangePassword: false,
+                    currentEmail: '',
+                  })
+                }
                 disabled={loading}
               >
                 <Text style={styles.forgotPassword}>Forgot Password?</Text>

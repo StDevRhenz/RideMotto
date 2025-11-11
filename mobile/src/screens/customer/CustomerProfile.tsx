@@ -82,14 +82,24 @@ const CustomerProfile = () => {
   };
 
   const handleChangePassword = () => {
-    navigation.navigate("ForgotPassword");
-  }
+    setLoading(true);
+    navigation.navigate('ForgotPassword', {
+      isChangePassword: true,
+      currentEmail: user?.email,
+    });
+    setLoading(false);
+  };
 
   const handleLogout = () => {
     removeUserSession(); //remove talaga
     logoutStore(); //Remove for Global State
-    const currentUser = useAuthStore.getState().user;
-    console.log("Ang current user ay: ", currentUser);
+    // For Debugging
+    // const currentUser = useAuthStore.getState().user;
+    // console.log("Ang current user ay: ", currentUser);
+    // navigation.reset({
+    //   index: 0,
+    //   routes: [{ name: 'Login' }],
+    // });
   };
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;

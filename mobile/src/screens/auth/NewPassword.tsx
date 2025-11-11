@@ -20,7 +20,7 @@ import { resetPasswordRequest } from '../../services/authService';
 
 
 import { saveUserSession } from '../../utils/authStorage';
-
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = NativeStackScreenProps<RootStackParams, 'NewPassword'>;
 
@@ -31,53 +31,63 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-const handleNavigate = async () => {
-  setErrorMsg('');
-  setLoading(true);
+  const setUser = useAuthStore(s => s.setUser);
 
-  const payload: IresetPasswordRequest = { email: emailParam, newPassword: password };
+  const handleConfirmPassword = async () => {
+    if (loading) return;
+    setErrorMsg('');
+    setLoading(true);
 
-  try {
-    const res = await resetPasswordRequest(payload);
+    try {
+      const payload: IresetPasswordRequest = {
+        email: emailParam,
+        newPassword: password,
+      };
 
-    if (res.user) {
-      await saveUserSession(res.user);
-    }
-    
-    navigation.reset({
-      index: 0,
-      routes: [
-        {
-          name: 'CustomerTabs',
-          params: { screen: 'Profile', params: { user: res.user } },
-        },
-      ],
-    });
+      const res = await resetPasswordRequest(payload);
 
-    
+      if (res.user) {
+        const convertToString = {
+          ...res.user,
+          user_id: res.user.user_id?.toString(),
+        };
 
-
-  } catch (error: any) {
-    let msg = 'Check your internet connection.';
-    if (error && typeof error.message === 'string') {
-      try {
-        const parsed = JSON.parse(error.message);
-        if (parsed?.message) {
-          msg = parsed.message;
-        } else if (parsed?.error) {
-          msg = parsed.error;
-        } else {
-          msg = error.message;
-        }
-      } catch {
-        msg = error.message;
+        setUser(convertToString);
+        await saveUserSession(convertToString);
       }
+
+      navigation.reset({
+        index: 0,
+        routes: [
+          {
+            name: 'CustomerTabs',
+            params: { screen: 'Profile' },
+          },
+        ],
+      });
+
+      return true;
+    } catch (err: any) {
+      let msg = 'Check your internet connection.';
+
+      const rawMsg = err?.response?.data?.message || err?.message || err?.error;
+      if (typeof rawMsg === 'string') {
+        try {
+          const parsed = JSON.parse(rawMsg);
+          msg = parsed?.message || parsed?.error || parsed?.detail || rawMsg;
+        } catch {
+          msg = rawMsg;
+        }
+      }
+
+      setErrorMsg(msg);
+    } finally {
+      setLoading(false);
     }
-    setErrorMsg(msg); 
-  } finally {
-    setLoading(false);
-  }
-};
+
+    return false;
+  };
+
 
   return (
     <KeyboardAvoidingView
@@ -108,7 +118,7 @@ const handleNavigate = async () => {
           
           <TouchableOpacity
             style={styles.confirmBtn}
-            onPress={handleNavigate}
+            onPress={handleConfirmPassword}
           >
             <Text style={styles.confirmText}>Confirm</Text>
           </TouchableOpacity>
