@@ -5,47 +5,55 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../../../navigation/navigation.type';
 import StepIndicator from "../../../component/StepIndicator";
 
+import Backbuttonicon from '../../../../../assets/icons/backButton.svg'
+import Xbutton from '../../../../../assets/icons/xicon.svg';
 import Gcash from '../../../../../assets/images/jicas.jpeg';
 
 const CustomerBookingPayment = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const pricetopay = [ {id: "1", price: "800" },   ];
 
   return (
     <View style={styles.container}>
-      <View style={styles.buttonContainer}>
-        <TouchableOpacity
-          style={[styles.button, styles.backButton]}
-          onPress={() => navigation.goBack()}
-        >
-          <Text style={styles.buttonText}>Back</Text>
-        </TouchableOpacity>
-
-
-        <TouchableOpacity
-          style={[styles.button, styles.exitButton]}
-          onPress={() =>
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-            })
-          }
-        >
-          <Text style={styles.buttonText}>X</Text>
-        </TouchableOpacity>
-
+      <View style={styles.UpperSection}>
+       <View style={{ flexDirection: 'row', alignContent: 'space-between', justifyContent: 'space-between', width: '100%', height: 40, marginBottom: 50, marginTop: 20 }} >
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+              <Backbuttonicon style={{ width: 20, height: 20 }}  />
+          </TouchableOpacity> 
+          <TouchableOpacity onPress={() =>
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+              })
+            }>
+              <Xbutton style={{ width: 20, height: 20 }}  />
+          </TouchableOpacity> 
+       </View>
       </View>
+        <Text style={{ fontSize: 20, fontWeight: '800', color: '#2F398A', textAlign: 'center', marginBottom: 5}} >Scan to pay</Text>
+        {pricetopay.map((pricetopay) => (
+          <Text key={pricetopay.id} style={{ fontSize: 16, fontWeight: '600', color: '#2F398A', textAlign: 'center'}} >Amount: PHP {pricetopay.price}</Text>
+        ))}
+        <View style={styles.gcashcontainer}>
+          <Image source={Gcash} style={styles.image} />
+        </View>
 
-      <Text style={styles.title}>Payment via GCash</Text>
-      <Image source={Gcash} style={styles.image} resizeMode="contain" />
+      <View style={styles.progresscontainer}>
+              <View style={styles.progressStep1} />
+              <View style={styles.progressStep2} />
+              <View style={styles.progressStep3} />
+            </View>
+            <View style={{ alignItems: 'center', marginTop: 10 }} >
+              <TouchableOpacity
+              style={styles.button}
+              onPress={() => navigation.navigate('CustomerBookingStatus')}
+            >
+      
+              <Text style={styles.buttonText}>Next</Text>
+            </TouchableOpacity>
+            </View>
 
-      <StepIndicator currentStep={2} />
-
-      <TouchableOpacity
-        style={[styles.button, styles.nextButton]}
-        onPress={() => navigation.navigate('CustomerBookingStatus')}
-      >
-        <Text style={styles.buttonText}>Next</Text>
-      </TouchableOpacity>
+      
     </View>
   );
 };
@@ -55,21 +63,27 @@ export default CustomerBookingPayment;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f9fafb',
-    paddingHorizontal: 20,
+   backgroundColor: '#FFFFFF',
   },
-  title: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginVertical: 10,
+  UpperSection: {
+    
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 40,
+    
+  },
+  gcashcontainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 35,
+    height: '55%',
   },
   image: {
     width: 300,
-    height: 300,
+    height: 450,
     borderRadius: 10,
     marginVertical: 20,
+    resizeMode: 'cover',
   },
   buttonContainer: {
     position: 'absolute',
@@ -79,23 +93,38 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   button: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    backgroundColor: '#2F398A',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    alignItems: 'center',
     borderRadius: 8,
-  },
-  exitButton: {
-    backgroundColor: '#ef4444',
-  },
-  backButton: {
-    backgroundColor: '#3b82f6',
-  },
-  nextButton: {
-    backgroundColor: '#3b82f6',
-    marginTop: 30,
+    width: 300,
   },
   buttonText: {
     color: '#fff',
     fontWeight: '600',
     fontSize: 16,
+  },
+   progresscontainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  progressStep1: {
+    backgroundColor: '#2F398A',
+    height: 8,
+    width: '30%',
+    borderRadius: 4,
+  },
+  progressStep2: {
+    backgroundColor: '#2F398A',
+    height: 8,
+    width: '30%', 
+    borderRadius: 4,
+  },
+  progressStep3: {
+    backgroundColor: '#DFE2FF',
+    height: 8,
+    width: '30%',
+    borderRadius: 4,
   },
 });

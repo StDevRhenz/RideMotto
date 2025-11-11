@@ -23,7 +23,12 @@ const CustomerBookingConfirmation = () => {
     <View style={styles.container} >
       <View style={styles.UpperSection}>
        <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '100%', height: 40, marginBottom: 50 }} >
-        <TouchableOpacity onPress={() => navigation.goBack()}>
+        <TouchableOpacity onPress={() =>
+            navigation.reset({
+              index: 0,
+              routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+            })
+          }>
             <Xbutton style={{ width: 20, height: 20 }}  />
           </TouchableOpacity> 
        </View>
@@ -135,7 +140,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 40,
     marginHorizontal: 20,
-    marginBottom: 80,
+    marginBottom: 140,
     height: 380,
   },
   progresscontainer: {
