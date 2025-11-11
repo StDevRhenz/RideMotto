@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IRegisterRequest } from '../../types/authInterface';
 import { registerRequest } from '../../services/authService';
 import { saveUserSession } from '../../utils/authStorage';
+import { useAuthStore } from '../../store/useAuthStore';
 
 const Registration = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -31,58 +32,52 @@ const Registration = () => {
   const [confirmPassword, setConfirmPassword] = useState(''); // stores confirm password
   const [loading, setLoading] = useState(false); // shows loading spinner when submitting
   const [errorMsg, setErrorMsg] = useState(''); // backend error/message
-
+  const setUser = useAuthStore(state => state.setUser);
   
   const handleRegistration = async () => {
+    // Reset error and start loading
+    if (loading) return;
     setErrorMsg('');
     setLoading(true);
-    const payload: IRegisterRequest = {firstname, lastname, email, password, confirmPassword };
+
     try {
+      const payload: IRegisterRequest = {firstname,lastname,email,password,confirmPassword,};
       const res = await registerRequest(payload);
+
       if (res.user) {
-        await saveUserSession(res.user);
-        setLoading(false);
+        const convertToString = { ...res.user, user_id: res.user.user_id?.toString() };
+        setUser(convertToString);
+        await saveUserSession(convertToString);
 
-        Alert.alert('Success', res.message || 'Account created successfully!', [
-          {
-            text: 'OK',
-            onPress: () =>
-            navigation.reset({
-              index: 0,
-              routes: [
-                {
-                  name: 'CustomerTabs',
-                  params: {
-                    screen: 'Home', 
-                    },
-                  },
-                ],
-              }),
-          },
-        ]);
-
-        
+        Alert.alert(
+          'Success',
+          res.message || 'Account created successfully!',
+          [{ text: 'OK' }],
+          { cancelable: false }
+        );
       } else {
-        setLoading(false);
         setErrorMsg(res.message || 'Registration failed.');
       }
     } catch (error: any) {
-      setLoading(false);
       let msg = 'Registration failed. Please try again.';
-      
       if (error && typeof error.message === 'string') {
         try {
           const parsed = JSON.parse(error.message);
-          if (parsed && parsed.message) {
-            msg = parsed.message;
-          }
+          if (parsed && parsed.message) msg = parsed.message;
         } catch {
           msg = error.message;
         }
       }
+
       setErrorMsg(msg);
+    } finally {
+      setLoading(false);
     }
+    return false;
   };
+
+
+
 
   return (
     <KeyboardAvoidingView

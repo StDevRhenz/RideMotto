@@ -34,7 +34,7 @@ const Login = () => {
   const setUser = useAuthStore(state => state.setUser);
 
   const handleLogin = async () => {
-    if (loading) return; //para hindi mag double submit
+    if (loading) return; //para hindi daw mag double submit
     setErrorMsg('');
     setLoading(true);
     
