@@ -4,17 +4,12 @@ import { createAppointmentController } from "../controllers/createAppointment.co
 const router = Router();
 
 router.post("/createAppointment", createAppointmentController );
-
+// router.get("/getAppointmentDetails/:id", );
 // router.get("/getAppointmentsByUser/:userId", );
-
-// router.put("/updateAppointment/:id", );
-
 
 //for admin use only
 // router.get("/getAllAppointments", );
-
 // router.patch("/updateAppointmentStatus", );
-
 // router.delete("/deleteAppointment/:id", );
 
 
