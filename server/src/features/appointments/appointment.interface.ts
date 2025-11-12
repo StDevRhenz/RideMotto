@@ -21,3 +21,20 @@ export interface ICreateAppointmentResponse{
     error?: string;
     message?: string;
 }
+
+export interface IGetAppointmentUserResquest{
+    appointment_id: number;
+}
+
+export interface IGetAppointmentUserResponse{
+    appointment_id: number;
+    customer_id: number;
+    service_id: number;
+    mechanic_id?: number | null;
+    scheduled_date: string;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    error?: string;
+    message?: string;
+}

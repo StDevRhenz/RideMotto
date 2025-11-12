@@ -1,9 +1,9 @@
 import { pool } from "../../../config/db";
 import { ICreateAppointmentRequest, ICreateAppointmentResponse } from "../appointment.interface";
 
-export async function createAppointmentRepository(
+export const createAppointmentRepository = async (
   appointment: ICreateAppointmentRequest
-): Promise<ICreateAppointmentResponse> {
+): Promise<ICreateAppointmentResponse> => {
   try {
     const query = `
       INSERT INTO appointments 
@@ -27,4 +27,13 @@ export async function createAppointmentRepository(
     console.error("Database Error:", error.message);
     throw new Error(`Error creating appointment: ${error.message}`);
   }
+}
+
+export const getAppointmentById = async (appointment_id: number): Promise<ICreateAppointmentResponse> => {
+    try {
+        const result = await pool.query(`SELECT * FROM appointments WHERE appointment_id = $1`, [appointment_id]);
+        return result.rows[0];
+    } catch (error) {
+        throw error;
+    }
 }
