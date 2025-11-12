@@ -1,6 +1,5 @@
 import { pool } from "../../../config/db";
 import { ICreateAppointmentRequest, ICreateAppointmentResponse } from "../appointment.interface";
-
 export const createAppointmentRepository = async (
   appointment: ICreateAppointmentRequest
 ): Promise<ICreateAppointmentResponse> => {
@@ -36,4 +35,30 @@ export const getAppointmentById = async (appointment_id: number): Promise<ICreat
     } catch (error) {
         throw error;
     }
+}
+
+//paayos nga a
+export interface IRequestCancellationRequest {
+  appointment_id: number;
+}
+
+export const requestCancellationRepository = async (
+  IRequestCancellationRequest: IRequestCancellationRequest
+): Promise<ICreateAppointmentResponse> => {
+  try {
+    const query = `
+      UPDATE appointments
+      SET status = 'pending'
+      WHERE appointment_id = $1
+      RETURNING *;`;
+
+    const values = [IRequestCancellationRequest.appointment_id];
+
+    const result = await pool.query(query, values);
+
+    return result.rows[0] as ICreateAppointmentResponse;
+  } catch (error: any) {
+    console.error("Database Error:", error.message);
+    throw new Error(`Error cancelling appointment: ${error.message}`);
+  }
 }

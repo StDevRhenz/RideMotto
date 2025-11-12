@@ -1,12 +1,16 @@
 import { Router } from "express";
 import { createAppointmentController } from "../controllers/createAppointment.controller";
 import { getAppointmentUserController } from "../controllers/getAppointmentUser.controller";
+import { requestCancellationController } from "../controllers/requestCancellation.controller";
+
 
 const router = Router();
 
 router.post("/createAppointment", createAppointmentController );
 
 router.get("/getAppointmentDetails", getAppointmentUserController);
+
+router.post("/requestCancellation", requestCancellationController );
 
 //for admin use only
 // router.get("/getAllAppointments", );

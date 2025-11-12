@@ -38,3 +38,14 @@ export interface IGetAppointmentUserResponse{
     error?: string;
     message?: string;
 }
+
+export interface IRequestCancellationRequest{
+    appointment_id: number;
+    customer_id: number;
+    // status?: string;
+}
+
+export interface IRequestCancellationResponse{
+    message?: string
+    error?: string
+}
