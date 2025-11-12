@@ -37,22 +37,22 @@ const CustomerBookingPayment = () => {
         <View style={styles.gcashcontainer}>
           <Image source={Gcash} style={styles.image} />
         </View>
+        <View style={styles.stickybottom}>
+          <View style={styles.progresscontainer}>
+            <View style={styles.progressStep1} />
+            <View style={styles.progressStep2} />
+            <View style={styles.progressStep3} />
+          </View>
+          <View style={{ alignItems: 'center', marginTop: 10 }} >
+            <TouchableOpacity
+            style={styles.button}
+            onPress={() => navigation.navigate('CustomerBookingStatus')}
+          >
 
-      <View style={styles.progresscontainer}>
-              <View style={styles.progressStep1} />
-              <View style={styles.progressStep2} />
-              <View style={styles.progressStep3} />
-            </View>
-            <View style={{ alignItems: 'center', marginTop: 10 }} >
-              <TouchableOpacity
-              style={styles.button}
-              onPress={() => navigation.navigate('CustomerBookingStatus')}
-            >
-      
-              <Text style={styles.buttonText}>Next</Text>
-            </TouchableOpacity>
-            </View>
-
+            <Text style={styles.buttonText}>Next</Text>
+          </TouchableOpacity>
+          </View>
+        </View>
       
     </View>
   );
@@ -75,7 +75,6 @@ const styles = StyleSheet.create({
   gcashcontainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 35,
     height: '55%',
   },
   image: {
@@ -126,5 +125,13 @@ const styles = StyleSheet.create({
     height: 8,
     width: '30%',
     borderRadius: 4,
+  },
+  stickybottom: {
+    position: 'absolute',
+    bottom: 25,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+    elevation: 1,
   },
 });

@@ -2,6 +2,7 @@
 import { StyleSheet, Text, TouchableOpacity, Image, View, ImageBackground, ScrollView } from 'react-native';
 import React, { useEffect, useState,  } from 'react';
 
+import Backbutton from '../../../../assets/images/Back.png';
 import header from '../../../../assets/images/headerbooking.png';
 // For Screen Navigation (Important)
 import { RootStackParams } from '../../../navigation/navigation.type';
@@ -29,22 +30,16 @@ const CustomerBooking = () => {
   //onPress={() => navigation.navigate('PaymentTabnavigator')}
   return (
     <SafeAreaView style={styles.container}>
+      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.navigate('CustomerService')}>
+            <Image source={Backbutton} style={styles.backIcon} />
+      </TouchableOpacity>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
       >
         <ImageBackground style={styles.headersection} source={header}>
-          <TouchableOpacity
-            style={styles.backbuttonbackground}
-            onPress={() => navigation.navigate('CustomerService')}
-          >
-            <Image
-              source={require('../../../../assets/images/Back.png')}
-              style={styles.backIcon}
-            />
-          </TouchableOpacity>
         </ImageBackground>
-
+          
         <View style={styles.booking}>
           {serviceinfo.map((service) => (
             <View key={service.id}>
@@ -146,7 +141,11 @@ const styles = StyleSheet.create({
   headersection: {
     height: 250,
     marginBottom: 0,
-
+    position: 'relative',
+  },
+  stickyheadersection: {
+    position: 'absolute',
+    top: 40,
   },
   backbuttonbackground: {
     backgroundColor: '#2F398A',
@@ -155,9 +154,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 40,
     width: 40,
-    marginLeft: 20,
-    marginTop: 20,
-
+     position: "absolute",
+    top: 20,
+    left: 20,
+    zIndex: 1,
+    elevation: 1,
+    
   },
   backIcon: {
     width: 24,

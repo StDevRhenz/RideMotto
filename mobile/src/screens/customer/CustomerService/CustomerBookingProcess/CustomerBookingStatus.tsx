@@ -34,27 +34,28 @@ const CustomerBookingStatus = () => {
   return (
     <View style={styles.container}>
       
-        <View style={{ alignItems: 'center', marginBottom: 40, marginTop: 150, paddingHorizontal: 20, height: '65%' }} >
-          <Text style={{ fontSize: 24, fontWeight: '800', color: '#2F398A', textAlign: 'center', marginBottom: 40}} >Payment Successful!</Text>
-          <Text style={{ fontSize: 16, fontWeight: '600', color: '#2F398A', textAlign: 'center', marginBottom: 20}} >Thanks for booking with RideMotto! Your payment of ₱{pricepayed[0].price} has been confirmed.</Text>
-          <Text style={{ fontSize: 16, fontWeight: '600', color: '#2F398A', textAlign: 'center'}} >Your service request has been received. You’ll get a notification once he accepts your request.</Text>
+        <View style={styles.PaymentMessageContainer} >
+          <Text style={styles.PaymentMessageText1} >Payment Successful!</Text>
+          <Text style={styles.PaymentMessageText2} >Thanks for booking with RideMotto! Your payment of ₱{pricepayed[0].price} has been confirmed.</Text>
+          <Text style={styles.PaymentMessageText3} >Your service request has been received. You’ll get a notification once he accepts your request.</Text>
         </View>    
-
-      <View style={styles.progresscontainer}>
-        <View style={styles.progressStep1} />
-        <View style={styles.progressStep2} />
-        <View style={styles.progressStep3} />
+        <View style={styles.stickybottom} >
+          <View style={styles.progresscontainer}>
+            <View style={styles.progressStep1} />
+            <View style={styles.progressStep2} />
+            <View style={styles.progressStep3} />
+          </View>
+            <View style={{ alignItems: 'center', marginTop: 10 }} >
+              <TouchableOpacity
+              style={styles.button}
+              onPress={() =>navigation.reset({index: 0, routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }], })}
+            >
+      
+              <Text style={styles.buttonText}>Confirm</Text>
+            </TouchableOpacity>
+            </View>
+        </View> 
       </View>
-                  <View style={{ alignItems: 'center', marginTop: 10 }} >
-                    <TouchableOpacity
-                    style={styles.button}
-                    onPress={() =>navigation.reset({index: 0, routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }], })}
-                  >
-            
-                    <Text style={styles.buttonText}>Confirm</Text>
-                  </TouchableOpacity>
-                  </View>
-    </View>
   );
 };
 
@@ -65,7 +66,34 @@ const styles = StyleSheet.create({
     flex: 1, 
     
   },
- 
+  PaymentMessageContainer:{
+    alignItems: 'center', 
+    marginBottom: 45, 
+    marginTop: 150, 
+    paddingHorizontal: 20, 
+    height: '65%'
+  },
+  PaymentMessageText1:{
+    fontSize: 20, 
+    fontWeight: '800', 
+    color: '#2F398A', 
+    textAlign: 'center', 
+    marginBottom: 40
+  },
+  PaymentMessageText2:{
+    fontSize: 15, 
+    fontWeight: '600', 
+    color: '#2F398A', 
+    textAlign: 'center', 
+    marginBottom: 20
+  },
+  PaymentMessageText3:{
+    fontSize: 15, 
+    fontWeight: '600', 
+    color: '#2F398A', 
+    textAlign: 'center', 
+    
+  },
   button: {
     backgroundColor: '#2F398A',
     paddingVertical: 10,
@@ -74,8 +102,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     width: 300,
   },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-     progresscontainer: {
+  buttonText: { 
+    color: '#fff', 
+    fontWeight: '600',
+    fontSize: 16 
+  },
+  progresscontainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
@@ -96,5 +128,13 @@ const styles = StyleSheet.create({
     height: 8,
     width: '30%',
     borderRadius: 4,
+  },
+  stickybottom: {
+    position: 'absolute',
+    bottom: 25,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+    elevation: 1,
   },
 });

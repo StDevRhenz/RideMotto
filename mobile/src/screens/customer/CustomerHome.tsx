@@ -1,7 +1,8 @@
-import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList, Dimensions } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
 
 // For Screen Navigation (Important)
+import { Animated } from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -58,8 +59,20 @@ const CustomerHome = () => {
     { id: "9", name: "Streetking side mirror v1", stock: "x99", image: mirror1 },
     { id: "10", name: "Streetking side mirror v2", stock: "x99", image: mirror2 },
   ]
+  const flatListRef = useRef<FlatList>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
-  
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentIndex((prevIndex) => {
+        const nextIndex = (prevIndex + 1) % bookServiceItems.length;
+        flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
+        return nextIndex;
+      });
+    }, 3000); // 3 seconds
+
+    return () => clearInterval(interval);
+  }, []);
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView 
@@ -73,7 +86,7 @@ const CustomerHome = () => {
             <Text style={styles.subGreeting}>Your roads buddy's ready.</Text>
           </View>
         </View>
-
+    <View style={styles.supercontainer}>
         <TouchableOpacity style={styles.alertBanner} onPress={() => navigation.navigate("CustomerLocation")}>
           <Image source={pinloc} style={{ width: 20, height: 20,}} />
           <Text style={styles.alertText}>Stranded? We'll send help to your location.</Text>
@@ -81,19 +94,23 @@ const CustomerHome = () => {
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <TouchableOpacity style={{width: '100%', flexDirection: "row", justifyContent: "space-between", alignItems: "center",}} onPress={() => navigation.navigate("CustomerService")}>
+            <TouchableOpacity style={styles.booktouchable} onPress={() => navigation.navigate("CustomerService")}>
               <Text style={styles.sectionTitle}>Book Service</Text>
               <Text style={styles.chevron}>›</Text>
             </TouchableOpacity>
           </View>
           <FlatList
+            ref={flatListRef}
             data={bookServiceItems}
             keyExtractor={(item) => item.id}
             horizontal
+            pagingEnabled
             showsHorizontalScrollIndicator={false}
-            scrollEventThrottle={16}
-            decelerationRate="fast"
-            contentContainerStyle={styles.carouselContent}
+            getItemLayout={(_, index) => ({
+              length: 275,
+              offset: 275 * index,
+              index,
+            })}
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.serviceCard} onPress={() => navigation.navigate("CustomerService")}>
                 <Image source={item.image} style={styles.serviceImage} />
@@ -102,18 +119,45 @@ const CustomerHome = () => {
           />
         </View>
 
+        {/* <View style={styles.section}>
+                  <View>
+                    <Text style={styles.sectionTitle}>Products</Text>
+                  </View>       
+                  <View style={styles.gridContainer}>
+                  {products.map((item) => (
+                    <View key={item.id} style={styles.gridItem}> 
+                      <Image source={item.image} style={styles.productImage} />
+                      <Text style={styles.productName}>{item.name}</Text>
+                      <Text style={styles.productPrice}> {item.stock}</Text>
+                    </View>
+                  ))}
+                </View>
+        </View> */}
+
         <View style={styles.section}>
-      <Text style={styles.sectionTitle}>Products</Text>
-    <View style={styles.gridContainer}>
-    {products.map((item) => (
-      <View key={item.id} style={styles.gridItem}> 
-        <Image source={item.image} style={styles.productImage} />
-        <Text style={styles.productName}>{item.name}</Text>
-        <Text style={styles.productPrice}> {item.stock}</Text>
-      </View>
-    ))}
-  </View>
-    </View>
+          <FlatList
+            data={products}
+            keyExtractor={(item) => item.id}
+            numColumns={2}
+            contentContainerStyle={styles.gridContainer}
+            scrollEnabled={false}
+            columnWrapperStyle={{ justifyContent: 'space-between' }}
+            ListHeaderComponent={
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Products</Text>
+              </View>
+            }
+            stickyHeaderIndices={[0]}
+            renderItem={({ item }) => (
+              <View style={styles.gridItem}>
+                <Image source={item.image} style={styles.productImage} />
+                <Text style={styles.productName}>{item.name}</Text>
+                <Text style={styles.productPrice}>{item.stock}</Text>
+              </View>
+            )}
+          />
+        </View>
+      </View>  
       </ScrollView>
     </SafeAreaView>
   );
@@ -124,7 +168,7 @@ export default CustomerHome;
 const styles = StyleSheet.create({
   container: {
     // flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: '#f9fafb',
     // paddingBottom: 25, //import for other screens pala
   },
   scrollContent: {
@@ -132,7 +176,13 @@ const styles = StyleSheet.create({
     // paddingVertical: 20, eto isa pa to dahilan bat may padding ka
     // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
   },
-heroSection: {
+  supercontainer: {
+    backgroundColor: '#f9fafb',
+    borderTopLeftRadius:  14,
+    borderTopRightRadius: 14,
+    marginTop: -25,
+  },
+  heroSection: {
     width: "100%",
     height: 200,
     marginBottom: 16,
@@ -149,6 +199,7 @@ heroSection: {
     paddingHorizontal: 20,
     paddingBottom: 20,
     backgroundColor: "rgba(251, 146, 60, 0.3)",
+    marginBottom: 30,
   },
   greeting: {
     fontSize: 28,
@@ -174,6 +225,8 @@ heroSection: {
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    zIndex: 3,
+    marginTop: -20,
   },
   alertIcon: {
     fontSize: 20,
@@ -205,8 +258,15 @@ heroSection: {
     fontSize: 24,
     color: "#1e3a8a",
   },
+  booktouchable: {
+    width: '100%',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   carouselContent: {
     paddingRight: 16,
+    width: 300,
   },
   serviceCard: {
     width: 275,

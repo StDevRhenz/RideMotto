@@ -38,59 +38,59 @@ const CustomerBookingConfirmation = () => {
       <View style={styles.containerbox}>
         {bookingInfo.map((bookingInfo) => (
                     <View key={bookingInfo.id}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }} >
+                      <View style={styles.bookingitemcontainer}>
                         <ServiceBookedIcon width={24} height={24}/> 
-                        <View style={{ marginLeft: 20 }} >
-                          <Text style={{ fontSize: 16, fontWeight: '800', marginBottom: 10, color: '#2F398A' }}>Service Booked</Text>
-                          <Text style={{ fontSize: 12, fontWeight: '600' }}>{bookingInfo.Servicebooked}</Text>
+                        <View style={styles.iconseparator} >
+                          <Text style={styles.itemtext1}>Service Booked</Text>
+                          <Text style={styles.itemtext2}>{bookingInfo.Servicebooked}</Text>
                         </View>
                       </View>
-                      <View style={{ borderWidth: 1, borderColor: '#DFE2FF', marginVertical: 15 }} />
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <View style={styles.indentline} />
+                      <View style={styles.bookingitemcontainer}>
                         <MechanicChosenIcon width={24} height={24} />
-                        <View style={{ marginLeft: 20 }}>
-                          <Text style={{ fontSize: 16, fontWeight: '800', marginBottom: 10, color: '#2F398A' }}>Mechanic</Text>
-                          <Text style={{ fontSize: 12, fontWeight: '600' }}>{bookingInfo.MechanicChosen}</Text>
+                        <View style={styles.iconseparator}>
+                          <Text style={styles.itemtext1}>Mechanic</Text>
+                          <Text style={styles.itemtext2}>{bookingInfo.MechanicChosen}</Text>
                         </View>
                       </View>
-                      <View style={{ borderWidth: 1, borderColor: '#DFE2FF', marginVertical: 15 }} />
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <View style={styles.indentline} />
+                      <View style={styles.bookingitemcontainer}>
                         <DateIcon width={24} height={24} />
-                        <View style={{ marginLeft: 20 }}>
-                          <Text style={{ fontSize: 16, fontWeight: '800', marginBottom: 10, color: '#2F398A' }}>Date</Text>
-                          <Text style={{ fontSize: 12, fontWeight: '600' }}>{bookingInfo.Datebooked}</Text>
+                        <View style={styles.iconseparator}>
+                          <Text style={styles.itemtext1}>Date</Text>
+                          <Text style={styles.itemtext2}>{bookingInfo.Datebooked}</Text>
                         </View>
                       </View>
-                      <View style={{ borderWidth: 1, borderColor: '#DFE2FF', marginVertical: 15 }} />
-                      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      <View style={styles.indentline} />
+                      <View style={styles.bookingitemcontainer}>
                         <PriceIcon width={24} height={24} />
-                        <View style={{ marginLeft: 20 }}>
-                          <Text style={{ fontSize: 16, fontWeight: '800', marginBottom: 10, color: '#2F398A' }}>Service Booked</Text>
-                          <Text style={{ fontSize: 12, fontWeight: '600' }}>P{bookingInfo.price}</Text>
+                        <View style={styles.iconseparator}>
+                          <Text style={styles.itemtext1}>Service Booked</Text>
+                          <Text style={styles.itemtext2}>P{bookingInfo.price}</Text>
                         </View>
                       </View>
-                      <View style={{ borderWidth: 1, borderColor: '#DFE2FF', marginVertical: 15 }} />
+                      <View style={styles.indentline} />
                     </View>
                   ))}
       </View>
 
       
+      <View style={styles.stickybottom} >
+        <View style={styles.progresscontainer}>
+          <View style={styles.progressStep1} />
+          <View style={styles.progressStep2} />
+          <View style={styles.progressStep3} />
+        </View>
+        <View style={{ alignItems: 'center', marginTop: 10 }} >
+          <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate('CustomerBookingPayment')}
+        >
 
-      <View style={styles.progresscontainer}>
-        <View style={styles.progressStep1} />
-        <View style={styles.progressStep2} />
-        <View style={styles.progressStep3} />
+          <Text style={styles.buttonText}>Next</Text>
+        </TouchableOpacity>
+        </View>
       </View>
-      <View style={{ alignItems: 'center', marginTop: 10 }} >
-        <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate('CustomerBookingPayment')}
-      >
-
-        <Text style={styles.buttonText}>Next</Text>
-      </TouchableOpacity>
-      </View>
-      
     </View>
   )
 }
@@ -122,12 +122,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   UpperSection: {
-    
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 40,
     marginBottom: 20,
     
+  },
+  indentline: {
+    borderWidth: 1, 
+    borderColor: '#DFE2FF', 
+    marginVertical: 15 
   },
   UpperText: {
     fontSize: 24,
@@ -140,8 +144,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 40,
     marginHorizontal: 20,
-    marginBottom: 140,
     height: 380,
+  },
+  bookingitemcontainer:{
+    flexDirection: 'row', 
+    alignItems: 'center'
+  },
+  iconseparator: {
+    marginRight: 20,
+  },
+  itemtext1: {
+    fontSize: 16, 
+    fontWeight: '800', 
+    marginBottom: 10, 
+    color: '#2F398A',
+  },
+  itemtext2: {
+    fontSize: 12, 
+    fontWeight: '600'
   },
   progresscontainer: {
     flexDirection: 'row',
@@ -164,5 +184,13 @@ const styles = StyleSheet.create({
     height: 8,
     width: '30%',
     borderRadius: 4,
+  },
+  stickybottom: {
+    position: 'absolute',
+    bottom: 25,
+    left: 0,
+    right: 0,
+    zIndex: 1,
+    elevation: 1,
   },
 })
