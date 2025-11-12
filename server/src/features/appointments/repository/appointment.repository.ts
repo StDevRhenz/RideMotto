@@ -1,5 +1,13 @@
 import { pool } from "../../../config/db";
-import { ICreateAppointmentRequest, ICreateAppointmentResponse } from "../appointment.interface";
+import { 
+  ICreateAppointmentRequest,
+  ICreateAppointmentResponse,
+  IUpdateAppointmentRequest,
+  IUpdateAppointmentResponse
+  } from "../appointment.interface";
+
+
+
 export const createAppointmentRepository = async (
   appointment: ICreateAppointmentRequest
 ): Promise<ICreateAppointmentResponse> => {
@@ -60,5 +68,35 @@ export const requestCancellationRepository = async (
   } catch (error: any) {
     console.error("Database Error:", error.message);
     throw new Error(`Error cancelling appointment: ${error.message}`);
+  }
+}
+
+export const updateAppointmentRepository = async (appointmentData: IUpdateAppointmentRequest): Promise<IUpdateAppointmentResponse> => {
+  try {
+    const query = `
+      UPDATE appointments
+      SET mechanic_id = COALESCE($1, mechanic_id),
+          customer_id = COALESCE($2, customer_id),
+          service_id = COALESCE($3, service_id),
+          schedule_date = COALESCE($4, schedule_date),
+          status = COALESCE($5, status)
+      WHERE appointment_id = $6
+      RETURNING *;`;
+
+    const values = [
+      appointmentData.mechanic_id,
+      appointmentData.customer_id,
+      appointmentData.service_id,
+      appointmentData.schedule_date,
+      appointmentData.status,
+      appointmentData.appointment_id
+    ];
+
+    const result = await pool.query(query, values);
+
+    return result.rows[0];
+  } catch (error: any) {
+    console.error("Database Error:", error.message);
+    throw new Error(`Error updating appointment: ${error.message}`);
   }
 }

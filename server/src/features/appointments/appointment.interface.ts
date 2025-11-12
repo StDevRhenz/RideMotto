@@ -49,3 +49,30 @@ export interface IRequestCancellationResponse{
     message?: string
     error?: string
 }
+
+
+export interface IUpdateAppointmentRequest{
+    appointment_id: number;
+    mechanic_id?: number;
+    customer_id?: number;
+    service_id?: number;
+    schedule_date?: string;
+    created_at?: string;
+    updated_at?: string; 
+    status?: string;
+}
+
+
+export interface IUpdateAppointmentResponse{
+    appointment_id: number;
+    mechanic_id?: number;
+    customer_id: number;
+    service_id: number;
+    scheduled_date: string;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    error?: string;
+    message?: string;
+
+}
