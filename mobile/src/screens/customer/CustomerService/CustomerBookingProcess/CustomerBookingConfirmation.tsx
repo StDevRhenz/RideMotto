@@ -81,7 +81,7 @@ const CustomerBookingConfirmation = () => {
           <View style={styles.progressStep2} />
           <View style={styles.progressStep3} />
         </View>
-        <View style={{ alignItems: 'center', marginTop: 10 }} >
+        <View style={styles.buttoncontainer} >
           <TouchableOpacity
           style={styles.button}
           onPress={() => navigation.navigate('CustomerBookingPayment')}
@@ -107,6 +107,10 @@ const styles = StyleSheet.create({
     width: 200,
     height: 200,
     borderRadius: 10,
+  },
+  buttoncontainer: {
+    alignItems: 'center', 
+    marginTop: 10
   },
   button: {
     backgroundColor: '#2F398A',

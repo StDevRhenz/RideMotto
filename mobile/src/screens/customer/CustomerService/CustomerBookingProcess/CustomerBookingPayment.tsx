@@ -30,9 +30,9 @@ const CustomerBookingPayment = () => {
           </TouchableOpacity> 
        </View>
       </View>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: '#2F398A', textAlign: 'center', marginBottom: 5}} >Scan to pay</Text>
+        <Text style={styles.texttopay1} >Scan to pay</Text>
         {pricetopay.map((pricetopay) => (
-          <Text key={pricetopay.id} style={{ fontSize: 16, fontWeight: '600', color: '#2F398A', textAlign: 'center'}} >Amount: PHP {pricetopay.price}</Text>
+          <Text key={pricetopay.id} style={styles.texttopay2} >Amount: PHP {pricetopay.price}</Text>
         ))}
         <View style={styles.gcashcontainer}>
           <Image source={Gcash} style={styles.image} />
@@ -43,7 +43,7 @@ const CustomerBookingPayment = () => {
             <View style={styles.progressStep2} />
             <View style={styles.progressStep3} />
           </View>
-          <View style={{ alignItems: 'center', marginTop: 10 }} >
+          <View style={styles.buttoncontainer} >
             <TouchableOpacity
             style={styles.button}
             onPress={() => navigation.navigate('CustomerBookingStatus')}
@@ -90,6 +90,23 @@ const styles = StyleSheet.create({
     right: 20,
     flexDirection: 'row',
     gap: 10,
+  },
+  texttopay1: {
+    fontSize: 20, 
+    fontWeight: '800', 
+    color: '#2F398A', 
+    textAlign: 'center', 
+    marginBottom: 5
+  },
+  texttopay2: {
+    fontSize: 16, 
+    fontWeight: '600', 
+    color: '#2F398A', 
+    textAlign: 'center'
+  },
+  buttoncontainer: {
+    alignItems: 'center', 
+    marginTop: 10
   },
   button: {
     backgroundColor: '#2F398A',

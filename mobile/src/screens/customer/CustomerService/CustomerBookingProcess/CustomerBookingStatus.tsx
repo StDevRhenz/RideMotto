@@ -45,7 +45,7 @@ const CustomerBookingStatus = () => {
             <View style={styles.progressStep2} />
             <View style={styles.progressStep3} />
           </View>
-            <View style={{ alignItems: 'center', marginTop: 10 }} >
+            <View style={styles.buttoncontainer} >
               <TouchableOpacity
               style={styles.button}
               onPress={() =>navigation.reset({index: 0, routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }], })}
@@ -93,6 +93,10 @@ const styles = StyleSheet.create({
     color: '#2F398A', 
     textAlign: 'center', 
     
+  },
+  buttoncontainer: {
+    alignItems: 'center', 
+    marginTop: 10
   },
   button: {
     backgroundColor: '#2F398A',
