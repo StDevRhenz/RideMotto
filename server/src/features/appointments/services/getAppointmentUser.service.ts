@@ -11,14 +11,14 @@ export const getAppointmentUserService = async ({ appointment_id }: IGetAppointm
         if (!getUser) {
             return {
                 message: "Appointment not found",
-                error: "No appointment with the given ID"
+                // error: "No appointment with the given ID"
             };
         }
 
         if( !appointment_id ){
             return {
                 message: "Appointment ID is required",
-                error: "Invalid appointment ID"
+                // error: "Invalid appointment ID"
             };
         }
 
