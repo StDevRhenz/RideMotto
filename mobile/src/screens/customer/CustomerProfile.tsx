@@ -87,7 +87,7 @@ const CustomerProfile = () => {
       isChangePassword: true,
       currentEmail: user?.email,
     });
-    setLoading(false);
+    setTimeout(() => setLoading(false), 500);
   };
 
   const handleLogout = () => {

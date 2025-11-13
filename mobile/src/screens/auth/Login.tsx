@@ -38,14 +38,14 @@ const Login = () => {
     setErrorMsg('');
     setLoading(true);
     
-    const fakeaccountmuna = {
-      user_id: "1",
-      username: "Rhenz Mapagmahal",
-      role: "customer",
-      token: "123",
-    };
-    setUser(fakeaccountmuna);
-    navigation.navigate('CustomerTabs');
+    // const fakeaccountmuna = {
+    //   user_id: "1",
+    //   username: "Rhenz Mapagmahal",
+    //   role: "customer",
+    //   token: "123",
+    // };
+    // setUser(fakeaccountmuna);
+    // navigation.navigate('CustomerTabs');
 
     try {
       const payload: ILoginRequest = { email, password };
@@ -55,7 +55,7 @@ const Login = () => {
         const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
         setUser(convertToString);
         await saveUserSession(convertToString)
-        // navigation.navigate('CustomerTabs');
+        navigation.navigate('CustomerTabs');
         return true;
       } else if (res.message) {
         setErrorMsg(res.message);
