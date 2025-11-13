@@ -3,22 +3,19 @@
 import { StyleSheet, Text, TouchableOpacity, Image, View, FlatList } from 'react-native';
 import React, { useEffect, useState } from 'react';
 
-
 // For Screen Navigation (Important)
 import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-// import service1 from '../../../../assets/images/service1.png';
-// import service2 from '../../../../assets/images/service2.png';
-// import service3 from '../../../../assets/images/service3.png';
-// import service4 from '../../../../assets/images/service4.png'; 
-// import service5 from '../../../../assets/images/service5.png';
-// import service6 from '../../../../assets/images/service6.png';
+
 import BackButton from "../../../../assets/icons/backButton.svg";
 
 import { getServices } from '../../../services/workingservice.Service';
 import { Service, ISelectServiceResponse } from '../../../types/serviceInterface';
+import IP_ADDRESS from "../../../api/IpAddress"; 
+
+const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerService = () => {
   //magagamit mo to to take and give parameters to other screen
@@ -42,6 +39,7 @@ const CustomerService = () => {
         setLoading(false);
       }
     };
+
     fetchServices();
   }, []);
 
@@ -52,11 +50,18 @@ const CustomerService = () => {
     });
   };
 
-  
   const renderItem = ({ item }: { item: Service }) => (
-    <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking', { serviceId: item.service_id! })}>
+    <TouchableOpacity
+      style={styles.card}
+      onPress={() => navigation.navigate('CustomerBooking', { serviceId: item.service_id! })}
+    >
       {item.image_url ? (
-        <Image source={{ uri: item.image_url }} style={styles.cardImage} />
+        <View style={styles.cardImageContainer}>
+          <Image source={{ uri: `${BASE_URL}${item.image_url}` }} style={styles.cardImage} />
+          <View style={styles.overlay}>
+            <Text style={styles.overlayText}>{item.name}</Text>
+          </View>
+        </View>
       ) : (
         <View style={[styles.cardImage, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#e6e6e6' }]}>
           <Text style={{ color: '#777', fontWeight: '600' }}>{item.name}</Text>
@@ -64,7 +69,7 @@ const CustomerService = () => {
       )}
     </TouchableOpacity>
   );
-  
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -76,18 +81,18 @@ const CustomerService = () => {
       {loading ? (
         <Text style={{ textAlign: 'center', marginTop: 20 }}>Loading services...</Text>
       ) : (
-      <FlatList
-        data={services}
-        renderItem={renderItem}
-        keyExtractor={(item) => String(item.service_id)}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={() => (
-          <Text style={{ textAlign: 'center', marginTop: 20, color: '#777' }}>
-            No services found
-          </Text>
-        )}
-      />
+        <FlatList
+          data={services}
+          renderItem={renderItem}
+          keyExtractor={(item) => String(item.service_id)}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={() => (
+            <Text style={{ textAlign: 'center', marginTop: 20, color: '#777' }}>
+              No services found
+            </Text>
+          )}
+        />
       )}
     </SafeAreaView>
   );
@@ -102,20 +107,18 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 70, // compact height
+    height: 70,
     padding: 12,
-  
   },
   headerTitle: {
     flex: 1,
     textAlign: 'center',
     fontSize: 18,
     fontWeight: 'bold',
-    marginRight: 24, // balances the back icon space
+    marginRight: 24,
   },
   card: {
-    // flex: 1,                    // remove flex:1 here
-    width: '100%',                // make card stretch so child image can be 100%
+    width: '100%',                
     backgroundColor: '#f9f9f9',
     borderRadius: 8,
     padding: 12,
@@ -142,7 +145,6 @@ const styles = StyleSheet.create({
     height: 40,
     width: 40,
   },
-    // Back Button
   backButton: {
     position: "absolute",
     top: 20,
@@ -159,5 +161,24 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 3,
     zIndex: 100,
+  },
+  cardImageContainer: {
+    width: '100%',
+    height: 150,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  overlay: {
+    position: 'absolute',
+    bottom: 0,
+    width: '100%',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    paddingVertical: 6,
+    alignItems: 'center',
+  },
+  overlayText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 16,
   },
 });

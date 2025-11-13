@@ -9,26 +9,13 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import pinloc from '../../../assets/images/pinloc.png';
-// Commented out images while connecting to Supabase (keep map pinloc)
-// import shock1 from '../../../assets/images/rcb1- shock.png';
-// import shock2 from '../../../assets/images/rcb -shock v2.png';
-// import shock3 from '../../../assets/images/rcb- dual shock.jpg';
-// import mirror1 from '../../../assets/images/streetking- sidemirror.jpg';
-// import mirror2 from '../../../assets/images/streetking - sidemirror 2.jpg';
-// import pipe2 from '../../../assets/images/jvtv3-pipe.jpg';
-// import pipe1 from '../../../assets/images/kenochi-pipe.jpeg';
-// import cvt3 from '../../../assets/images/jvt-cvt.jpg';
-// import cvt2 from '../../../assets/images/mutarru-cvt.jpg';
-// import cvt1 from '../../../assets/images/sunracing-cvt.jpg';
-// import service4 from '../../../assets/images/service4.png';
-// import service3 from '../../../assets/images/service3.png';
-// import service2 from '../../../assets/images/service2.png';
-// import service1 from '../../../assets/images/service1.png';
 import header from '../../../assets/images/header.jpg';
-// import Rhenz from '../../../assets/images/rhenz.jpeg';
 import { getUserSession } from "../../utils/authStorage";
 import { getProducts } from '../../services/productsService';
 import { getServices } from '../../services/workingservice.Service';
+import IP_ADDRESS from "../../api/IpAddress"; 
+
+const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -39,7 +26,6 @@ const CustomerHome = () => {
   const flatListRef = useRef<FlatList>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Modal state
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
@@ -53,26 +39,24 @@ const CustomerHome = () => {
   }, []);
 
   useEffect(() => {
-  const fetchProducts = async () => {
-    try {
-      const res = await getProducts();
-      console.log("Products from backend:", res);
-      setProducts(res.products || []);
-    } catch (error: any) {
-      console.log("FAILED KNEEGA:", error.message || error);
-      setProducts([]);
+    const fetchProducts = async () => {
+      try {
+        const res = await getProducts();
+        console.log("Products from backend:", res);
+        setProducts(res.products || []);
+      } catch (error: any) {
+        console.log("FAILED", error.message || error);
+        setProducts([]);
+      }
     }
-  }
-
-  fetchProducts();
-}, []);
+    fetchProducts();
+  }, []);
 
   useEffect(() => {
     const fetchServices = async () => {
       try {
         const res = await getServices();
         console.log('Services from backend:', res);
-        // Kunin lang ang unang 4
         const firstFour = (res.services || []).slice(0, 4);
         setBookServiceItems(firstFour);
       } catch (error: any) {
@@ -85,7 +69,7 @@ const CustomerHome = () => {
 
   useEffect(() => {
     const interval = setInterval(() => {
-      if (bookServiceItems.length === 0) return; // <-- important
+      if (bookServiceItems.length === 0) return;
       setCurrentIndex((prevIndex) => {
         const nextIndex = (prevIndex + 1) % bookServiceItems.length;
         flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
@@ -102,94 +86,110 @@ const CustomerHome = () => {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-       <View style={styles.heroSection}>
-          {/* Show header image (remove the opaque placeholder that was covering it) */}
+        <View style={styles.heroSection}>
           <Image source={header} style={styles.backgroundImage} />
           <View style={styles.heroOverlay}>
             <Text style={styles.greeting}>Hello, {user?.firstname || "Guest"}!</Text>
             <Text style={styles.subGreeting}>Your roads buddy's ready.</Text>
           </View>
         </View>
-    <View style={styles.supercontainer}>
-        <TouchableOpacity style={styles.alertBanner} onPress={() => navigation.navigate("CustomerLocation")}>
-          <Image source={pinloc} style={{ width: 20, height: 20,}} />
-          <Text style={styles.alertText}>Stranded? We'll send help to your location.</Text>
-        </TouchableOpacity>
+        <View style={styles.supercontainer}>
+          <TouchableOpacity style={styles.alertBanner} onPress={() => navigation.navigate("CustomerLocation")}>
+            <Image source={pinloc} style={{ width: 20, height: 20,}} />
+            <Text style={styles.alertText}>Stranded? We'll send help to your location.</Text>
+          </TouchableOpacity>
 
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <TouchableOpacity style={styles.booktouchable} onPress={() => navigation.navigate("CustomerService")}>
-              <Text style={styles.sectionTitle}>Book Service</Text>
-              <Text style={styles.chevron}>›</Text>
-            </TouchableOpacity>
-          </View>
-          <FlatList
-            ref={flatListRef}
-            data={bookServiceItems}
-            keyExtractor={(item) => item.id}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            getItemLayout={(_, index) => ({
-              length: 275,
-              offset: 275 * index,
-              index,
-            })}
-            ListEmptyComponent={() => (
-              <View style={{ justifyContent: 'center', alignItems: 'center', width: 275 }}>
-                <Text style={{ color: '#777', fontSize: 14 }}>No available services</Text>
-              </View>
-            )}
-            renderItem={({ item }) => (
-              <TouchableOpacity style={styles.serviceCard} onPress={() => navigation.navigate("CustomerService")}>
-                <View style={[styles.serviceImage, { backgroundColor: '#e6e6e6', justifyContent: 'center', alignItems: 'center' }]}>
-                  <Text style={{ color: '#777', fontWeight: '600' }}>{item.name}</Text>
-                </View>
-              </TouchableOpacity>
-            )}
-          />
-        </View>
-
-        <View style={styles.section}>
-        <FlatList
-          data={products}
-          keyExtractor={(item) => item.id}
-          numColumns={2}
-          contentContainerStyle={styles.gridContainer}
-          scrollEnabled={false}
-          columnWrapperStyle={{ justifyContent: 'space-between' }}
-          ListHeaderComponent={
+          <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Products</Text>
+              <TouchableOpacity style={styles.booktouchable} onPress={() => navigation.navigate("CustomerService")}>
+                <Text style={styles.sectionTitle}>Book Service</Text>
+                <Text style={styles.chevron}>›</Text>
+              </TouchableOpacity>
             </View>
-          }
-          stickyHeaderIndices={[0]}
-          ListEmptyComponent={() => (
-            <View style={{ alignItems: 'center', marginTop: 20 }}>
-              <Text style={{ color: '#777', fontSize: 14 }}>No available products</Text>
-            </View>
-          )}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={styles.gridItem}
-              onPress={() => {
-                setSelectedProduct(item);
-                setModalVisible(true);
-              }}
-            >
-              <View style={[styles.productImage, { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }]}>
-                <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
-              </View>
-              <Text style={styles.productName}>{item.name}</Text>
-              <Text style={styles.productPrice}>{item.stock}</Text>
-            </TouchableOpacity>
-          )}
-        />
-        </View>
-      </View>  
+            <FlatList
+              ref={flatListRef}
+              data={bookServiceItems}
+              keyExtractor={(item) => String(item.service_id)}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              getItemLayout={(_, index) => ({
+                length: 275,
+                offset: 275 * index,
+                index,
+              })}
+              ListEmptyComponent={() => (
+                <View style={{ justifyContent: 'center', alignItems: 'center', width: 275 }}>
+                  <Text style={{ color: '#777', fontSize: 14 }}>No available services</Text>
+                </View>
+              )}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.serviceCard}
+                  onPress={() => navigation.navigate("CustomerService")}
+                >
+                  {item.image_url ? (
+                    <Image
+                      source={{ uri: `${BASE_URL}${item.image_url}` }}
+                      style={styles.serviceImage}
+                    />
+                  ) : (
+                    <View style={[styles.serviceImage, { backgroundColor: '#e6e6e6', justifyContent: 'center', alignItems: 'center' }]}>
+                      <Text style={{ color: '#777', fontWeight: '600' }}>{item.name}</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+
+          <View style={styles.section}>
+            <FlatList
+              data={products}
+              keyExtractor={(item) => String(item.product_id)}
+              numColumns={2}
+              contentContainerStyle={styles.gridContainer}
+              scrollEnabled={false}
+              columnWrapperStyle={{ justifyContent: 'space-between' }}
+              ListHeaderComponent={
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Products</Text>
+                </View>
+              }
+              stickyHeaderIndices={[0]}
+              ListEmptyComponent={() => (
+                <View style={{ alignItems: 'center', marginTop: 20 }}>
+                  <Text style={{ color: '#777', fontSize: 14 }}>No available products</Text>
+                </View>
+              )}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={styles.gridItem}
+                  onPress={() => {
+                    setSelectedProduct(item);
+                    setModalVisible(true);
+                  }}
+                >
+                  {item.image_url ? (
+                    <Image
+                      source={{ uri: `${BASE_URL}${item.image_url}` }} 
+                      style={styles.productImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={[styles.productImage, { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }]}>
+                      <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
+                    </View>
+                  )}
+                  <Text style={styles.productName}>{item.productname}</Text>
+                  <Text style={styles.productPrice}>{item.quantity}</Text>
+                </TouchableOpacity>
+              )}
+            />
+          </View>
+        </View>  
       </ScrollView>
 
-      {/* Product Detail Modal */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -198,12 +198,17 @@ const CustomerHome = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            {/* Product image or placeholder */}
-            {selectedProduct?.image ? (
-              <Image source={selectedProduct.image} style={styles.modalProductImage} />
+            {selectedProduct?.image_url ? (
+              <Image
+                source={{ uri: `${BASE_URL}${selectedProduct.image_url}` }}
+                style={styles.modalProductImage}
+                resizeMode="cover"
+              />
             ) : (
               <View style={styles.modalProductPlaceholder}>
-                <Text style={styles.modalPlaceholderText}>{selectedProduct?.name?.charAt(0) || 'P'}</Text>
+                <Text style={styles.modalPlaceholderText}>
+                  {selectedProduct?.name?.charAt(0) || 'P'}
+                </Text>
               </View>
             )}
 
@@ -237,12 +242,9 @@ const styles = StyleSheet.create({
   container: {
     // flex: 1,
     backgroundColor: '#f9fafb',
-    // paddingBottom: 25, //import for other screens pala
   },
   scrollContent: {
     flexGrow: 1,
-    // paddingVertical: 20, eto isa pa to dahilan bat may padding ka
-    // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
   },
   supercontainer: {
     backgroundColor: '#f9fafb',
@@ -349,10 +351,10 @@ const styles = StyleSheet.create({
     height: "100%",
   },
   gridContainer: {
-  flexDirection: 'row',
-  flexWrap: 'wrap',
-  justifyContent: 'space-between',
-  paddingBottom: 16,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingBottom: 16,
   },
   gridItem: {
     width: '48%',
@@ -430,7 +432,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#374151',
     marginBottom: 6,
-    textAlign: 'center',            // center text
+    textAlign: 'center',
   },
   modalLabel: {
     fontWeight: '600',
@@ -442,7 +444,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     alignItems: 'center',
-    width: '100%',                  // full width button
+    width: '100%',
   },
   okButtonText: {
     color: '#fff',

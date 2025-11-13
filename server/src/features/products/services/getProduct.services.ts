@@ -15,7 +15,7 @@ export const getAllProductsService = async (): Promise<ISelectProductResponse> =
 
     return {
       message: "Products retrieved successfully",
-      products,
+      products
     };
     
   } catch (error) {
