@@ -27,10 +27,21 @@ import pinloc from '../../../assets/images/pinloc.png';
 import header from '../../../assets/images/header.jpg';
 // import Rhenz from '../../../assets/images/rhenz.jpeg';
 import { getUserSession } from "../../utils/authStorage";
+import { getProducts } from '../../services/productsService';
+import { getServices } from '../../services/workingservice.Service';
 
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [user, setUser] = useState<Record<string, string> | null>(null);
+  const [products, setProducts] = useState<any[]>([]);
+  const [bookServiceItems, setBookServiceItems] = useState<any[]>([]);
+
+  const flatListRef = useRef<FlatList>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  // Modal state
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -41,45 +52,50 @@ const CustomerHome = () => {
     fetchUser();
   }, []);
 
-  const bookServiceItems = [
-    { id: "1", name: "CVT" /*, image: service1 */ },
-    { id: "2", name: "Promo 1" /*, image: service2 */ },
-    { id: "3", name: "Promo 2" /*, image: service3 */ },
-    { id: "4", name: "PCS" /*, image: service4 */ },
-  ]
+  useEffect(() => {
+  const fetchProducts = async () => {
+    try {
+      const res = await getProducts();
+      console.log("Products from backend:", res);
+      setProducts(res.products || []);
+    } catch (error: any) {
+      console.log("FAILED KNEEGA:", error.message || error);
+      setProducts([]);
+    }
+  }
 
-  // Updated products: dagdag fields (description, price, quantity, availability, category)
-  // Palitan mo ang mga nilalaman depende sa gusto mo
-  const products = [
-    { id: "1", name: "Sun Racing CVT set", stock: "x99", description: "High performance CVT set.", price: "₱2,500", quantity: 99, availability: "In Stock", category: "CVT" /*, image: cvt1 */ },
-    { id: "2", name: "Mutarru CVT set", stock: "x99", description: "Durable CVT by Mutarru.", price: "₱2,200", quantity: 99, availability: "In Stock", category: "CVT" /*, image: cvt2 */ },
-    { id: "3", name: "JVT CVT set", stock: "x99", description: "Budget-friendly JVT CVT.", price: "₱1,800", quantity: 99, availability: "In Stock", category: "CVT" /*, image: cvt3 */ },
-    { id: "4", name: "JVT Pipe v3", stock: "x99", description: "Performance pipe v3.", price: "₱1,400", quantity: 50, availability: "Limited", category: "Exhaust" /*, image: pipe2 */ },
-    { id: "5", name: "Kenochi Pipe", stock: "x99", description: "Kenochi premium pipe.", price: "₱1,600", quantity: 30, availability: "Limited", category: "Exhaust" /*, image: pipe1 */ },
-    { id: "6", name: "RCB Shock absorber v1", stock: "x99", description: "RCB shock v1 for smooth ride.", price: "₱3,200", quantity: 20, availability: "Limited", category: "Suspension" /*, image: shock1 */ },
-    { id: "7", name: "RCB Shock absorber v2", stock: "x99", description: "RCB shock v2 improved damping.", price: "₱3,800", quantity: 15, availability: "Limited", category: "Suspension" /*, image: shock2 */ },
-    { id: "8", name: "RCB Dual Shock absorber", stock: "x99", description: "Dual setup for heavier loads.", price: "₱6,500", quantity: 8, availability: "Low Stock", category: "Suspension" /*, image: shock3 */ },
-    { id: "9", name: "Streetking side mirror v1", stock: "x99", description: "Classic side mirror.", price: "₱450", quantity: 120, availability: "In Stock", category: "Accessories" /*, image: mirror1 */ },
-    { id: "10", name: "Streetking side mirror v2", stock: "x99", description: "Modern side mirror with better view.", price: "₱550", quantity: 90, availability: "In Stock", category: "Accessories" /*, image: mirror2 */ },
-  ]
-  const flatListRef = useRef<FlatList>(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  fetchProducts();
+}, []);
 
-  // Modal state
-  const [modalVisible, setModalVisible] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const res = await getServices();
+        console.log('Services from backend:', res);
+        // Kunin lang ang unang 4
+        const firstFour = (res.services || []).slice(0, 4);
+        setBookServiceItems(firstFour);
+      } catch (error: any) {
+        console.log('FAILED to fetch services:', error.message || error);
+        setBookServiceItems([]);
+      }
+    };
+    fetchServices();
+  }, []);
 
   useEffect(() => {
     const interval = setInterval(() => {
+      if (bookServiceItems.length === 0) return; // <-- important
       setCurrentIndex((prevIndex) => {
         const nextIndex = (prevIndex + 1) % bookServiceItems.length;
         flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
         return nextIndex;
       });
-    }, 3000); // 3 seconds
+    }, 3000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [bookServiceItems]);
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView 
@@ -119,11 +135,13 @@ const CustomerHome = () => {
               offset: 275 * index,
               index,
             })}
+            ListEmptyComponent={() => (
+              <View style={{ justifyContent: 'center', alignItems: 'center', width: 275 }}>
+                <Text style={{ color: '#777', fontSize: 14 }}>No available services</Text>
+              </View>
+            )}
             renderItem={({ item }) => (
               <TouchableOpacity style={styles.serviceCard} onPress={() => navigation.navigate("CustomerService")}>
-                {/* Image removed while using Supabase:
-                    <Image source={item.image} style={styles.serviceImage} />
-                */}
                 <View style={[styles.serviceImage, { backgroundColor: '#e6e6e6', justifyContent: 'center', alignItems: 'center' }]}>
                   <Text style={{ color: '#777', fontWeight: '600' }}>{item.name}</Text>
                 </View>
@@ -133,38 +151,40 @@ const CustomerHome = () => {
         </View>
 
         <View style={styles.section}>
-          <FlatList
-            data={products}
-            keyExtractor={(item) => item.id}
-            numColumns={2}
-            contentContainerStyle={styles.gridContainer}
-            scrollEnabled={false}
-            columnWrapperStyle={{ justifyContent: 'space-between' }}
-            ListHeaderComponent={
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Products</Text>
+        <FlatList
+          data={products}
+          keyExtractor={(item) => item.id}
+          numColumns={2}
+          contentContainerStyle={styles.gridContainer}
+          scrollEnabled={false}
+          columnWrapperStyle={{ justifyContent: 'space-between' }}
+          ListHeaderComponent={
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Products</Text>
+            </View>
+          }
+          stickyHeaderIndices={[0]}
+          ListEmptyComponent={() => (
+            <View style={{ alignItems: 'center', marginTop: 20 }}>
+              <Text style={{ color: '#777', fontSize: 14 }}>No available products</Text>
+            </View>
+          )}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.gridItem}
+              onPress={() => {
+                setSelectedProduct(item);
+                setModalVisible(true);
+              }}
+            >
+              <View style={[styles.productImage, { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }]}>
+                <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
               </View>
-            }
-            stickyHeaderIndices={[0]}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.gridItem}
-                onPress={() => {
-                  setSelectedProduct(item);
-                  setModalVisible(true);
-                }}
-              >
-                 {/* Image removed while using Supabase:
-                     <Image source={item.image} style={styles.productImage} />
-                 */}
-                 <View style={[styles.productImage, { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }]}>
-                   <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
-                 </View>
-                 <Text style={styles.productName}>{item.name}</Text>
-                 <Text style={styles.productPrice}>{item.stock}</Text>
-              </TouchableOpacity>
-            )}
-          />
+              <Text style={styles.productName}>{item.name}</Text>
+              <Text style={styles.productPrice}>{item.stock}</Text>
+            </TouchableOpacity>
+          )}
+        />
         </View>
       </View>  
       </ScrollView>

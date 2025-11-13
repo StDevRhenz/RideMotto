@@ -15,7 +15,7 @@ export type RootStackParams = {
   CustomerLocation: undefined;
   CustomerServiceStatus: undefined;
   CustomerService: undefined;
-  CustomerBooking: undefined;
+  CustomerBooking: { serviceId: number };
   PaymentTabnavigator: undefined;
   CustomerBookingConfirmation: undefined;
   CustomerBookingPayment: undefined;
@@ -25,6 +25,7 @@ export type RootStackParams = {
   CustomerCheckingStatus: undefined;
   CustomerPending: undefined;
   CustomerHistory: undefined;
+  
 
   // Mechanic Tabs
   MechanicTab: undefined;

@@ -1,7 +1,7 @@
 //Frontpage ng Book Service #1
 
-import { StyleSheet, Text, TouchableOpacity, Image, View, ScrollView, FlatList } from 'react-native';
-import React, { useEffect, useState,  } from 'react';
+import { StyleSheet, Text, TouchableOpacity, Image, View, FlatList } from 'react-native';
+import React, { useEffect, useState } from 'react';
 
 
 // For Screen Navigation (Important)
@@ -17,21 +17,33 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 // import service6 from '../../../../assets/images/service6.png';
 import BackButton from "../../../../assets/icons/backButton.svg";
 
+import { getServices } from '../../../services/workingservice.Service';
+import { Service, ISelectServiceResponse } from '../../../types/serviceInterface';
 
 const CustomerService = () => {
   //magagamit mo to to take and give parameters to other screen
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const [services, setServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Temporarily remove local service images while connecting to Supabase.
-  // const services = [
-  //   { id: '1', image: service1 },
-  //   { id: '2', image: service2 },
-  //   { id: '3', image: service3 },
-  //   { id: '4', image: service4 },
-  //   { id: '5', image: service5 },
-  //   { id: '6', image: service6 },
-  // ];
-  const services: { id: string; image?: any }[] = [];
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const res: ISelectServiceResponse = await getServices();
+        if (res.services) {
+          setServices(res.services);
+        } else {
+          setServices([]);
+        }
+      } catch (error: any) {
+        console.error('Error fetching services:', error.message || error);
+        setServices([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchServices();
+  }, []);
 
   const goBack = () => {
     navigation.reset({
@@ -39,35 +51,49 @@ const CustomerService = () => {
       routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
     });
   };
+
   
-  const renderItem = ({ item }: { item: { id: string; image?: any } }) => (
-      <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking')}>
-        {/* Image removed while using Supabase; when ready, use: <Image source={item.image} style={styles.cardImage} /> */}
-      </TouchableOpacity>
+  const renderItem = ({ item }: { item: Service }) => (
+    <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking', { serviceId: item.service_id! })}>
+      {item.image_url ? (
+        <Image source={{ uri: item.image_url }} style={styles.cardImage} />
+      ) : (
+        <View style={[styles.cardImage, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#e6e6e6' }]}>
+          <Text style={{ color: '#777', fontWeight: '600' }}>{item.name}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
   );
   
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        {/* Back Button */}
         <TouchableOpacity style={styles.backButton} onPress={goBack}>
           <BackButton width={40} height={30} />
         </TouchableOpacity>
       </View>
 
+      {loading ? (
+        <Text style={{ textAlign: 'center', marginTop: 20 }}>Loading services...</Text>
+      ) : (
       <FlatList
         data={services}
         renderItem={renderItem}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.service_id)}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, width: '100%' }}
+        ListEmptyComponent={() => (
+          <Text style={{ textAlign: 'center', marginTop: 20, color: '#777' }}>
+            No services found
+          </Text>
+        )}
       />
+      )}
     </SafeAreaView>
-  )
-}
+  );
+};
 
-export default CustomerService
+export default CustomerService;
 
 const styles = StyleSheet.create({
   container: {

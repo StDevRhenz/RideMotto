@@ -1,5 +1,5 @@
 import { pool } from "../../../config/db";
-import {IAddServiceResponse, Service } from "../services.interface";
+import {IAddServiceResponse, Service, ISelectServiceResponse } from "../services.interface";
 
 
 // Add a new service
@@ -38,10 +38,13 @@ export const deleteServiceFromDb = async (service_id: number) => {
 };
 
 // Select all services
-export const selectServicesFromDb = async (): Promise<Service[]> => {
+export const selectServicesFromDb = async (): Promise<ISelectServiceResponse> => {
     try {
         const result = await pool.query(`SELECT * FROM services ORDER BY created_at DESC`);
-        return result.rows;
+        return {
+            message: "Services retrieved successfully",
+            services: result.rows
+        }
     } catch (error) {
         console.error("Error fetching services:", error);
         throw error;

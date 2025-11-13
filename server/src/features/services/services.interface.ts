@@ -43,3 +43,11 @@ export interface IAddServiceResponse {
   error?: string;
 }
 
+// export interface ISelectProductRequest{
+
+// }
+export interface ISelectServiceResponse {
+  message: string;
+  services?: Service[];
+  error?: string;
+}

@@ -9,7 +9,7 @@ export const getAllProductsService = async (): Promise<ISelectProductResponse> =
     if (!products || products.length === 0) {
       return {
         message: "No available products",
-        error: "No available products",
+        // error: "No available products",
       };
     }
 
