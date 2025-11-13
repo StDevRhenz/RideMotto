@@ -4,10 +4,21 @@ import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-
+import { CommonActions } from '@react-navigation/native';
 const CustomerHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  
+
+  const handleSevice = () => {
+    navigation.dispatch(
+      CommonActions.navigate({
+        name: 'Home',
+        params: {
+          screen: 'CustomerService',
+        },
+      })
+    );
+  }
+
   const activities = [
     {
       id: 1,
@@ -96,7 +107,10 @@ const CustomerHistory = () => {
               <Text style={styles.cardAmount}>{activity.amount}</Text>
             </View>
             
-            <TouchableOpacity style={styles.rebookButton}>
+            <TouchableOpacity 
+            style={styles.rebookButton}
+            onPress={handleSevice}
+            >
               <Text style={styles.rebookText}>{activity.status} →</Text>
             </TouchableOpacity>
           </View>
