@@ -1,6 +1,6 @@
 // Dito na ung page na mag bobook si Customer #2
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
-import React, { useEffect, useState,  } from 'react';
+import React, { useEffect, useState } from 'react';
 
 // Images removed while connecting to Supabase
 // import Backbutton from '../../../../assets/images/Back.png';
@@ -13,18 +13,22 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Calendar } from 'react-native-calendars';
 
-
-
 const CustomerBooking = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  
   const serviceinfo = [
-    { id: "1", ServiceTitle: "Scooter Promo", inclusions: "PMS package includes: 115cc to 150cc", description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement", price: "800" },
-  ]
-
+    {
+      id: "1",
+      ServiceTitle: "Scooter Promo",
+      inclusions: "PMS package includes: 115cc to 150cc",
+      description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement",
+      price: "800"
+    },
+  ];
 
   const today = new Date().toISOString().split('T')[0];
+  
   const [selectedDate, setSelectedDate] = useState<string>(today);
-
 
   const insets = useSafeAreaInsets();
   const RESERVE_BAR_HEIGHT = 100;
@@ -32,13 +36,20 @@ const CustomerBooking = () => {
   //onPress={() => navigation.navigate('PaymentTabnavigator')}
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.navigate('CustomerService')}>
-            {/* Back image removed while using Supabase:
-                <Image source={Backbutton} style={styles.backIcon} />
-            */}
+      <TouchableOpacity
+        style={styles.backbuttonbackground}
+        // onPress={() => navigation.navigate('CustomerService')}
+        onPress={() => navigation.goBack()}
+      >
+        {/* Back image removed while using Supabase:
+            <Image source={Backbutton} style={styles.backIcon} />
+        */}
       </TouchableOpacity>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* Header image removed while using Supabase:
@@ -76,12 +87,13 @@ const CustomerBooking = () => {
           <Text style={styles.scheduleDateLabel}>Schedule Date</Text>
           {/* Centered Calendar */}
           <View style={{ alignItems: 'center', marginTop: 10 }}>
-            
             <Calendar
               style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
               renderArrow={(direction) => (
                 <View style={styles.calendarArrow}>
-                  <Text style={styles.calendarArrowText}>{direction === 'left' ? '<' : '>'}</Text>
+                  <Text style={styles.calendarArrowText}>
+                    {direction === 'left' ? '<' : '>'}
+                  </Text>
                 </View>
               )}
               onDayPress={(day) => setSelectedDate(day.dateString)}
@@ -96,7 +108,7 @@ const CustomerBooking = () => {
               minDate={today}
               theme={{
                 todayTextColor: '#2F398A',
-                arrowColor: '#2F398A', 
+                arrowColor: '#2F398A',
                 selectedDayBackgroundColor: '#2F398A',
                 selectedDayTextColor: '#FFFFFF',
               }}
@@ -122,14 +134,14 @@ const CustomerBooking = () => {
         </TouchableOpacity>
       </View>
     </SafeAreaView>
-  )
-}
+  );
+};
 
-export default CustomerBooking
+export default CustomerBooking;
 
 const styles = StyleSheet.create({
   container: {
-   flex: 1
+    flex: 1
   },
   scrollContent: {
     flexGrow: 1,
@@ -163,12 +175,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     height: 40,
     width: 40,
-     position: "absolute",
+    position: "absolute",
     top: 20,
     left: 20,
     zIndex: 1,
     elevation: 1,
-    
   },
   backIcon: {
     width: 24,
@@ -264,4 +275,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 16,
   },
-})
+});

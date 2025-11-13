@@ -50,8 +50,8 @@ const HomeStack = () => (
     <Stack.Screen name="CustomerHomeMain" component={CustomerHome} />
     <Stack.Screen name="CustomerLocation" component={CustomerLocation} />
     <Stack.Screen name="CustomerServiceStatus" component={CustomerServiceStatus} />
-    <Stack.Screen name="CustomerService" component={CustomerService} />
     <Stack.Screen name="CustomerBooking" component={CustomerBooking} />
+    <Stack.Screen name="CustomerService" component={CustomerService} />
     <Stack.Screen name="PaymentTabnavigator" component={PaymentTabnavigator} />
   </Stack.Navigator>
 );
