@@ -32,64 +32,8 @@ const CustomerHistory = () => {
       title: 'Scooter Promo',
       date: '25 Dec 2024',
       amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 3,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 4,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 5,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 6,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 7,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 8,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 9,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 10,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
+      status: 'Upcoming'
+    }
   ];
 
   return (
@@ -108,10 +52,23 @@ const CustomerHistory = () => {
             </View>
             
             <TouchableOpacity 
-            style={styles.rebookButton}
-            onPress={handleSevice}
+              style={styles.rebookButton}
+              onPress={() => {
+                if (activity.status === 'Upcoming') {
+                  navigation.navigate('CustomerCheckingStatus');
+                } else {
+                  handleSevice();
+                }
+              }}
             >
-              <Text style={styles.rebookText}>{activity.status} →</Text>
+              <Text
+                style={[
+                  styles.rebookText,
+                  activity.status === 'Upcoming' && styles.statusRed
+                ]}
+              >
+                {activity.status} →
+              </Text>
             </TouchableOpacity>
           </View>
         ))}
@@ -181,11 +138,15 @@ const styles = StyleSheet.create({
     color: '#f97316',
   },
   rebookButton: {
-    marginTop: 2,
+    marginTop: 8,
   },
   rebookText: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#06b6d4',
+    color: '#06b6d4', // blue for "Rebook"
+  },
+  statusRed: {
+    color: '#ef4444', // red for "Upcoming"
+    fontWeight: '700',
   },
 });

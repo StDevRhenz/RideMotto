@@ -22,6 +22,9 @@ export type RootStackParams = {
   CustomerBookingStatus: undefined;
   CustomerHomeMain: undefined;
   BookingConfirmation: undefined;
+  CustomerCheckingStatus: undefined;
+  CustomerPending: undefined;
+  CustomerHistory: undefined;
 
   // Mechanic Tabs
   MechanicTab: undefined;

@@ -9,12 +9,12 @@ import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import service1 from '../../../../assets/images/service1.png';
-import service2 from '../../../../assets/images/service2.png';
-import service3 from '../../../../assets/images/service3.png';
-import service4 from '../../../../assets/images/service4.png'; 
-import service5 from '../../../../assets/images/service5.png';
-import service6 from '../../../../assets/images/service6.png';
+// import service1 from '../../../../assets/images/service1.png';
+// import service2 from '../../../../assets/images/service2.png';
+// import service3 from '../../../../assets/images/service3.png';
+// import service4 from '../../../../assets/images/service4.png'; 
+// import service5 from '../../../../assets/images/service5.png';
+// import service6 from '../../../../assets/images/service6.png';
 import BackButton from "../../../../assets/icons/backButton.svg";
 
 
@@ -22,14 +22,16 @@ const CustomerService = () => {
   //magagamit mo to to take and give parameters to other screen
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 
-  const services = [
-    { id: '1', image: service1 },
-    { id: '2', image: service2 },
-    { id: '3', image: service3 },
-    { id: '4', image: service4 },
-    { id: '5', image: service5 },
-    { id: '6', image: service6 },
-  ];
+  // Temporarily remove local service images while connecting to Supabase.
+  // const services = [
+  //   { id: '1', image: service1 },
+  //   { id: '2', image: service2 },
+  //   { id: '3', image: service3 },
+  //   { id: '4', image: service4 },
+  //   { id: '5', image: service5 },
+  //   { id: '6', image: service6 },
+  // ];
+  const services: { id: string; image?: any }[] = [];
 
   const goBack = () => {
     navigation.reset({
@@ -38,9 +40,9 @@ const CustomerService = () => {
     });
   };
   
-  const renderItem = ({ item }: { item: typeof services[0] }) => (
+  const renderItem = ({ item }: { item: { id: string; image?: any } }) => (
       <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('CustomerBooking')}>
-        <Image source={item.image} style={styles.cardImage} />
+        {/* Image removed while using Supabase; when ready, use: <Image source={item.image} style={styles.cardImage} /> */}
       </TouchableOpacity>
   );
   

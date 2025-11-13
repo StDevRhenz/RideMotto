@@ -1,9 +1,11 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, Image, View, ImageBackground, ScrollView } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
 import React, { useEffect, useState,  } from 'react';
 
-import Backbutton from '../../../../assets/images/Back.png';
-import header from '../../../../assets/images/headerbooking.png';
+// Images removed while connecting to Supabase
+// import Backbutton from '../../../../assets/images/Back.png';
+// import header from '../../../../assets/images/headerbooking.png';
+
 // For Screen Navigation (Important)
 import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
@@ -31,15 +33,20 @@ const CustomerBooking = () => {
   return (
     <SafeAreaView style={styles.container}>
       <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.navigate('CustomerService')}>
-            <Image source={Backbutton} style={styles.backIcon} />
+            {/* Back image removed while using Supabase:
+                <Image source={Backbutton} style={styles.backIcon} />
+            */}
       </TouchableOpacity>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        <ImageBackground style={styles.headersection} source={header}>
-        </ImageBackground>
-          
+        {/* Header image removed while using Supabase:
+            <ImageBackground style={styles.headersection} source={header}>
+            </ImageBackground>
+        */}
+        <View style={styles.headersection} />
+
         <View style={styles.booking}>
           {serviceinfo.map((service) => (
             <View key={service.id}>
@@ -53,14 +60,16 @@ const CustomerBooking = () => {
             <Text style={styles.chooseMechanicText}>Choose Mechanic</Text>
             <TouchableOpacity style={styles.mechanicbutton}>
               <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Kean Santos</Text>
-              <Image
-                source={require('../../../../assets/images/Back.png')}
-                style={{
-                  width: 20,
-                  height: 20,
-                  transform: [{ rotate: '180deg' }],
-                }}
-              />
+              {/* Arrow image removed while using Supabase:
+                  <Image
+                    source={require('../../../../assets/images/Back.png')}
+                    style={{
+                      width: 20,
+                      height: 20,
+                      transform: [{ rotate: '180deg' }],
+                    }}
+                  />
+              */}
             </TouchableOpacity>
           </View>
 

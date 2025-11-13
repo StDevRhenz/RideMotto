@@ -13,6 +13,10 @@ import CustomerServiceStatus from "../screens/customer/LocateLocation/CustomerSe
 import CustomerService from "../screens/customer/CustomerService/CustomerService";
 import CustomerBooking from "../screens/customer/CustomerService/CustomerBooking";
 
+//Screens inside History
+import CustomerCheckingStatus from "../screens/customer/CustomerCheckingStatus"
+import CustomerPending from "../screens/customer/CustomerPending";
+
 // Payment Steps
 import CustomerBookingConfirmation from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingConfirmation";
 import CustomerBookingPayment from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingPayment";
@@ -49,6 +53,15 @@ const HomeStack = () => (
     <Stack.Screen name="CustomerService" component={CustomerService} />
     <Stack.Screen name="CustomerBooking" component={CustomerBooking} />
     <Stack.Screen name="PaymentTabnavigator" component={PaymentTabnavigator} />
+  </Stack.Navigator>
+);
+
+const History = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name= "CustomerLocation" component={CustomerHistory} />
+    <Stack.Screen name="CustomerCheckingStatus" component={CustomerCheckingStatus} />
+    <Stack.Screen name="CustomerPending" component={CustomerPending} />
+
   </Stack.Navigator>
 );
 
@@ -99,14 +112,28 @@ const CustomerTabs = () => (
 
     <Tab.Screen
       name="History"
-      component={CustomerHistory}
-      options={{
-        tabBarIcon: ({ focused, color, size }) =>
-          focused ? (
-            <HistoryActive width={size} height={size} fill={color} />
-          ) : (
-            <HistoryInactive width={size} height={size} fill={color} />
-          ),
+      component={History}
+      // component={CustomerHistory}
+      options={({ route }) => {
+        const routeName = getFocusedRouteNameFromRoute(route) ?? "";
+        const hideOnScreens = [
+          "CustomerLocation",
+          "CustomerCheckingStatus",
+          "CustomerPending"
+        ];
+
+        if (hideOnScreens.includes(routeName)) {
+          return { tabBarStyle: { display: "none" } };
+        }
+
+        return {
+          tabBarIcon: ({ focused, color, size }) =>
+            focused ? (
+              <HomeActive width={size} height={size} fill={color} />
+            ) : (
+              <HomeInactive width={size} height={size} fill={color} />
+            ),
+        };
       }}
     />
 
