@@ -37,6 +37,7 @@ const Login = () => {
     if (loading) return; //para hindi daw mag double submit
     setErrorMsg('');
     setLoading(true);
+    console.log(BASE_URL);
     
     // const fakeaccountmuna = {
     //   user_id: "1",
