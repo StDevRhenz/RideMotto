@@ -1,18 +1,36 @@
 import { selectServicesFromDb } from "../repository/services.repository";
+import { ISelectServiceResponse, IMechanic, Service } from "../services.interface";
 
-export const selectServices = async () => {
+export const selectServices = async (): Promise<ISelectServiceResponse> => {
     try {
         const result = await selectServicesFromDb();
 
-        // Make sure result.services is always an array
-        if (!result.services || result.services.length === 0) {
-            return { message: "No services found", services: [] };
+        // Ensure services and mechanics are always arrays
+        const services: Service[] = result.services ?? [];
+        const mechanics: IMechanic[] = result.mechanics ?? [];
+
+        if (services.length === 0 && mechanics.length === 0) {
+            return { 
+                message: "No services or mechanics found", 
+                services: [],
+                mechanics: []
+            };
         }
 
-        // Just return the object from DB directly
-        return result;
+        console.log("Selected services and mechanics:", { services, mechanics });
+
+        // Return the result
+        return {
+            message: "Success",
+            services,
+            mechanics
+        };
     } catch (error: any) {
         console.error("Error selecting services:", error);
-        return { message: error.message || "Error selecting services", services: [] };
+        return {
+            message: error.message || "Error selecting services",
+            services: [],
+            mechanics: []
+        };
     }
 };

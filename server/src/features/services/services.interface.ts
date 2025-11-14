@@ -1,16 +1,3 @@
-export interface IUser {
-    user_id: number;
-    name: string;
-    password: string;
-    email: string;
-    role: 'customer' | 'mechanic' | 'admin' | 'staff';
-    image_url?: string;
-    phone?: string;
-    address?: string;
-    otp?: string;
-    otp_expiry?: Date;
-}
-
 export interface Service {
   service_id?: number
   name: string
@@ -45,9 +32,33 @@ export interface IAddServiceResponse {
 
 // export interface ISelectProductRequest{
 
-// }
+export interface IUser {
+    user_id: number;
+    name: string;
+    password: string;
+    email: string;
+    role: 'customer' | 'mechanic' | 'admin' | 'staff';
+    image_url?: string;
+    phone?: string;
+    address?: string;
+    otp?: string;
+    otp_expiry?: Date;
+}
+
 export interface ISelectServiceResponse {
-  message: string;
-  services?: Service[];
-  error?: string;
+    message: string;
+    services?: Service[];
+    mechanics?: IMechanic[];
+    error?: string;
+}
+
+export interface IMechanic {
+    mechanic_id: number;
+    user_id: number; 
+    firstname: string;
+    lastname: string;
+    email: string;
+    role: 'mechanic';
+    image_url?: string;
+    specialty?: string;
 }

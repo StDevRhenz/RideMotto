@@ -140,3 +140,48 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
     payment_status VARCHAR(20) DEFAULT 'unpaid',
     paid_at TIMESTAMP DEFAULT NOW()
 );
+
+
+
+
+
+-- ETO BAGO FOR AUTOMATIC POPULATE MECHANICS_USERS TABLE
+INSERT INTO mechanics_users (user_id)
+SELECT u.user_id
+FROM users u
+LEFT JOIN mechanics_users m ON u.user_id = m.user_id
+WHERE u.role = 'mechanic' AND m.user_id IS NULL;
+
+
+
+
+
+-- data for services table
+INSERT INTO services (name, description, price, image_url)
+VALUES
+('CVT CLEANING SERVICE PROMO', 'cvt cleaning for a renewed and maintained cvt engine. 115cc to 160cc', 200, '/uploads/services/cvt_cleaning_service.jpg'),
+
+('PMS PACKAGE PROMO', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement', 800, '/uploads/services/pms_package_service.jpg'),
+
+('MAGNETO CLEANING PROMO', 'magneto repaint, stator cleaning, change coolant radiator, magneto oil seal replacement', 700, '/uploads/services/magneto_cleaning_service.jpg'),
+
+('DEEP CLEANING PROMO', 'Bring back your motorcycle to its old new edge through our deep cleaning service', 1300, '/uploads/services/deep_cleaning_service.jpg'),
+
+('SCOOTER PROMO ADV & PCX', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement', 1200, '/uploads/services/scooter_promo_adv_pcx_service.jpg'),
+
+('UNDERBONE PROMO', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement, front and rear break cleaning, sprocket set cleaning', 800, '/uploads/services/underbone_service.jpg');
+
+
+-- data for products table
+INSERT INTO products (productname, description, price, availability, category, image_url, quantity)
+VALUES
+('SUNRACING CVT KIT', 'High-performance CVT kit designed for optimal belt grip and smoother acceleration. Ideal for 125cc–160cc scooters.', 4500.00, TRUE, 'CVT', '/uploads/products/sunracing-cvt.png', 12),
+('STREETKING SIDE MIRROR V1', 'Durable, wide-angle side mirrors with anti-glare coating. Sleek design for urban riders.', 750.00, TRUE, 'Mirrors', '/uploads/products/streetking-sidemirror.png', 20),
+('STREETKING SIDE MIRROR V2', 'Upgraded version with adjustable arms and reinforced joints for better stability at high speeds.', 950.00, TRUE, 'Mirrors', '/uploads/products/streetking-sidemirror2.png', 15),
+('RCB MONO SHOCK V1', 'Entry-level RCB shock absorber with adjustable preload. Perfect for daily commuting and light touring.', 3200.00, TRUE, 'Shocks', '/uploads/products/rcb1-shock.png', 8),
+('RCB DUAL SHOCK SET', 'Heavy-duty dual shock set with nitrogen gas technology. Enhances rear stability and comfort.', 5800.00, TRUE, 'Shocks', '/uploads/products/rcb-dualshock.png', 10),
+('RCB SHOCK V2 PRO', 'Advanced RCB shock with multi-stage damping and CNC-machined components. Built for performance riders.', 7200.00, TRUE, 'Shocks', '/uploads/products/rcb-shockv2.png', 6),
+('MUTARARU CVT SYSTEM', 'Japanese-engineered CVT system with heat-resistant pulleys and long-life belt. Designed for aggressive riding.', 5200.00, TRUE, 'CVT', '/uploads/products/mutarru-cvt.png', 9),
+('KENOCHI PERFORMANCE PIPE', 'Stainless steel exhaust pipe with tuned backpressure for improved torque and sound. Fits most underbones.', 2800.00, TRUE, 'Exhaust', '/uploads/products/kenochi-pipe.png', 14),
+('JVT V3 RACING PIPE', 'Third-gen JVT pipe with ceramic coating and race-tuned flow. Delivers crisp throttle response.', 3500.00, TRUE, 'Exhaust', '/uploads/products/jvtv3-pipe.png', 7),
+('JVT CVT UPGRADE KIT', 'Complete CVT upgrade kit with torque spring, sliders, and reinforced clutch bell. Ideal for drag setups.', 4900.00, TRUE, 'CVT', '/uploads/products/jvt-cvt.png', 11);

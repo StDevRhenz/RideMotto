@@ -35,16 +35,6 @@ import navigationStyle, { tabBarColors } from "./navigationStyle";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-// Hidden bottom tabs for payment steps
-const PaymentTabnavigator = () => (
-  <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: { display: "none" } }}>
-    <Tab.Screen name="BookingConfirmation" component={CustomerBookingConfirmation} />
-    <Tab.Screen name="CustomerBookingPayment" component={CustomerBookingPayment} />
-    <Tab.Screen name="CustomerBookingStatus" component={CustomerBookingStatus} />
-  </Tab.Navigator>
-);
-
-// Stack inside Home tab
 const HomeStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="CustomerHomeMain" component={CustomerHome} />
@@ -52,7 +42,9 @@ const HomeStack = () => (
     <Stack.Screen name="CustomerServiceStatus" component={CustomerServiceStatus} />
     <Stack.Screen name="CustomerBooking" component={CustomerBooking} />
     <Stack.Screen name="CustomerService" component={CustomerService} />
-    <Stack.Screen name="PaymentTabnavigator" component={PaymentTabnavigator} />
+    <Stack.Screen name="CustomerBookingConfirmation" component={CustomerBookingConfirmation} />
+    <Stack.Screen name="CustomerBookingPayment" component={CustomerBookingPayment} />
+    <Stack.Screen name="CustomerBookingStatus" component={CustomerBookingStatus} />
   </Stack.Navigator>
 );
 
@@ -88,8 +80,7 @@ const CustomerTabs = () => (
           "CustomerServiceStatus",
           "CustomerService",
           "CustomerBooking",
-          "PaymentTabnavigator",
-          "BookingConfirmation",
+          "CustomerBookingConfirmation",
           "CustomerBookingPayment",
           "CustomerBookingStatus"
         ];

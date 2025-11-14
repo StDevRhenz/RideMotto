@@ -25,37 +25,45 @@ const CustomerBookingStatus = () => {
       return () => backHandler.remove();
     }, [navigation])
   );
-//onPress={() =>
-          //navigation.reset({
-           // index: 0,
-           // routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-          //})
-       // }
+  //onPress={() =>
+  //navigation.reset({
+  // index: 0,
+  // routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+  //})
+  //}
   return (
-    <View style={styles.container}>
-      
-        <View style={styles.PaymentMessageContainer} >
-          <Text style={styles.PaymentMessageText1} >Payment Successful!</Text>
-          <Text style={styles.PaymentMessageText2} >Thanks for booking with RideMotto! Your payment of ₱{pricepayed[0].price} has been confirmed.</Text>
-          <Text style={styles.PaymentMessageText3} >Your service request has been received. You’ll get a notification once he accepts your request.</Text>
-        </View>    
-        <View style={styles.stickybottom} >
-          <View style={styles.progresscontainer}>
-            <View style={styles.progressStep1} />
-            <View style={styles.progressStep2} />
-            <View style={styles.progressStep3} />
-          </View>
-            <View style={styles.buttoncontainer} >
-              <TouchableOpacity
-              style={styles.button}
-              onPress={() =>navigation.reset({index: 0, routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }], })}
-            >
-      
-              <Text style={styles.buttonText}>Confirm</Text>
-            </TouchableOpacity>
-            </View>
-        </View> 
+  <View style={styles.container}>
+    <View style={styles.PaymentMessageContainer}>
+      <Text style={styles.PaymentMessageText1}>Pending Payment!</Text>
+      <Text style={styles.PaymentMessageText2}>
+        We are verifying your payment of ₱{pricepayed[0].price}. Please wait while we confirm it.
+      </Text>
+      <Text style={styles.PaymentMessageText3}>
+        Your service request has been received. You can check its status in your history.
+      </Text>
+    </View>
+    <View style={styles.stickybottom}>
+      <View style={styles.progresscontainer}>
+        <View style={styles.progressStep1} />
+        <View style={styles.progressStep2} />
+        <View style={styles.progressStep3} />
       </View>
+      <View style={styles.buttoncontainer}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() =>
+            navigation.reset({
+              index: 0,
+              routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+            })
+          }
+        >
+          <Text style={styles.buttonText}>OK</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </View>
+
   );
 };
 
@@ -64,7 +72,6 @@ export default CustomerBookingStatus;
 const styles = StyleSheet.create({
   container: { 
     flex: 1, 
-    
   },
   PaymentMessageContainer:{
     alignItems: 'center', 
@@ -92,7 +99,6 @@ const styles = StyleSheet.create({
     fontWeight: '600', 
     color: '#2F398A', 
     textAlign: 'center', 
-    
   },
   buttoncontainer: {
     alignItems: 'center', 

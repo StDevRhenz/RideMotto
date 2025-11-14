@@ -1,111 +1,139 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
-import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image } from 'react-native';
+import React, { useState } from 'react';
 
-// Images removed while connecting to Supabase
-// import Backbutton from '../../../../assets/images/Back.png';
-// import header from '../../../../assets/images/headerbooking.png';
-
-// For Screen Navigation (Important)
+// Navigation
 import { RootStackParams } from '../../../navigation/navigation.type';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+// Safe area + Calendar
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Calendar } from 'react-native-calendars';
+import { Picker } from '@react-native-picker/picker';
+import { IMechanic } from '../../../types/serviceInterface';
+
+import IP_ADDRESS from "../../../api/IpAddress"; 
+
+const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerBooking = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  
-  const serviceinfo = [
-    {
-      id: "1",
-      ServiceTitle: "Scooter Promo",
-      inclusions: "PMS package includes: 115cc to 150cc",
-      description: "Fuel Injector Cleaning, Throttle Body Cleaning, Change Oil Service Only, Fuel Filter Replacement, ECU Diagnose, Fault Code Removal, TPS/ISC Calibration, Air Box Cleaning, Engine Wash, CVT Cleaning, Change Gear Oil Service Only, Spark Plug Replacement",
-      price: "800"
-    },
-  ];
+  const route = useRoute<RouteProp<RootStackParams, 'CustomerBooking'>>();
 
-  const today = new Date().toISOString().split('T')[0];
-  
-  const [selectedDate, setSelectedDate] = useState<string>(today);
+  const { service, mechanics }: { service: any; mechanics: IMechanic[] } = route.params;
+
+  const today = new Date();
+  const todayString = today.toISOString().split('T')[0];
+  const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0];
+
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [selectedMechanic, setSelectedMechanic] = useState<IMechanic | null>(null);
+  const [errorMsg, setErrorMsg] = useState<{ mechanic?: boolean; date?: boolean }>({});
 
   const insets = useSafeAreaInsets();
   const RESERVE_BAR_HEIGHT = 100;
 
-  //onPress={() => navigation.navigate('PaymentTabnavigator')}
+  const handleReserve = () => {
+    const errors = { mechanic: false, date: false };
+
+    if (!selectedDate) {
+      errors.date = true;
+    } else {
+      errors.date = false;
+    }
+
+    setErrorMsg(errors);
+
+    if (!errors.date) {
+      if (selectedMechanic === null) {
+        console.log("User selected mechanic: Any");
+      } else {
+        console.log("User selected mechanic:", selectedMechanic);
+      }
+
+      console.log("User selected date:", selectedDate);
+
+      navigation.navigate('CustomerBookingConfirmation', {
+        service,
+        selectedMechanic,
+        selectedDate,
+        price: service.price,
+      });
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity
-        style={styles.backbuttonbackground}
-        // onPress={() => navigation.navigate('CustomerService')}
-        onPress={() => navigation.goBack()}
-      >
-        {/* Back image removed while using Supabase:
-            <Image source={Backbutton} style={styles.backIcon} />
-        */}
-      </TouchableOpacity>
+      {/* Back Button */}
+      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()} />
+
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }
-        ]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Header image removed while using Supabase:
-            <ImageBackground style={styles.headersection} source={header}>
-            </ImageBackground>
-        */}
-        <View style={styles.headersection} />
+        {/* Service Image */}
+        <View style={styles.headersection}>
+          {service?.image_url ? (
+            <Image
+              source={{ uri: `${BASE_URL}${service.image_url}` }}
+              style={styles.serviceImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.noImage}>
+              <Text style={styles.noImageText}>No image available</Text>
+            </View>
+          )}
+        </View>
 
         <View style={styles.booking}>
-          {serviceinfo.map((service) => (
-            <View key={service.id}>
-              <Text style={styles.serviceTitle}>{service.ServiceTitle}</Text>
-              <Text style={styles.serviceinclusion}>{service.inclusions}</Text>
-              <Text style={styles.serviceDescription}>{service.description}</Text>
-            </View>
-          ))}
+          <Text style={styles.serviceTitle}>{service.name}</Text>
+          {service.description && (
+            <Text style={styles.serviceDescription}>{service.description}</Text>
+          )}
 
+          {/* Mechanic Dropdown */}
           <View style={styles.mechanicSection}>
-            <Text style={styles.chooseMechanicText}>Choose Mechanic</Text>
-            <TouchableOpacity style={styles.mechanicbutton}>
-              <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>Kean Santos</Text>
-              {/* Arrow image removed while using Supabase:
-                  <Image
-                    source={require('../../../../assets/images/Back.png')}
-                    style={{
-                      width: 20,
-                      height: 20,
-                      transform: [{ rotate: '180deg' }],
-                    }}
+            <Text style={styles.chooseMechanicText}>
+              Choose Mechanic {errorMsg.mechanic && <Text style={{ color: 'red' }}>*</Text>}
+            </Text>
+            <View style={styles.dropdownContainer}>
+              <Picker
+                selectedValue={selectedMechanic}
+                onValueChange={(value) => setSelectedMechanic(value as IMechanic | null)}
+              >
+                <Picker.Item label="Any" value={null} />
+                {mechanics.map((m) => (
+                  <Picker.Item
+                    key={m.mechanic_id}
+                    label={`${m.firstname} ${m.lastname}${m.specialty ? ` (${m.specialty})` : ''}`}
+                    value={m}
                   />
-              */}
-            </TouchableOpacity>
+                ))}
+              </Picker>
+            </View>
           </View>
 
-          <Text style={styles.scheduleDateLabel}>Schedule Date</Text>
-          {/* Centered Calendar */}
+          {/* Calendar */}
+          <Text style={styles.scheduleDateLabel}>
+            Schedule Date {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
+          </Text>
           <View style={{ alignItems: 'center', marginTop: 10 }}>
             <Calendar
               style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
-              renderArrow={(direction) => (
-                <View style={styles.calendarArrow}>
-                  <Text style={styles.calendarArrowText}>
-                    {direction === 'left' ? '<' : '>'}
-                  </Text>
-                </View>
-              )}
-              onDayPress={(day) => setSelectedDate(day.dateString)}
-              markedDates={{
-                [selectedDate]: {
-                  selected: true,
-                  selectedColor: '#2F398A',
-                  selectedTextColor: '#FFFFFF',
-                },
+              onDayPress={(day) => {
+                setSelectedDate(day.dateString);
+                console.log("User clicked date:", day.dateString);
               }}
-              enableSwipeMonths
-              minDate={today}
+              markedDates={
+                selectedDate
+                  ? { [selectedDate]: { selected: true, selectedColor: '#2F398A', selectedTextColor: '#FFFFFF' } }
+                  : {}
+              }
+              minDate={todayString}
+              maxDate={currentMonthEnd}
+              enableSwipeMonths={false}
               theme={{
                 todayTextColor: '#2F398A',
                 arrowColor: '#2F398A',
@@ -117,19 +145,15 @@ const CustomerBooking = () => {
         </View>
       </ScrollView>
 
+      {/* Reserve Bar */}
       <View
         style={[
           styles.reservecontainer,
           { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom },
         ]}
       >
-        <Text style={styles.reservetext}>
-          Total Price: ₱{serviceinfo[0].price}
-        </Text>
-        <TouchableOpacity
-          style={styles.reservebutton}
-          onPress={() => navigation.navigate('PaymentTabnavigator')}
-        >
+        <Text style={styles.reservetext}>Total Price: ₱{service.price}</Text>
+        <TouchableOpacity style={styles.reservebutton} onPress={handleReserve}>
           <Text style={styles.buttonText}>Reserve</Text>
         </TouchableOpacity>
       </View>
@@ -274,5 +298,27 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 16,
+  },
+  noImage: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#e6e6e6',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noImageText: {
+    color: '#777',
+  },
+  serviceImage: {
+    width: '100%',
+    height: '100%',
+  },
+  dropdownContainer: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#ccc',
+    borderRadius: 8,
+    marginTop: 10,
+    paddingHorizontal: 5,
   },
 });

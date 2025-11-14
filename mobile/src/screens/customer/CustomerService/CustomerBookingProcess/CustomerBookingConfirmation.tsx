@@ -18,63 +18,63 @@ import StepIndicator from "../../../component/StepIndicator";
 const CustomerBookingConfirmation = () => {
 
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const bookingInfo = [ {id: "1", Servicebooked: "Scooter Promo", MechanicChosen: "Kean Santos", Datebooked: "December 25, 2029", price: "800" },   ];
+  const bookingInfo = [
+    { id: "1", Servicebooked: "Scooter Promo", MechanicChosen: "Kean Santos", Datebooked: "December 25, 2029", price: "800" },
+  ];
   return (
     <View style={styles.container} >
       <View style={styles.UpperSection}>
-       <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '100%', height: 40, marginBottom: 50 }} >
-        <TouchableOpacity onPress={() =>
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-            })
+        <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '100%', height: 40, marginBottom: 50 }} >
+          <TouchableOpacity onPress={() =>
+            // navigation.reset({
+            //   index: 0,
+            //   routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+            // })
+            navigation.goBack()
           }>
-            <Xbutton style={{ width: 20, height: 20 }}  />
-          </TouchableOpacity> 
-       </View>
-        
+            <Xbutton style={{ width: 20, height: 20 }} />
+          </TouchableOpacity>
+        </View>
         <Text style={styles.UpperText}>Review and Confirm</Text>
       </View>
       <View style={styles.containerbox}>
         {bookingInfo.map((bookingInfo) => (
-                    <View key={bookingInfo.id}>
-                      <View style={styles.bookingitemcontainer}>
-                        <ServiceBookedIcon width={24} height={24}/> 
-                        <View style={styles.iconseparator} >
-                          <Text style={styles.itemtext1}>Service Booked</Text>
-                          <Text style={styles.itemtext2}>{bookingInfo.Servicebooked}</Text>
-                        </View>
-                      </View>
-                      <View style={styles.indentline} />
-                      <View style={styles.bookingitemcontainer}>
-                        <MechanicChosenIcon width={24} height={24} />
-                        <View style={styles.iconseparator}>
-                          <Text style={styles.itemtext1}>Mechanic</Text>
-                          <Text style={styles.itemtext2}>{bookingInfo.MechanicChosen}</Text>
-                        </View>
-                      </View>
-                      <View style={styles.indentline} />
-                      <View style={styles.bookingitemcontainer}>
-                        <DateIcon width={24} height={24} />
-                        <View style={styles.iconseparator}>
-                          <Text style={styles.itemtext1}>Date</Text>
-                          <Text style={styles.itemtext2}>{bookingInfo.Datebooked}</Text>
-                        </View>
-                      </View>
-                      <View style={styles.indentline} />
-                      <View style={styles.bookingitemcontainer}>
-                        <PriceIcon width={24} height={24} />
-                        <View style={styles.iconseparator}>
-                          <Text style={styles.itemtext1}>Service Booked</Text>
-                          <Text style={styles.itemtext2}>P{bookingInfo.price}</Text>
-                        </View>
-                      </View>
-                      <View style={styles.indentline} />
-                    </View>
-                  ))}
+          <View key={bookingInfo.id}>
+            <View style={styles.bookingitemcontainer}>
+              <ServiceBookedIcon width={24} height={24} />
+              <View style={styles.iconseparator} >
+                <Text style={styles.itemtext1}>Service Booked</Text>
+                <Text style={styles.itemtext2}>{bookingInfo.Servicebooked}</Text>
+              </View>
+            </View>
+            <View style={styles.indentline} />
+            <View style={styles.bookingitemcontainer}>
+              <MechanicChosenIcon width={24} height={24} />
+              <View style={styles.iconseparator}>
+                <Text style={styles.itemtext1}>Mechanic</Text>
+                <Text style={styles.itemtext2}>{bookingInfo.MechanicChosen}</Text>
+              </View>
+            </View>
+            <View style={styles.indentline} />
+            <View style={styles.bookingitemcontainer}>
+              <DateIcon width={24} height={24} />
+              <View style={styles.iconseparator}>
+                <Text style={styles.itemtext1}>Date</Text>
+                <Text style={styles.itemtext2}>{bookingInfo.Datebooked}</Text>
+              </View>
+            </View>
+            <View style={styles.indentline} />
+            <View style={styles.bookingitemcontainer}>
+              <PriceIcon width={24} height={24} />
+              <View style={styles.iconseparator}>
+                <Text style={styles.itemtext1}>Service Booked</Text>
+                <Text style={styles.itemtext2}>P{bookingInfo.price}</Text>
+              </View>
+            </View>
+            <View style={styles.indentline} />
+          </View>
+        ))}
       </View>
-
-      
       <View style={styles.stickybottom} >
         <View style={styles.progresscontainer}>
           <View style={styles.progressStep1} />
@@ -83,12 +83,11 @@ const CustomerBookingConfirmation = () => {
         </View>
         <View style={styles.buttoncontainer} >
           <TouchableOpacity
-          style={styles.button}
-          onPress={() => navigation.navigate('CustomerBookingPayment')}
-        >
-
-          <Text style={styles.buttonText}>Next</Text>
-        </TouchableOpacity>
+            style={styles.button}
+            onPress={() => navigation.navigate('CustomerBookingPayment')}
+          >
+            <Text style={styles.buttonText}>Next</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </View>
@@ -100,8 +99,6 @@ export default CustomerBookingConfirmation
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-
-   
   },
   image: {
     width: 200,
@@ -109,7 +106,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   buttoncontainer: {
-    alignItems: 'center', 
+    alignItems: 'center',
     marginTop: 10
   },
   button: {
@@ -130,12 +127,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 40,
     marginBottom: 20,
-    
   },
   indentline: {
-    borderWidth: 1, 
-    borderColor: '#DFE2FF', 
-    marginVertical: 15 
+    borderWidth: 1,
+    borderColor: '#DFE2FF',
+    marginVertical: 15
   },
   UpperText: {
     fontSize: 24,
@@ -150,21 +146,21 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     height: 380,
   },
-  bookingitemcontainer:{
-    flexDirection: 'row', 
+  bookingitemcontainer: {
+    flexDirection: 'row',
     alignItems: 'center'
   },
   iconseparator: {
     marginRight: 20,
   },
   itemtext1: {
-    fontSize: 16, 
-    fontWeight: '800', 
-    marginBottom: 10, 
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 10,
     color: '#2F398A',
   },
   itemtext2: {
-    fontSize: 12, 
+    fontSize: 12,
     fontWeight: '600'
   },
   progresscontainer: {
@@ -180,7 +176,7 @@ const styles = StyleSheet.create({
   progressStep2: {
     backgroundColor: '#DFE2FF',
     height: 8,
-    width: '30%', 
+    width: '30%',
     borderRadius: 4,
   },
   progressStep3: {

@@ -21,10 +21,11 @@ const CustomerBookingPayment = () => {
               <Backbuttonicon style={{ width: 20, height: 20 }}  />
           </TouchableOpacity> 
           <TouchableOpacity onPress={() =>
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-              })
+              // navigation.reset({
+              //   index: 0,
+              //   routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+              // })
+              navigation.pop(2)//aysuon mamaya
             }>
               <Xbutton style={{ width: 20, height: 20 }}  />
           </TouchableOpacity> 

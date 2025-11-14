@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import BackButton from "../../../../assets/icons/backButton.svg";
 
 import { getServices } from '../../../services/workingservice.Service';
-import { Service, ISelectServiceResponse } from '../../../types/serviceInterface';
+import { Service, ISelectServiceResponse, IMechanic } from '../../../types/serviceInterface';
 import IP_ADDRESS from "../../../api/IpAddress"; 
 
 const BASE_URL = `${IP_ADDRESS}`;
@@ -22,19 +22,18 @@ const CustomerService = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mechanics, setMechanics] = useState<IMechanic[]>([]);
 
   useEffect(() => {
     const fetchServices = async () => {
       try {
         const res: ISelectServiceResponse = await getServices();
-        if (res.services) {
-          setServices(res.services);
-        } else {
-          setServices([]);
-        }
+        setServices(res.services ?? []);
+        setMechanics(res.mechanics ?? []);
       } catch (error: any) {
         console.error('Error fetching services:', error.message || error);
         setServices([]);
+        setMechanics([]);
       } finally {
         setLoading(false);
       }
@@ -53,7 +52,7 @@ const CustomerService = () => {
   const renderItem = ({ item }: { item: Service }) => (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => navigation.navigate('CustomerBooking', { serviceId: item.service_id! })}
+      onPress={() => navigation.navigate('CustomerBooking', { service: item, mechanics})}
     >
       {item.image_url ? (
         <View style={styles.cardImageContainer}>

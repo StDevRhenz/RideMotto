@@ -1,3 +1,5 @@
+import { Service, IMechanic } from "../types/serviceInterface";
+
 export type RootStackParams = {
   // Auth Stack
   Login: undefined;
@@ -15,9 +17,14 @@ export type RootStackParams = {
   CustomerLocation: undefined;
   CustomerServiceStatus: undefined;
   CustomerService: undefined;
-  CustomerBooking: { serviceId: number };
+  CustomerBooking: { service: Service, mechanics: IMechanic[] };
   PaymentTabnavigator: undefined;
-  CustomerBookingConfirmation: undefined;
+  CustomerBookingConfirmation: {
+    service: Service;
+    selectedMechanic: IMechanic | null;
+    selectedDate: string;
+    price: string | number;
+  };
   CustomerBookingPayment: undefined;
   CustomerBookingStatus: undefined;
   CustomerHomeMain: undefined;
