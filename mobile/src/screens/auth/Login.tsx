@@ -56,7 +56,7 @@ const Login = () => {
         const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
         setUser(convertToString);
         await saveUserSession(convertToString)
-        navigation.navigate('CustomerTabs');
+        // navigation.navigate('CustomerTabs');
         return true;
       } else if (res.message) {
         setErrorMsg(res.message);

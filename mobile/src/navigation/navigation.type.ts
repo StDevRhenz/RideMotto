@@ -36,4 +36,8 @@ export type RootStackParams = {
 
   // Mechanic Tabs
   MechanicTab: undefined;
+  MechanicProfile: undefined;
+  MechanicReservation: undefined;
+  MechanicHistory: undefined;
+  MechanicHome: undefined;
 };

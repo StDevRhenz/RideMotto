@@ -1,0 +1,403 @@
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  View,
+  TextInput,
+  Image,
+  KeyboardAvoidingView,
+  Platform
+} from "react-native";
+import React, { useState, useEffect } from "react";
+import { RootStackParams } from "../../navigation/navigation.type";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { removeUserSession, getUserSession } from "../../utils/authStorage";
+import Cancel from "../../../assets/icons/cancel.svg";
+import Edit from "../../../assets/icons/edit.svg";
+import Rhenz from '../../../assets/images/rhenz.jpeg';
+import Logout from '../../../assets/icons/logout.svg'
+import { updateUserRequest } from "../../services/authService";
+import { useAuthStore } from '../../store/useAuthStore';
+
+const MechanicProfile = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const [loading, setLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
+  const logoutStore = useAuthStore(state => state.logout);
+  const [editData, setEditData] = useState({
+    user_id: "",
+    firstname: "",
+    lastname: "",
+    email: "",
+    phone: "",
+    address: "",
+    image_url: "",
+    confirmPassword: "",
+    password: "",
+  });
+
+  useEffect(() => {
+    if (user) {
+      setEditData({
+        user_id: user.user_id ?? "",
+        firstname: user.firstname ?? "",
+        lastname: user.lastname ?? "",
+        email: user.email ?? "",
+        phone: user.phone ?? "",
+        address: user.address ?? "",
+        image_url: user.image_url ?? "",
+        password: "",
+        confirmPassword: "",
+      });
+    }
+  }, [user]);
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const result = await updateUserRequest(editData);
+
+      if (result.user) {
+        setUser({
+          ...result.user,
+          user_id: result.user.user_id?.toString() ?? "",
+        });
+        // await saveUserSession(convertToString)
+        setIsEditing(false);
+        Alert.alert("Success", "Profile updated successfully!");
+      } else {
+        Alert.alert("Update failed", result.error || "Could not update profile.");
+      }
+    } catch (error) {
+      Alert.alert("Error", "Check your internet connection.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangePassword = () => {
+    setLoading(true);
+    navigation.navigate('ForgotPassword', {
+      isChangePassword: true,
+      currentEmail: user?.email,
+    });
+    setTimeout(() => setLoading(false), 500);
+  };
+
+  const handleLogout = () => {
+    removeUserSession(); //remove talaga
+    logoutStore(); //Remove for Global State
+    // For Debugging
+    // const currentUser = useAuthStore.getState().user;
+    // console.log("Ang current user ay: ", currentUser);
+    // navigation.reset({
+    //   index: 0,
+    //   routes: [{ name: 'Login' }],
+    // });
+  };
+
+  if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
+
+  return (
+    <KeyboardAvoidingView 
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <View style={styles.topRight}>
+        <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
+          {isEditing ? (
+            <Cancel width={28} height={28} fill="#ef4444" />
+          ) : (
+            <Edit width={28} height={28} fill="#3b82f6" />
+          )}
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.avatarContainer}>
+        <Image
+          source={user.image_url ? { uri: user.image_url } : Rhenz}
+          style={styles.avatar}
+        />
+      </View>
+
+      {isEditing ? (
+        <>
+          <View style={styles.row}>
+            <View style={[styles.labelContainer, { marginRight: 10 }]}>
+              <Text style={styles.label}>First Name</Text>
+              <TextInput
+                style={styles.input}
+                value={editData.firstname}
+                onChangeText={text => setEditData({ ...editData, firstname: text })}
+                placeholder={user.firstname || "Enter first name"}
+                placeholderTextColor="#ACACAC"
+              />
+            </View>
+            <View style={styles.labelContainer}>
+              <Text style={styles.label}>Last Name</Text>
+              <TextInput
+                style={styles.input}
+                value={editData.lastname}
+                onChangeText={text => setEditData({ ...editData, lastname: text })}
+                placeholder={user.lastname || "Enter last name"}
+                placeholderTextColor="#ACACAC"
+              />
+            </View>
+          </View>
+
+          <View style={styles.labelContainerFull}>
+            <Text style={styles.label}>Contact Number</Text>
+            <TextInput
+              style={styles.input}
+              value={editData.phone}
+              onChangeText={text => setEditData({ ...editData, phone: text })}
+              placeholder={user.phone || "Enter contact number"}
+              placeholderTextColor="#ACACAC"
+              keyboardType="numeric"
+            />
+          </View>
+
+          <View style={styles.labelContainerFull}>
+            <Text style={styles.label}>Email Address</Text>
+            <TextInput
+              style={styles.input}
+              value={editData.email}
+              onChangeText={text => setEditData({ ...editData, email: text })}
+              placeholder={user.email || "Enter email"}
+              placeholderTextColor="#ACACAC"
+            />
+          </View>
+
+          <View style={styles.labelContainerFull}>
+            <Text style={styles.label}>Address</Text>
+            <TextInput
+              style={styles.input}
+              value={editData.address}
+              onChangeText={text => setEditData({ ...editData, address: text })}
+              placeholder={user.address || "Enter Address"}
+              placeholderTextColor="#ACACAC"
+            />
+          </View>
+
+          <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={loading}>
+            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Save</Text>}
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.passwordButton} onPress={handleChangePassword}>
+            <Text style={styles.passwordText}>--Request Change Password--</Text>
+          </TouchableOpacity>
+        </>
+      ) : (
+        <>
+          <Text style={styles.nameText}>{user.firstname} {user.lastname}</Text>
+          <Text style={styles.roleText}>{user.role}</Text>
+
+          <View style={styles.horizontalLine} />
+
+          <View style={styles.section}>
+            <Text style={styles.contact}>Contact Details</Text>
+
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Phone:</Text>
+              <Text style={styles.detailValue}>{user.phone || "N/A"}</Text>
+            </View>
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Email:</Text>
+              <Text style={styles.detailValue}>{user.email}</Text>
+            </View>
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Address:</Text>
+              <Text style={styles.detailValue}>{user.address || "N/A"}</Text>
+            </View>
+
+            <View style={styles.horizontalLine} />
+
+            <TouchableOpacity
+              style={styles.logoutButtonFlat}
+              onPress={handleLogout}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#2F398A" />
+              ) : (
+                <View style={styles.logoutContent}>
+                  <Logout width={20} height={20} fill="#2F398A" />
+                  <Text style={styles.logoutTextFlat}>Logout</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <View style={styles.horizontalLine} />
+          </View>
+        </>
+      )}
+    </KeyboardAvoidingView>
+  );
+};
+
+export default MechanicProfile;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: "flex-start",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    backgroundColor: "#fff",
+  },
+
+  horizontalLine: {
+    width: "100%",
+    height: 1,
+    backgroundColor: "#DFE2FF",
+    marginVertical: 15,
+  },
+
+  horizontalLineEditing: {
+    width: "40%",
+    height: 1,
+    backgroundColor: "#DFE2FF",
+    marginVertical: 15,
+  },
+
+  topRight: {
+    position: "absolute",
+    top: 20,
+    right: 25,
+    zIndex: 10,
+  },
+
+  avatarContainer: { marginBottom: 25, alignItems: "center" },
+  avatar: { width: 100, height: 100, borderRadius: 50 },
+  avatarPlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: "#cbd5e1",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatarInitial: { fontSize: 36, color: "#1e293b", fontWeight: "bold" },
+
+  row: {
+    flexDirection: "row",
+    justifyContent: "center",
+    width: "90%",
+    marginBottom: 20,
+  },
+  labelContainer: { flex: 1 },
+  labelContainerFull: {
+    width: "90%",
+    marginBottom: 20,
+  },
+  label: {
+    fontWeight: "500",
+    color: "#2F398A",
+    marginBottom: 6,
+    fontSize: 14,
+  },
+  input: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: "#2F398A",
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    fontSize: 14,
+    color: "#2F398A",
+    backgroundColor: "#fff",
+  },
+
+  saveButton: {
+    width: "90%",
+    backgroundColor: "#F9833A",
+    paddingVertical: 14,
+    borderRadius: 10,
+    // marginTop: 5,
+    alignItems: "center",
+  },
+  saveText: { color: "#fff", fontWeight: "600", fontSize: 16 },
+
+  nameText: {
+    fontSize: 22,
+    fontWeight: "bold",
+    marginBottom: 5,
+    color: "#2F398A",
+  },
+  roleText: {
+    fontSize: 16,
+    color: "#2F398A",
+    marginBottom: 20,
+  },
+  section: {
+    alignSelf: "flex-start",
+    marginTop: 10,
+    width: "90%",
+  },
+  detailBlock: {
+    // flexDirection: "row",
+    marginBottom: 12,
+  },
+  detailTitle: {
+    color: "#ACACAC",
+    fontWeight: "600",
+    marginBottom: 4,
+    fontSize: 13,
+  },
+  detailValue: {
+    color: "#000",
+    fontWeight: "400",
+    fontSize: 14,
+  },
+  sectionTitle: {
+    fontWeight: "bold",
+    marginBottom: 5,
+    color: "#2F398A",
+    fontSize: 16,
+  },
+  contact: {
+    fontWeight: "bold",
+    // marginBottom: 10,
+    color: "#2F398A",
+    fontSize: 16,
+  },
+
+  logoutButtonFlat: {
+    paddingVertical: 10,
+    paddingHorizontal: 0,
+  },
+  logoutContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "flex-start",
+  },
+  logoutTextFlat: {
+    color: "#2F398A",
+    fontWeight: "600",
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  passwordButton:{
+    // width: "90%",
+    // backgroundColor: "#F9833A",
+    
+    paddingVertical: 14,
+    borderRadius: 10,
+    marginTop: 5,
+    alignItems: "center",
+  },
+
+  passwordText: {
+    color: "#ACACAC",
+    fontSize: 12
+  }
+});
+
+
