@@ -5,8 +5,8 @@ const BASE_URL = `${IP_ADDRESS}/api`;
 
 export const apiFetch = async (endpoint: string, options: RequestInit = {}) => {
 
-  // console.log("API Fetch called with endpoint:", endpoint);
-  // console.log("Full URL:", `${BASE_URL}${endpoint}`);
+  console.log("API Fetch called with endpoint:", endpoint);
+  console.log("Full URL:", `${BASE_URL}${endpoint}`);
   
   try {
     const token = await AsyncStorage.getItem("token");
