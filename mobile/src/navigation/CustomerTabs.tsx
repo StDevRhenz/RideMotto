@@ -120,9 +120,9 @@ const CustomerTabs = () => (
         return {
           tabBarIcon: ({ focused, color, size }) =>
             focused ? (
-              <HomeActive width={size} height={size} fill={color} />
+              <HistoryActive width={size} height={size} fill={color} />
             ) : (
-              <HomeInactive width={size} height={size} fill={color} />
+              <HistoryInactive width={size} height={size} fill={color} />
             ),
         };
       }}

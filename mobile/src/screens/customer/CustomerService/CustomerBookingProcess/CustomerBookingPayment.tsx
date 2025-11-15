@@ -1,65 +1,131 @@
 import { StyleSheet, Text, TouchableOpacity, Image, View } from 'react-native';
-import React from 'react';
-import { useNavigation } from '@react-navigation/native';
+import React, { useEffect, useState } from 'react';
+
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../../../navigation/navigation.type';
-import StepIndicator from "../../../component/StepIndicator";
+import { createAppointment } from '../../../../services/workingservice.Service';
+import { getUserSession } from "../../../../utils/authStorage";
+
 
 import Backbuttonicon from '../../../../../assets/icons/backButton.svg'
 import Xbutton from '../../../../../assets/icons/xicon.svg';
 import Gcash from '../../../../../assets/images/jicas.jpeg';
+import { ICreateAppointmentRequest } from '../../../../types/serviceInterface';
 
 const CustomerBookingPayment = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const pricetopay = [ {id: "1", price: "800" },   ];
+
+  const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingPayment'>>();
+  const { service, selectedMechanic, selectedDate, price } = route.params;
+  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<Record<string, string> | null>(null);
+
+
+  useEffect(() => {
+    const fetchUser = async () => {
+      const session = await getUserSession();
+      console.log("Logged-in user data:", session);
+      setUser(session);
+    };
+
+    fetchUser();
+  }, []);
+
+
+
+  const sendData = async () => {
+    if (!user) {
+      console.log("User not loaded yet");
+      return;
+    }
+
+    try {
+      if (!service?.service_id) return;
+
+      setLoading(true);
+
+      const appointmentPayload: ICreateAppointmentRequest = {
+        customer_id: Number(user.user_id),
+        service_id: service.service_id,
+        mechanic_id: selectedMechanic?.user_id,
+        scheduled_date: selectedDate,
+      };
+
+      console.log("User session:", user);
+      console.log("Customer ID:", user?.user_id);
+
+      const response = await createAppointment(appointmentPayload);
+
+      setLoading(false);
+
+      if (response.error) {
+        console.log("Failed to create appointment:", response.error);
+        return;
+      }
+
+      console.log("Appointment created:", response);
+      navigation.navigate('CustomerBookingStatus');
+
+    } catch (error: any) {
+      setLoading(false);
+      console.log("Error creating appointment:", error.message);
+    }
+  };
+
+
 
   return (
     <View style={styles.container}>
       <View style={styles.UpperSection}>
-       <View style={{ flexDirection: 'row', alignContent: 'space-between', justifyContent: 'space-between', width: '100%', height: 40, marginBottom: 50, marginTop: 20 }} >
+        <View
+          style={{
+            flexDirection: 'row',
+            width: '100%',
+            height: 40,
+            justifyContent: 'space-between',
+            marginBottom: 50,
+            marginTop: 20
+          }}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-              <Backbuttonicon style={{ width: 20, height: 20 }}  />
-          </TouchableOpacity> 
-          <TouchableOpacity onPress={() =>
-              // navigation.reset({
-              //   index: 0,
-              //   routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-              // })
-              navigation.pop(2)//aysuon mamaya
-            }>
-              <Xbutton style={{ width: 20, height: 20 }}  />
-          </TouchableOpacity> 
-       </View>
-      </View>
-        <Text style={styles.texttopay1} >Scan to pay</Text>
-        {pricetopay.map((pricetopay) => (
-          <Text key={pricetopay.id} style={styles.texttopay2} >Amount: PHP {pricetopay.price}</Text>
-        ))}
-        <View style={styles.gcashcontainer}>
-          <Image source={Gcash} style={styles.image} />
-        </View>
-        <View style={styles.stickybottom}>
-          <View style={styles.progresscontainer}>
-            <View style={styles.progressStep1} />
-            <View style={styles.progressStep2} />
-            <View style={styles.progressStep3} />
-          </View>
-          <View style={styles.buttoncontainer} >
-            <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.navigate('CustomerBookingStatus')}
-          >
-
-            <Text style={styles.buttonText}>Next</Text>
+            <Backbuttonicon style={{ width: 20, height: 20 }} />
           </TouchableOpacity>
-          </View>
+
+          <TouchableOpacity onPress={() => navigation.pop(2)}>
+            <Xbutton style={{ width: 20, height: 20 }} />
+          </TouchableOpacity>
         </View>
-      
+      </View>
+
+      <Text style={styles.texttopay1}>Scan to pay</Text>
+
+      <Text style={styles.texttopay2}>Amount: PHP {price}</Text>
+
+      <View style={styles.gcashcontainer}>
+        <Image source={Gcash} style={styles.image} />
+      </View>
+
+      <View style={styles.stickybottom}>
+        <View style={styles.progresscontainer}>
+          <View style={styles.progressStep1} />
+          <View style={styles.progressStep2} />
+          <View style={styles.progressStep3} />
+        </View>
+
+        <View style={styles.buttoncontainer}>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={sendData}>
+            <Text style={styles.buttonText}>Done</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
     </View>
   );
 };
 
 export default CustomerBookingPayment;
+
 
 const styles = StyleSheet.create({
   container: {

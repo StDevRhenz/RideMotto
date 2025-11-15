@@ -24,8 +24,20 @@ const CustomerBooking = () => {
   const { service, mechanics }: { service: any; mechanics: IMechanic[] } = route.params;
 
   const today = new Date();
-  const todayString = today.toISOString().split('T')[0];
-  const currentMonthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0];
+  
+  const formatDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const todayString = formatDate(today);
+  const currentMonthEnd = formatDate(
+    new Date(today.getFullYear(), today.getMonth() + 1, 0)
+  );
+  
+
 
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [selectedMechanic, setSelectedMechanic] = useState<IMechanic | null>(null);
@@ -53,6 +65,7 @@ const CustomerBooking = () => {
       }
 
       console.log("User selected date:", selectedDate);
+      // console.log(`${selectedMechanic?.user_id}`);
 
       navigation.navigate('CustomerBookingConfirmation', {
         service,

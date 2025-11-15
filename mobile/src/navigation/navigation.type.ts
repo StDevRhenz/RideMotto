@@ -25,7 +25,13 @@ export type RootStackParams = {
     selectedDate: string;
     price: string | number;
   };
-  CustomerBookingPayment: undefined;
+  
+  CustomerBookingPayment: {
+    service: Service;
+    selectedMechanic: IMechanic | null;
+    selectedDate: string;
+    price: number | string;
+  };
   CustomerBookingStatus: undefined;
   CustomerHomeMain: undefined;
   BookingConfirmation: undefined;

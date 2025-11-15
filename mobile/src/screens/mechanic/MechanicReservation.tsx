@@ -12,7 +12,7 @@ const MechanicReservation = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <Text style={styles.title}>Mechanic Home</Text>
+      <Text style={styles.title}>Mechanic Home to</Text>
       <TouchableOpacity 
         style={styles.logoutButton}
         onPress={() => {
