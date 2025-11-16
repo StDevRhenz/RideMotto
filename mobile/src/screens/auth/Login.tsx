@@ -57,6 +57,16 @@ const Login = () => {
         setUser(convertToString);
         await saveUserSession(convertToString)
         // navigation.navigate('CustomerTabs');
+        navigation.reset({
+          index: 0,
+          routes: [
+            {
+              name: res.user.role === 'mechanic'
+                ? 'MechanicTab'
+                : 'CustomerTabs',
+            },
+          ],
+        });
         return true;
       } else if (res.message) {
         setErrorMsg(res.message);

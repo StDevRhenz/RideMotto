@@ -30,7 +30,7 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
+  
   const setUser = useAuthStore(s => s.setUser);
 
   const handleConfirmPassword = async () => {
@@ -54,18 +54,18 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
 
         setUser(convertToString);
         await saveUserSession(convertToString);
+        
+        navigation.reset({
+          index: 0,
+          routes: [
+            {
+              name: res.user.role === 'mechanic'
+                ? 'MechanicTab'
+                : 'CustomerTabs',
+            },
+          ],
+        });
       }
-
-      navigation.reset({
-        index: 0,
-        routes: [
-          {
-            name: 'CustomerTabs',
-            params: { screen: 'Profile' },
-          },
-        ],
-      });
-
       return true;
     } catch (err: any) {
       let msg = 'Check your internet connection.';

@@ -69,20 +69,6 @@ const MechanicHome = () => {
   const mapRef = useRef<MapView | null>(null);
   const [hasAnimated, setHasAnimated] = useState(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-        });
-        return true;
-      });
-
-      return () => backHandler.remove();
-    }, [navigation])
-  );
-
   useEffect(() => {
   const getUserLocation = async () => {
     let { status } = await Location.requestForegroundPermissionsAsync();
