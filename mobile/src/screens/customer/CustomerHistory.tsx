@@ -1,3 +1,10 @@
+// task: all users must finish histry
+
+// get all appointment
+// rebook => redirect to service page base on the user preference
+// create a modal that shows all information of the clicked appointment ID (TouchableOpacity dapat pag clinick is lalabas info)
+// data Response import { IGetAppointmentUserResponse } from '../../types/serviceInterface'
+
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
 import React from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
@@ -5,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
+import { IGetAppointmentUserResponse } from '../../types/serviceInterface'
 const CustomerHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
 

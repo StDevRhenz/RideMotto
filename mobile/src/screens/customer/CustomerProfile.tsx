@@ -1,3 +1,7 @@
+// task: User image should upload her his image 
+
+// may nag rerender ng data sa backend
+
 import {
   StyleSheet,
   Text,
