@@ -1,5 +1,10 @@
+import { get } from 'react-native/Libraries/TurboModule/TurboModuleRegistry';
 import { apiFetch } from '../api/index';
-import { ISelectServiceResponse, ICreateAppointmentResponse, ICreateAppointmentRequest } from '../types/serviceInterface';
+import { ISelectServiceResponse,
+  ICreateAppointmentResponse, 
+  ICreateAppointmentRequest,
+  IGetAppointmentUserResponse
+} from '../types/serviceInterface';
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
   try {
@@ -8,7 +13,7 @@ export const getServices = async (): Promise<ISelectServiceResponse> => {
     });
     
     return {
-      message: response.message ?? "No data",
+      message: response.message,
       services: response.services,
       mechanics: response.mechanics
     };
@@ -23,7 +28,6 @@ export const getServices = async (): Promise<ISelectServiceResponse> => {
 };
 
 export const createAppointment = async (appointmentData: ICreateAppointmentRequest): Promise<ICreateAppointmentResponse> => {
-
   try {
     const response = await apiFetch('/appointment/createAppointment', {
       method: 'POST',
@@ -43,6 +47,32 @@ export const createAppointment = async (appointmentData: ICreateAppointmentReque
       scheduled_date: "",
       status: "",
       created_at: "",
+      error: error.message || "Network error",
+    };
+  }
+};
+
+//History of Appointments for Users
+export const getAppointmentDetails = async (appointment_id: number): Promise<IGetAppointmentUserResponse> => {
+  try {
+    const response = await apiFetch('/appointment/getAppointmentDetails', {
+      method: 'GET',
+      body: JSON.stringify({ appointment_id }),
+    });
+
+    console.log("Get Appointment Details Response:", response);
+
+    return response as IGetAppointmentUserResponse;
+  } catch (error: any) {
+    return {
+      appointment_id: 0,
+      customer_id: 0,
+      service_id: 0,
+      mechanic_id: null,
+      scheduled_date: "",
+      status: "",
+      created_at: "",
+      updated_at: "",
       error: error.message || "Network error",
     };
   }
