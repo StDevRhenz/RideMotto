@@ -16,15 +16,19 @@ import {
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RouteProp, useRoute } from '@react-navigation/native';
 
 import Trench from "../../../assets/icons/trench.svg";
 import Man from "../../../assets/icons/man.svg";
-import Date from "../../../assets/icons/date.svg";
+import DateIcon from "../../../assets/icons/date.svg";
 import Bookmark from "../../../assets/icons/bookmark.svg";
 import Rectangle from "../../../assets/icons/topRec.png";
+import { IGetAppointmentUserResponse } from "../../types/serviceInterface";
 
 const CustomerCheckingStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const route = useRoute<RouteProp<RootStackParams, 'CustomerCheckingStatus'>>();
+  const { appointment } = route.params;
 
   useFocusEffect(
     useCallback(() => {
@@ -41,28 +45,30 @@ const CustomerCheckingStatus = () => {
   );
 
   // default handler (you can override by passing a different onPress to the const below)
-  const defaultCancel = () => {
-    navigation.navigate("CustomerPending");
+  const defaultCancel = (appointment: IGetAppointmentUserResponse) => {
+    navigation.navigate("CustomerPending", { appointment });
   }
 
   // confirmation alert before cancelling
-  const confirmCancel = () => {
+  const confirmCancel = (appointment: IGetAppointmentUserResponse) => {
     Alert.alert(
       'Cancel Booking',
       'Are you sure you want to cancel the booking?',
       [
         { text: 'No', style: 'cancel' },
-        { text: 'Yes, cancel', style: 'destructive', onPress: defaultCancel },
+        { text: 'Yes, cancel', style: 'destructive', onPress: () => defaultCancel(appointment) },
       ],
       { cancelable: true }
     );
   };
-  // const button so you can change navigation elsewhere
-  const CancelBookingButton: React.FC<{ onPress?: () => void }> = ({ onPress }) => (
-    <TouchableOpacity style={styles.completeButton} onPress={onPress ?? confirmCancel}>
-      <Text style={styles.completeButtonText}>Cancel Booking</Text>
-    </TouchableOpacity>
-  );
+
+  const formatDate = (raw: string) => {
+    return new Date(raw).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  };
   
   return (
     <View style={{ flex: 1 }}>
@@ -76,7 +82,6 @@ const CustomerCheckingStatus = () => {
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.container}>
 
-          {/* Service Summary (two white cards, rows with icon + label/value) */}
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Service Summary</Text>
 
@@ -85,8 +90,7 @@ const CustomerCheckingStatus = () => {
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Service Booked</Text>
                 {/* kailangan ng item.service_name*/}
-                <Text style={styles.valueText}>Scooter Promo — PMS Package</Text>
-                {/* <Text style={styles.smallText}>Inclusions: 115cc to 150</Text> */}
+                <Text style={styles.valueText}>{appointment.service_name}</Text>
               </View>
             </View>
 
@@ -94,18 +98,20 @@ const CustomerCheckingStatus = () => {
               <Man width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Mechanic</Text>
-                {/*kailangan ng item.mechanic_firstname && item.mechanic_lastname*/}
-                <Text style={styles.valueText}>Kean Santos</Text>
+                <Text style={styles.valueText}>
+                  {appointment.mechanic_firstname && appointment.mechanic_lastname 
+                    ? `${appointment.mechanic_firstname} ${appointment.mechanic_lastname}`
+                    : "Any mechanic"}
+                </Text>
                 <Text style={styles.smallText}>617 Motorparts and Accessories</Text>
               </View>
             </View>
 
             <View style={styles.rowItem}>
-              <Date width={32} height={32} />
+              <DateIcon width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Date</Text>
-                {/*kailangan ng item.schedule_date */}
-                <Text style={styles.valueText}>December 25, 2025</Text>
+                <Text style={styles.valueText}>{formatDate(appointment.created_at)}</Text>
               </View>
             </View>
 
@@ -113,8 +119,7 @@ const CustomerCheckingStatus = () => {
               <Bookmark width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Refund</Text>
-                {/* eto wala muna */}
-                <Text style={styles.valueText}>P800</Text>
+                <Text style={styles.valueText}>₱{appointment.service_price}</Text>
               </View>
             </View>
           </View>
@@ -122,7 +127,8 @@ const CustomerCheckingStatus = () => {
           <View style={styles.card}>
             <Text style={[styles.cardTitle, { marginBottom: 8 }]}>Important Notice</Text>
             <Text style={styles.cardSubtitle}>
-              Refunds will be processed within 3–5 business days and sent to your chosen payment method. If applicable, you’ll receive a refund of P800. Please note that some bookings may be non-refundable once the service is confirmed.
+              Refunds will be processed within 3–5 business days and sent to your chosen payment method. If applicable, you’ll receive a refund of 
+              <Text style={{ textDecorationLine: 'underline' }}> ₱{appointment.service_price}</Text>. Please note that some bookings may be non-refundable once the service is confirmed.
             </Text>
 
             <View style={{ height: 12 }} />
@@ -138,8 +144,12 @@ const CustomerCheckingStatus = () => {
             </Text>
           </View>
 
-          {/* use the const and pass your own onPress when needed (default shows confirmation) */}
-          <CancelBookingButton />
+          <TouchableOpacity
+            style={styles.completeButton}
+            onPress={() => confirmCancel(appointment)}
+          >
+            <Text style={styles.completeButtonText}>Cancel Booking</Text>
+          </TouchableOpacity>
 
         </View>
       </ScrollView>

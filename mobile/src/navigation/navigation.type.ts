@@ -1,4 +1,4 @@
-import { Service, IMechanic } from "../types/serviceInterface";
+import { Service, IMechanic, IGetAppointmentUserResponse } from "../types/serviceInterface";
 
 export type RootStackParams = {
   // Auth Stack
@@ -35,8 +35,8 @@ export type RootStackParams = {
   CustomerBookingStatus: undefined;
   CustomerHomeMain: undefined;
   BookingConfirmation: undefined;
-  CustomerCheckingStatus: undefined;
-  CustomerPending: undefined;
+  CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };
+  CustomerPending: { appointment: IGetAppointmentUserResponse };
   CustomerHistory: undefined;
   
 

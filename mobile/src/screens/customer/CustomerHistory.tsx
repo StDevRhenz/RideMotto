@@ -74,16 +74,16 @@ const CustomerHistory = () => {
     });
   };
 
-  const rebookOrUpcoming = (status: string) => {
-    if (status === 'Upcoming') {
-      navigation.navigate('CustomerCheckingStatus');
-    } else {
-      handleService();
-    }
-  };
+  // const rebookOrUpcoming = (status: string) => {
+  //   if (status === 'Upcoming') {
+  //     navigation.navigate('CustomerCheckingStatus');
+  //   } else {
+  //     handleService();
+  //   }
+  // };
 
-  const cancelBooking = () => {
-    navigation.navigate('CustomerCheckingStatus');
+  const cancelBooking = (appointment: IGetAppointmentUserResponse) => {
+    navigation.navigate('CustomerCheckingStatus', { appointment });
   };
 
   const openModal = (appointment: IGetAppointmentUserResponse) => {
@@ -102,7 +102,7 @@ const CustomerHistory = () => {
             style={styles.filterScroll}
             contentContainerStyle={styles.filterScrollContent}
           >
-            {["All", "Pending", "Confirmed", "Completed", "Missed", "Cancelled"].map((status) => (
+            {["All", "Pending", "Confirmed", "Completed", "Missed", "Cancelled", "Cancel Requested"].map((status) => (
               <TouchableOpacity
                 key={status}
                 activeOpacity={0.8}
@@ -156,16 +156,31 @@ const CustomerHistory = () => {
               <Text
                 style={[
                   styles.cardStatus,
-                  item.status === 'Pending' && { color: 'orange' },
-                  item.status === 'Confirmed' && { color: '#9b7cf3' },
-                  item.status === 'Completed' && { color: 'green' },
-                  item.status === 'Missed' && { color: 'red' },
-                  item.status === 'Cancelled' && { color: 'gray' },
+                  item.status === 'Pending' && { backgroundColor: 'orange', color: 'white' },
+                  item.status === 'Confirmed' && { backgroundColor: '#9b7cf3', color: 'white' },
+                  item.status === 'Completed' && { backgroundColor: 'green', color: 'white' },
+                  item.status === 'Missed' && { backgroundColor: 'red', color: 'white' },
+                  item.status === 'Cancelled' && { backgroundColor: 'lightgray', color: 'gray' },
+                  item.status === 'Cancel Requested' && { color: 'gray', backgroundColor: '#eee', paddingHorizontal: 6, borderRadius: 4 },
+                  { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' }
                 ]}
               >
                 {item.status}
               </Text>
             </View>
+
+{/* 
+Pending – Waiting for staff/office to accept or approve a request.
+
+Confirmed – The appointment is approved and scheduled.
+
+Completed – The service was done successfully.
+
+Missed – The customer missed the appointment.
+
+Cancelled – The appointment was cancelled (by customer or staff). */}
+
+
 
             {item.status === 'Pending' && (
               // <TouchableOpacity
@@ -176,7 +191,7 @@ const CustomerHistory = () => {
               // </TouchableOpacity>
               <TouchableOpacity
                 style={styles.scheduledButton}
-                onPress={() => cancelBooking()}
+                onPress={() => cancelBooking(item)}
               >
                 <Text style={styles.cancelButtonText}>Request Cancel →</Text>
               </TouchableOpacity>
@@ -218,6 +233,12 @@ const CustomerHistory = () => {
               >
                 <Text style={styles.rebookText}>Rebook →</Text>
               </TouchableOpacity>
+            )}
+
+            {item.status === 'Cancel Requested' && (
+              <View style={[styles.scheduledButton]}>
+                <Text style={[styles.cancelButtonText, { color: 'gray' }]}>Cancel Requested</Text>
+              </View>
             )}
 
           </TouchableOpacity>
@@ -392,7 +413,7 @@ const styles = StyleSheet.create({
   },
   cardStatus: {
     fontWeight: '500',
-    fontSize: 15,
+    fontSize: 10,
   },
   failedButton: {
     marginTop: 8,

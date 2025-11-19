@@ -16,11 +16,13 @@ import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Logo from '../../../assets/icons/Logo.svg';
-
+import { RouteProp, useRoute } from '@react-navigation/native';
 
 const CustomerPending = () => {
-
-    const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const route = useRoute<RouteProp<RootStackParams, 'CustomerCheckingStatus'>>();
+  const { appointment } = route.params;
 
   useFocusEffect(
     useCallback(() => {
@@ -50,7 +52,7 @@ const CustomerPending = () => {
           <Logo width={90} height={90} style={{ marginBottom: 16 }} />
           <Text style={styles.title}>Your Booking Is Being Processed</Text>
           <Text style={styles.subtitle}>
-            We’ve processed your cancellation and notified your mechanic. Expect your ₱800 refund to arrive within 3–5 business days.
+            We’ve processed your cancellation and notified your mechanic. Expect your ₱{appointment.service_price} refund to arrive within 3–5 business days.
           </Text>
         </View>
       </SafeAreaView>
