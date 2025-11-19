@@ -1,88 +1,278 @@
-// task: all users must finish histry
-
-// get all appointment
-// rebook => redirect to service page base on the user preference
-// create a modal that shows all information of the clicked appointment ID (TouchableOpacity dapat pag clinick is lalabas info)
-// data Response import { IGetAppointmentUserResponse } from '../../types/serviceInterface'
-
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from 'react-native';
-import React from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import React, { useEffect, useState } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
-import { IGetAppointmentUserResponse } from '../../types/serviceInterface'
+import { IGetAppointmentUserResponse } from '../../types/serviceInterface';
+import { getAppointmentDetails } from '../../services/workingservice.Service';
+import { useAuthStore } from '../../store/useAuthStore';
+
 const CustomerHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const user = useAuthStore(state => state.user);
 
-  const handleSevice = () => {
+  const [appointments, setAppointments] = useState<IGetAppointmentUserResponse[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+  const [selectedAppointment, setSelectedAppointment] = useState<IGetAppointmentUserResponse | null>(null);
+  const [modalVisible, setModalVisible] = useState<boolean>(false); 
+  const [filterStatus, setFilterStatus] = useState<string>('All');
+
+  const fetchHistory = async () => {
+    if (!user?.user_id) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await getAppointmentDetails(Number(user.user_id));
+
+      if (res.error) {
+        setError(res.error);
+        setAppointments([]);
+      } else {
+        setAppointments(res.data || []);
+      }
+    } catch (err: any) {
+      setError("Something went wrong.");
+      setAppointments([]);
+    }
+
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchHistory();
+  }, []);
+
+
+  const filteredAppointments = appointments
+    .filter(item => filterStatus === 'All' ? true : item.status === filterStatus)
+    .sort((a, b) => {
+      if (filterStatus === 'All') {
+        return new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime();
+      } else {
+        return 0;
+      }
+    });
+
+  const handleService = () => {
     navigation.dispatch(
       CommonActions.navigate({
         name: 'Home',
-        params: {
-          screen: 'CustomerService',
-        },
+        params: { screen: 'CustomerService' },
       })
     );
-  }
+  };
 
-  const activities = [
-    {
-      id: 1,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Rebook'
-    },
-    {
-      id: 2,
-      title: 'Scooter Promo',
-      date: '25 Dec 2024',
-      amount: 'P800',
-      status: 'Upcoming'
+  const formatDate = (raw: string) => {
+    return new Date(raw).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  };
+
+  const rebookOrUpcoming = (status: string) => {
+    if (status === 'Upcoming') {
+      navigation.navigate('CustomerCheckingStatus');
+    } else {
+      handleService();
     }
-  ];
+  };
+
+
+
+  const openModal = (appointment: IGetAppointmentUserResponse) => {
+    setSelectedAppointment(appointment);
+    setModalVisible(true);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.scrollView}>
+      <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.header}>History Activities</Text>
-        
-        {activities.map((activity) => (
-          <View key={activity.id} style={styles.card}>
+<View style={styles.filterContainer}>
+  <ScrollView
+  horizontal
+  showsHorizontalScrollIndicator={false}
+  style={styles.filterScroll}
+  contentContainerStyle={styles.filterScrollContent}
+>
+  {["All", "Pending", "Confirmed", "Completed", "Missed", "Cancelled"].map((status) => (
+    <TouchableOpacity
+      key={status}
+      activeOpacity={0.8}
+      style={[
+        styles.filterButton,
+        filterStatus === status && styles.filterButtonActive
+      ]}
+      onPress={() => setFilterStatus(status)}
+    >
+      <Text
+        style={[
+          styles.filterText,
+          filterStatus === status && styles.filterTextActive
+        ]}
+      >
+        {status}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</ScrollView>
+</View>
+
+
+        {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
+
+        {error !== "" && <Text style={styles.errorText}>{error}</Text>}
+
+        {!loading && appointments.length === 0 && error === "" && (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>No History</Text>
+          </View>
+        )}
+
+        {filteredAppointments.map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.card}
+            onPress={() => openModal(item)}
+          >
             <View style={styles.cardHeader}>
               <View>
-                <Text style={styles.cardTitle}>{activity.title}</Text>
-                <Text style={styles.cardDate}>{activity.date}</Text>
+                <Text style={styles.cardTitle}>{item.service_name}</Text>
+                {/* <Text>
+                  Mechanic Name:{" "}
+                  {item.mechanic_firstname && item.mechanic_lastname
+                    ? `${item.mechanic_firstname} ${item.mechanic_lastname}`
+                    : "Any mechanic"}
+                </Text> */}
+                <Text style={styles.cardDate}>{formatDate(item.schedule_date)}</Text>
               </View>
-              <Text style={styles.cardAmount}>{activity.amount}</Text>
-            </View>
-            
-            <TouchableOpacity 
-              style={styles.rebookButton}
-              onPress={() => {
-                if (activity.status === 'Upcoming') {
-                  navigation.navigate('CustomerCheckingStatus');
-                } else {
-                  handleSevice();
-                }
-              }}
-            >
+              {/* <Text style={styles.cardAmount}>{item.amount}</Text> */}
               <Text
                 style={[
-                  styles.rebookText,
-                  activity.status === 'Upcoming' && styles.statusRed
+                  styles.cardStatus,
+                  item.status === 'Pending' && { color: 'orange' },
+                  item.status === 'Confirmed' && { color: '#9b7cf3' },
+                  item.status === 'Completed' && { color: 'green' },
+                  item.status === 'Missed' && { color: 'red' },
+                  item.status === 'Cancelled' && { color: 'gray' },
                 ]}
               >
-                {activity.status} →
+                {item.status}
               </Text>
-            </TouchableOpacity>
-          </View>
+            </View>
+
+            {item.status === 'Pending' && (
+              // <TouchableOpacity
+              //   style={styles.cancelButton}
+              //   // onPress={() => handleCancelRequest(item.appointment_id)}
+              // >
+              //   <Text style={styles.cancelButtonText}>Request Cancel</Text>
+              // </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.scheduledButton}
+                onPress={() => handleService()}
+              >
+                <Text style={styles.cancelButtonText}>Request Cancel →</Text>
+              </TouchableOpacity>
+            )}
+
+            {item.status === 'Confirmed' && (
+              <TouchableOpacity
+                style={styles.scheduledButton}
+                onPress={() => handleService()}
+              >
+                <Text style={styles.scheduledText}>Scheduled →</Text>
+              </TouchableOpacity>
+            )}
+
+            {item.status === 'Completed' && (
+              <TouchableOpacity
+                style={styles.rebookButton}
+                onPress={() => handleService()}
+              >
+                <Text style={styles.rebookText}>Rebook →</Text>
+              </TouchableOpacity>
+            )}
+
+            {item.status === 'Missed' && (
+              <TouchableOpacity
+                style={styles.failedButton}
+                onPress={() => handleService()}
+              >
+                <Text style={styles.failedText}>Rebook →</Text>
+              </TouchableOpacity>
+            )}
+
+            {item.status === 'Cancelled' && (
+              <TouchableOpacity
+                style={styles.rebookButton}
+                onPress={() => {
+                  alert("Do you want to book this service again?");
+                }}
+              >
+                <Text style={styles.rebookText}>Rebook →</Text>
+              </TouchableOpacity>
+            )}
+
+          </TouchableOpacity>
         ))}
+
         <Text style={styles.footer}></Text>
       </ScrollView>
-      
+
+      {/* ================== APPOINTMENT DETAILS MODAL ================== */}
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalTitle}>Appointment Details</Text>
+
+            {selectedAppointment && (
+              <>
+                <Text style={styles.modalLabel}>Service:</Text>
+                <Text style={styles.modalValue}>{selectedAppointment.service_name}</Text>
+
+                <Text style={styles.modalLabel}>Mechanic:</Text>
+                <Text style={styles.modalValue}>
+                  {selectedAppointment.mechanic_firstname && selectedAppointment.mechanic_lastname
+                    ? `${selectedAppointment.mechanic_firstname} ${selectedAppointment.mechanic_lastname}`
+                    : "Any mechanic"}
+                </Text>
+
+                <Text style={styles.modalLabel}>Schedule:</Text>
+                <Text style={styles.modalValue}>
+                  {formatDate(selectedAppointment.schedule_date)}
+                </Text>
+
+                <Text style={styles.modalLabel}>Status:</Text>
+                <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
+
+                <Text style={styles.modalLabel}>Created At:</Text>
+                <Text style={styles.modalValue}>{formatDate(selectedAppointment.created_at)}</Text>
+              </>
+            )}
+
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalCloseText}>Close</Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 };
@@ -93,6 +283,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f9fafb',
+  },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingTop: 24,
+    paddingBottom: 24,
   },
   scrollView: {
     flex: 1,
@@ -110,6 +306,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#312e81',
     marginBottom: 5,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 40,
   },
   card: {
     backgroundColor: '#ffffff',
@@ -131,8 +333,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   cardTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '400',
     color: '#111827',
   },
   cardDate: {
@@ -147,14 +349,168 @@ const styles = StyleSheet.create({
   },
   rebookButton: {
     marginTop: 8,
+    width: '40%'
   },
   rebookText: {
     fontSize: 12,
     fontWeight: '500',
-    color: '#06b6d4', // blue for "Rebook"
+    color: '#06b6d4',
   },
   statusRed: {
-    color: '#ef4444', // red for "Upcoming"
+    color: '#ef4444',
     fontWeight: '700',
   },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 20,
+    fontSize: 14,
+    opacity: 0.6,
+  },
+  errorText: {
+    textAlign: 'center',
+    marginTop: 20,
+    fontSize: 14,
+    color: 'red',
+    fontWeight: '500',
+  },
+  cancelButton: {
+    marginTop: 10,
+    backgroundColor: '#FF4D4D',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+  },
+  cancelButtonText: {
+    color: '#FF4D4D',
+    fontWeight: '500',
+    fontSize: 12,
+  },
+  cardStatus: {
+    fontWeight: '500',
+    fontSize: 15,
+  },
+  failedButton: {
+    marginTop: 8,
+    width: '40%'
+  },
+  failedText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#06b6d4',
+  },
+  confirmedButton: {
+    marginTop: 8,
+  },
+  confirmedText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#06b6d4',
+  },
+  scheduledButton: {
+    // backgroundColor: '#9b7cf3',
+    marginTop: 8,
+    width: '40%'
+  },
+  scheduledText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#9b7cf3',
+  },
+  // ================== APPOINTMENT DETAILS MODAL ==================
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  modalContainer: {
+    width: '85%',
+    backgroundColor: 'white',
+    padding: 20,
+    borderRadius: 12,
+    elevation: 6,
+  },
+
+  modalTitle: {
+    fontSize: 20,
+    color: "#2F398A",
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+
+  modalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 10,
+  },
+
+  modalValue: {
+    fontSize: 16,
+    marginBottom: 5,
+  },
+
+  modalCloseButton: {
+    marginTop: 20,
+    backgroundColor: '#fb923c',
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+
+  modalCloseText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+
+  filterContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingVertical: 4,
+    // marginBottom: 8,
+  },
+  filterButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    borderRadius: 8,
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    marginRight: 8,
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  filterButtonActive: {
+    backgroundColor: '#312e81',
+    borderColor: '#312e81',
+  },
+  filterText: {
+    fontSize: 13,
+    color: '#111827',
+    fontWeight: '500',
+  },
+  filterTextActive: {
+    color: '#ffffff',
+  },
+  filterScroll: {
+    marginBottom: 8,
+  },
+  filterScrollContent: {
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  
 });

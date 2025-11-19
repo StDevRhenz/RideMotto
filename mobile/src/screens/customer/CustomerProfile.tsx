@@ -209,7 +209,7 @@ const CustomerProfile = () => {
 
             <View style={styles.detailBlock}>
               <Text style={styles.detailTitle}>Phone:</Text>
-              <Text style={styles.detailValue}>{user.phone || "N/A"}</Text>
+              <Text style={styles.detailValue}>{user.phone || "Not Provided"}</Text>
             </View>
             <View style={styles.detailBlock}>
               <Text style={styles.detailTitle}>Email:</Text>
@@ -217,7 +217,7 @@ const CustomerProfile = () => {
             </View>
             <View style={styles.detailBlock}>
               <Text style={styles.detailTitle}>Address:</Text>
-              <Text style={styles.detailValue}>{user.address || "N/A"}</Text>
+              <Text style={styles.detailValue}>{user.address || "Not Provided"}</Text>
             </View>
 
             <View style={styles.horizontalLine} />

@@ -8,7 +8,7 @@ const router = Router();
 
 router.post("/createAppointment", createAppointmentController);
 
-router.get("/getUserHistory", getAppointmentUserHistoryController);
+router.post("/getUserHistory", getAppointmentUserHistoryController);
 
 router.post("/requestCancellation", requestCancellationController);
 

@@ -22,23 +22,23 @@ export interface ICreateAppointmentResponse{
     message?: string;
 }
 
-export interface IGetAppointmentUserResquest{
+export interface IGetAppointmentUserRequest{
     customer_id: number;
 }
 
-export interface IGetAppointmentUserResponse{
+export interface IGetAppointmentUserResponse {
     appointment_id: number;
     customer_id: number;
     service_id: number;
+    service_name: string;
     mechanic_id?: number | null;
-    scheduled_date: string;
+    mechanic_firstname?: string;
+    mechanic_lastname?: string;
+    schedule_date: string;
     status: string;
     created_at: string;
     updated_at: string;
-    error?: string;
-    message?: string;
 }
-
 export interface IRequestCancellationRequest{
     appointment_id: number;
     customer_id: number;

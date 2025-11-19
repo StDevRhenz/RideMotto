@@ -1,12 +1,11 @@
 import { Request, Response } from "express"
 // import { getAppointmentUserService } from "../services/getAppointmentUser.service";
-import { IGetAppointmentUserResponse, IGetAppointmentUserResquest } from "../appointment.interface";
+import { IGetAppointmentUserResponse, IGetAppointmentUserRequest } from "../appointment.interface";
 import { getAppointmentUserHistoryService } from "../services/getAppointmentUserHistory.service";
 
 
 export const getAppointmentUserHistoryController = async (req: Request, res: Response) =>{
     try{
-
         const { customer_id } = req.body;
 
         const result = await getAppointmentUserHistoryService({ customer_id });
@@ -19,7 +18,7 @@ export const getAppointmentUserHistoryController = async (req: Request, res: Res
     }
     catch(error){
         return res.status(500).json({
-            message: "Something went wrong",
+            message: "Something wents wrong",
             error: "Something went wrong",
         });
     }

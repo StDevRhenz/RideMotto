@@ -3,7 +3,8 @@ import { apiFetch } from '../api/index';
 import { ISelectServiceResponse,
   ICreateAppointmentResponse, 
   ICreateAppointmentRequest,
-  IGetAppointmentUserResponse
+  IGetAppointmentUserResponse,
+  IGetAppointmentUserResponseWrapper
 } from '../types/serviceInterface';
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
@@ -53,26 +54,28 @@ export const createAppointment = async (appointmentData: ICreateAppointmentReque
 };
 
 //History of Appointments for Users
-export const getAppointmentDetails = async (customer_id: number): Promise<IGetAppointmentUserResponse> => {
+export const getAppointmentDetails = async (customer_id: number): Promise<IGetAppointmentUserResponseWrapper> => {
   try {
     const response = await apiFetch('/appointment/getUserHistory', {
-      method: 'GET',
+      method: 'POST',
       body: JSON.stringify({ customer_id }),
     });
 
     console.log("Get Appointment Details Response:", response);
 
-    return response as IGetAppointmentUserResponse;
+    const data: IGetAppointmentUserResponse[] = Array.isArray(response.data)
+      ? response.data
+      : [];
+
+    return {
+      message: response.message || "Success",
+      data,
+      error: response.error || undefined,
+    };
   } catch (error: any) {
     return {
-      appointment_id: 0,
-      customer_id: 0,
-      service_id: 0,
-      mechanic_id: null,
-      scheduled_date: "",
-      status: "",
-      created_at: "",
-      updated_at: "",
+      message: "Network error",
+      data: [],
       error: error.message || "Network error",
     };
   }

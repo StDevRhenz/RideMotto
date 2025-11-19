@@ -24,7 +24,7 @@ export const createAppointmentRepository = async (
       appointment.service_id,
       appointment.mechanic_id || null,
       appointment.scheduled_date,
-      appointment.status || "pending",
+      appointment.status || "Pending",
     ];
 
     const result = await pool.query(query, values);
@@ -36,14 +36,34 @@ export const createAppointmentRepository = async (
   }
 }
 
-export const getAllAppointmentByCustomerId = async (customer_id: number): Promise<ICreateAppointmentResponse> => {
-    try {
-        const result = await pool.query(`SELECT * FROM appointments WHERE customer_id = $1`, [customer_id]);
-        return result.rows[0];
-    } catch (error) {
-        throw error;
-    }
-}
+export const getAllAppointmentByCustomerId = async (customer_id: number) => {
+  try {
+    const result = await pool.query(
+      `SELECT a.appointment_id,
+              a.customer_id,
+              a.service_id,
+              s.name AS service_name,
+              a.mechanic_id,
+              u.firstname AS mechanic_firstname,
+              u.lastname AS mechanic_lastname,
+              a.schedule_date,
+              a.status,
+              a.created_at,
+              a.updated_at
+       FROM appointments a
+       LEFT JOIN services s ON a.service_id = s.service_id
+       LEFT JOIN users u ON a.mechanic_id = u.user_id
+       WHERE a.customer_id = $1
+       ORDER BY a.schedule_date DESC`,
+      [customer_id]
+    );
+
+    return result.rows;
+  } catch (error) {
+    throw error;
+  }
+};
+
 
 //paayos nga a
 export interface IRequestCancellationRequest {

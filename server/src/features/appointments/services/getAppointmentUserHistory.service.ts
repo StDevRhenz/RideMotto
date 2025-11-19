@@ -1,35 +1,20 @@
 
-import { IGetAppointmentUserResquest, IGetAppointmentUserResponse } from "../appointment.interface";
+import { IGetAppointmentUserRequest, IGetAppointmentUserResponse } from "../appointment.interface";
 import { getAllAppointmentByCustomerId } from "../repository/appointment.repository";
 
 
-export const getAppointmentUserHistoryService = async ({ customer_id }: IGetAppointmentUserResquest) => {
-    try {
+export const getAppointmentUserHistoryService = async ({ customer_id }: IGetAppointmentUserRequest) => {
+  try {
+    if (!customer_id) return { message: "Customer ID is required", data: [] };
 
-        const getUser = await getAllAppointmentByCustomerId(customer_id);
+    const appointments = await getAllAppointmentByCustomerId(customer_id);
 
-        if (!getUser) {
-            return {
-                message: "Appointment not found",
-                // error: "No appointment with the given ID"
-            };
-        }
-
-        if( !customer_id ){
-            return {
-                message: "Appointment ID is required",
-                // error: "Invalid appointment ID"
-            };
-        }
-
-        return {
-            message: "Appointment retrieved successfully",
-            ...getUser
-        }
-    } catch (error: any) {
-        return {
-            message: "Error retrieving appointment",
-            error: error.message
-        };
+    if (!appointments || appointments.length === 0) {
+      return { message: "No appointments found", data: [] };
     }
+
+    return { message: "Appointments retrieved", data: appointments };
+  } catch (error: any) {
+    return { message: "Error retrieving appointments", error: error.message, data: [] };
+  }
 };
