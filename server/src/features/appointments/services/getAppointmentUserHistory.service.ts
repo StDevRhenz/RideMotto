@@ -1,12 +1,12 @@
 
 import { IGetAppointmentUserResquest, IGetAppointmentUserResponse } from "../appointment.interface";
-import { getAppointmentById } from "../repository/appointment.repository";
+import { getAllAppointmentByCustomerId } from "../repository/appointment.repository";
 
 
-export const getAppointmentUserService = async ({ appointment_id }: IGetAppointmentUserResquest) => {
+export const getAppointmentUserHistoryService = async ({ customer_id }: IGetAppointmentUserResquest) => {
     try {
 
-        const getUser = await getAppointmentById (appointment_id);
+        const getUser = await getAllAppointmentByCustomerId(customer_id);
 
         if (!getUser) {
             return {
@@ -15,7 +15,7 @@ export const getAppointmentUserService = async ({ appointment_id }: IGetAppointm
             };
         }
 
-        if( !appointment_id ){
+        if( !customer_id ){
             return {
                 message: "Appointment ID is required",
                 // error: "Invalid appointment ID"

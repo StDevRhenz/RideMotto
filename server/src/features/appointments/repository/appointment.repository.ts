@@ -36,9 +36,9 @@ export const createAppointmentRepository = async (
   }
 }
 
-export const getAppointmentById = async (appointment_id: number): Promise<ICreateAppointmentResponse> => {
+export const getAllAppointmentByCustomerId = async (customer_id: number): Promise<ICreateAppointmentResponse> => {
     try {
-        const result = await pool.query(`SELECT * FROM appointments WHERE appointment_id = $1`, [appointment_id]);
+        const result = await pool.query(`SELECT * FROM appointments WHERE customer_id = $1`, [customer_id]);
         return result.rows[0];
     } catch (error) {
         throw error;

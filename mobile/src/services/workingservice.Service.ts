@@ -53,11 +53,11 @@ export const createAppointment = async (appointmentData: ICreateAppointmentReque
 };
 
 //History of Appointments for Users
-export const getAppointmentDetails = async (appointment_id: number): Promise<IGetAppointmentUserResponse> => {
+export const getAppointmentDetails = async (customer_id: number): Promise<IGetAppointmentUserResponse> => {
   try {
-    const response = await apiFetch('/appointment/getAppointmentDetails', {
+    const response = await apiFetch('/appointment/getUserHistory', {
       method: 'GET',
-      body: JSON.stringify({ appointment_id }),
+      body: JSON.stringify({ customer_id }),
     });
 
     console.log("Get Appointment Details Response:", response);

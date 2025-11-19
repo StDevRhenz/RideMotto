@@ -23,7 +23,7 @@ export interface ICreateAppointmentResponse{
 }
 
 export interface IGetAppointmentUserResquest{
-    appointment_id: number;
+    customer_id: number;
 }
 
 export interface IGetAppointmentUserResponse{
