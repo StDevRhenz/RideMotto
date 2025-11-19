@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     -- mechanic_id INT REFERENCES mechanics_users(mechanic_id) NULL, -- Eto bago
     service_id INT REFERENCES services(service_id),
     schedule_date TIMESTAMP,
-    status VARCHAR(20) DEFAULT 'Pending', -- Pending, Confirmed, Completed, Failed, Cancelled
+    status VARCHAR(30) DEFAULT 'Pending', -- Pending, Confirmed, Completed, Failed, Cancelled
     updated_by INT REFERENCES users(user_id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()

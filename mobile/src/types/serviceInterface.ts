@@ -61,6 +61,17 @@ export interface IMechanic {
     specialty?: string;
 }
 
+export interface IRequestCancellationRequest{
+    appointment_id: number;
+    customer_id: number;
+    // status?: string;
+}
+
+export interface IRequestCancellationResponse{
+    message?: string
+    error?: string
+}
+
 
 
 

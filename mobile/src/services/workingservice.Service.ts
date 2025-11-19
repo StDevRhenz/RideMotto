@@ -4,7 +4,9 @@ import { ISelectServiceResponse,
   ICreateAppointmentResponse, 
   ICreateAppointmentRequest,
   IGetAppointmentUserResponse,
-  IGetAppointmentUserResponseWrapper
+  IGetAppointmentUserResponseWrapper,
+  IRequestCancellationRequest,
+  IRequestCancellationResponse
 } from '../types/serviceInterface';
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
@@ -78,5 +80,18 @@ export const getAppointmentDetails = async (customer_id: number): Promise<IGetAp
       data: [],
       error: error.message || "Network error",
     };
+  }
+};
+
+export const cancelAppointment = async (appointmentCancellationPayload: IRequestCancellationRequest): Promise<IRequestCancellationResponse> => {
+  try {
+    const response = await apiFetch('/appointment/requestCancellation', {
+      method: 'POST',
+      body: JSON.stringify(appointmentCancellationPayload),
+    });
+
+    return response as IRequestCancellationResponse;
+  } catch (error: any) {
+    return { message: error.message || "Network error" };
   }
 };

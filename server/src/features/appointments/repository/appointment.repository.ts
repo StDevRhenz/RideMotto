@@ -77,7 +77,7 @@ export const requestCancellationRepository = async (
   try {
     const query = `
       UPDATE appointments
-      SET status = 'pending'
+      SET status = 'Requesting Cancellation'
       WHERE appointment_id = $1
       RETURNING *;`;
 

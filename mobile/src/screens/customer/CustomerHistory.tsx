@@ -102,7 +102,7 @@ const CustomerHistory = () => {
             style={styles.filterScroll}
             contentContainerStyle={styles.filterScrollContent}
           >
-            {["All", "Pending", "Confirmed", "Completed", "Missed", "Cancelled", "Cancel Requested"].map((status) => (
+            {["All", "Pending", "Confirmed", "Completed", "Cancelled", "Requesting Cancellation", "Missed"].map((status) => (
               <TouchableOpacity
                 key={status}
                 activeOpacity={0.8}
@@ -161,26 +161,13 @@ const CustomerHistory = () => {
                   item.status === 'Completed' && { backgroundColor: 'green', color: 'white' },
                   item.status === 'Missed' && { backgroundColor: 'red', color: 'white' },
                   item.status === 'Cancelled' && { backgroundColor: 'lightgray', color: 'gray' },
-                  item.status === 'Cancel Requested' && { color: 'gray', backgroundColor: '#eee', paddingHorizontal: 6, borderRadius: 4 },
+                  item.status === 'Requesting Cancellation' && { color: 'gray', backgroundColor: '#eee', paddingHorizontal: 6, borderRadius: 4 },
                   { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' }
                 ]}
               >
                 {item.status}
               </Text>
             </View>
-
-{/* 
-Pending – Waiting for staff/office to accept or approve a request.
-
-Confirmed – The appointment is approved and scheduled.
-
-Completed – The service was done successfully.
-
-Missed – The customer missed the appointment.
-
-Cancelled – The appointment was cancelled (by customer or staff). */}
-
-
 
             {item.status === 'Pending' && (
               // <TouchableOpacity
@@ -202,7 +189,7 @@ Cancelled – The appointment was cancelled (by customer or staff). */}
                 style={styles.scheduledButton}
                 onPress={() => handleService()}
               >
-                <Text style={styles.scheduledText}>Scheduled →</Text>
+                <Text style={styles.scheduledText}>View Schedule →</Text>
               </TouchableOpacity>
             )}
 
@@ -229,16 +216,11 @@ Cancelled – The appointment was cancelled (by customer or staff). */}
                 style={styles.rebookButton}
                 onPress={() => {
                   alert("Do you want to book this service again?");
+                  handleService()
                 }}
               >
                 <Text style={styles.rebookText}>Rebook →</Text>
               </TouchableOpacity>
-            )}
-
-            {item.status === 'Cancel Requested' && (
-              <View style={[styles.scheduledButton]}>
-                <Text style={[styles.cancelButtonText, { color: 'gray' }]}>Cancel Requested</Text>
-              </View>
             )}
 
           </TouchableOpacity>
@@ -538,3 +520,15 @@ const styles = StyleSheet.create({
   },
 
 });
+
+
+{/* 
+Pending – Waiting for staff/office to accept or approve a request.
+
+Confirmed – The appointment is approved and scheduled.
+
+Completed – The service was done successfully.
+
+Missed – The customer missed the appointment.
+
+Cancelled – The appointment was cancelled (by customer or staff). */}

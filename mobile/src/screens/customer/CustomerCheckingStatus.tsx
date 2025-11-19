@@ -23,12 +23,15 @@ import Man from "../../../assets/icons/man.svg";
 import DateIcon from "../../../assets/icons/date.svg";
 import Bookmark from "../../../assets/icons/bookmark.svg";
 import Rectangle from "../../../assets/icons/topRec.png";
-import { IGetAppointmentUserResponse } from "../../types/serviceInterface";
+import { IGetAppointmentUserResponse, IRequestCancellationRequest } from "../../types/serviceInterface";
+import { cancelAppointment } from "../../services/workingservice.Service";
+import { useAuthStore } from '../../store/useAuthStore';
 
 const CustomerCheckingStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'CustomerCheckingStatus'>>();
   const { appointment } = route.params;
+  const user = useAuthStore(state => state.user);
 
   useFocusEffect(
     useCallback(() => {
@@ -45,8 +48,27 @@ const CustomerCheckingStatus = () => {
   );
 
   // default handler (you can override by passing a different onPress to the const below)
-  const defaultCancel = (appointment: IGetAppointmentUserResponse) => {
-    navigation.navigate("CustomerPending", { appointment });
+  const defaultCancel = async (appointment: IGetAppointmentUserResponse) => {
+    if (!user) {
+      console.log("User not loaded yet");
+      return;
+    }
+
+    if(!appointment.service_id) return
+    
+    try {
+
+      const appointmentCancellationPayload: IRequestCancellationRequest = {
+        appointment_id: appointment.appointment_id,
+        customer_id: Number(user.user_id),
+      }
+      const result = await cancelAppointment(appointmentCancellationPayload)
+      navigation.navigate("CustomerPending", { appointment });
+    } catch (error) {
+      
+    }
+
+    
   }
 
   // confirmation alert before cancelling
