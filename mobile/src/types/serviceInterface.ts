@@ -101,6 +101,7 @@ export interface IGetAppointmentUserResponse {
     customer_id: number;
     service_id: number;
     service_name: string;
+    service_price?: number;
     mechanic_id?: number | null;
     mechanic_firstname?: string;
     mechanic_lastname?: string;

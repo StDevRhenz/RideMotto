@@ -254,6 +254,9 @@ const CustomerHistory = () => {
                   {formatDate(selectedAppointment.schedule_date)}
                 </Text>
 
+                <Text style={styles.modalLabel}>Price:</Text>
+                <Text style={styles.modalValue}>₱ {selectedAppointment.service_price}</Text>
+
                 <Text style={styles.modalLabel}>Status:</Text>
                 <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
 

@@ -43,6 +43,7 @@ export const getAllAppointmentByCustomerId = async (customer_id: number) => {
               a.customer_id,
               a.service_id,
               s.name AS service_name,
+              s.price AS service_price,
               a.mechanic_id,
               u.firstname AS mechanic_firstname,
               u.lastname AS mechanic_lastname,
