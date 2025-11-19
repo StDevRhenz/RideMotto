@@ -17,7 +17,7 @@ const CustomerHistory = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [selectedAppointment, setSelectedAppointment] = useState<IGetAppointmentUserResponse | null>(null);
-  const [modalVisible, setModalVisible] = useState<boolean>(false); 
+  const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('All');
 
   const fetchHistory = async () => {
@@ -47,9 +47,8 @@ const CustomerHistory = () => {
     fetchHistory();
   }, []);
 
-
   const filteredAppointments = appointments
-    .filter(item => filterStatus === 'All' ? true : item.status === filterStatus)
+    .filter(item => (filterStatus === 'All' ? true : item.status === filterStatus))
     .sort((a, b) => {
       if (filterStatus === 'All') {
         return new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime();
@@ -83,7 +82,9 @@ const CustomerHistory = () => {
     }
   };
 
-
+  const cancelBooking = () => {
+    navigation.navigate('CustomerCheckingStatus');
+  };
 
   const openModal = (appointment: IGetAppointmentUserResponse) => {
     setSelectedAppointment(appointment);
@@ -94,36 +95,35 @@ const CustomerHistory = () => {
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.header}>History Activities</Text>
-<View style={styles.filterContainer}>
-  <ScrollView
-  horizontal
-  showsHorizontalScrollIndicator={false}
-  style={styles.filterScroll}
-  contentContainerStyle={styles.filterScrollContent}
->
-  {["All", "Pending", "Confirmed", "Completed", "Missed", "Cancelled"].map((status) => (
-    <TouchableOpacity
-      key={status}
-      activeOpacity={0.8}
-      style={[
-        styles.filterButton,
-        filterStatus === status && styles.filterButtonActive
-      ]}
-      onPress={() => setFilterStatus(status)}
-    >
-      <Text
-        style={[
-          styles.filterText,
-          filterStatus === status && styles.filterTextActive
-        ]}
-      >
-        {status}
-      </Text>
-    </TouchableOpacity>
-  ))}
-</ScrollView>
-</View>
-
+        <View style={styles.filterContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
+            contentContainerStyle={styles.filterScrollContent}
+          >
+            {["All", "Pending", "Confirmed", "Completed", "Missed", "Cancelled"].map((status) => (
+              <TouchableOpacity
+                key={status}
+                activeOpacity={0.8}
+                style={[
+                  styles.filterButton,
+                  filterStatus === status && styles.filterButtonActive
+                ]}
+                onPress={() => setFilterStatus(status)}
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    filterStatus === status && styles.filterTextActive
+                  ]}
+                >
+                  {status}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
         {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
 
@@ -176,7 +176,7 @@ const CustomerHistory = () => {
               // </TouchableOpacity>
               <TouchableOpacity
                 style={styles.scheduledButton}
-                onPress={() => handleService()}
+                onPress={() => cancelBooking()}
               >
                 <Text style={styles.cancelButtonText}>Request Cancel →</Text>
               </TouchableOpacity>
@@ -512,5 +512,5 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 4,
   },
-  
+
 });

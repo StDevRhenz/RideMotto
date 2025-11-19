@@ -84,8 +84,9 @@ const CustomerCheckingStatus = () => {
               <Trench width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Service Booked</Text>
+                {/* kailangan ng item.service_name*/}
                 <Text style={styles.valueText}>Scooter Promo — PMS Package</Text>
-                <Text style={styles.smallText}>Inclusions: 115cc to 150</Text>
+                {/* <Text style={styles.smallText}>Inclusions: 115cc to 150</Text> */}
               </View>
             </View>
 
@@ -93,6 +94,7 @@ const CustomerCheckingStatus = () => {
               <Man width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Mechanic</Text>
+                {/*kailangan ng item.mechanic_firstname && item.mechanic_lastname*/}
                 <Text style={styles.valueText}>Kean Santos</Text>
                 <Text style={styles.smallText}>617 Motorparts and Accessories</Text>
               </View>
@@ -102,6 +104,7 @@ const CustomerCheckingStatus = () => {
               <Date width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Date</Text>
+                {/*kailangan ng item.schedule_date */}
                 <Text style={styles.valueText}>December 25, 2025</Text>
               </View>
             </View>
@@ -110,6 +113,7 @@ const CustomerCheckingStatus = () => {
               <Bookmark width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Refund</Text>
+                {/* eto wala muna */}
                 <Text style={styles.valueText}>P800</Text>
               </View>
             </View>
