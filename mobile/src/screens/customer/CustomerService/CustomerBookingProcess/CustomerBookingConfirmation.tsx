@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   iconseparator: {
-    marginRight: 20,
+    marginLeft: 20,
   },
   itemtext1: {
     fontSize: 16,

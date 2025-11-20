@@ -139,6 +139,14 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     
   },
+  upperbuttons:{
+    flexDirection: 'row',
+    width: '100%',
+    height: 40,
+    justifyContent: 'space-between',
+    marginBottom: 50,
+    marginTop: 20
+  },
   gcashcontainer: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -163,6 +171,7 @@ const styles = StyleSheet.create({
     fontWeight: '800', 
     color: '#2F398A', 
     textAlign: 'center', 
+    marginTop: -40,
     marginBottom: 5
   },
   texttopay2: {
