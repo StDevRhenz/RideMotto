@@ -1,5 +1,5 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform } from 'react-native';
 import React, { useState, useEffect } from 'react';
 
 // Navigation
@@ -13,6 +13,9 @@ import { Calendar } from 'react-native-calendars';
 import { Picker } from '@react-native-picker/picker';
 import { Service, ISelectServiceResponse, IMechanic } from '../../../types/serviceInterface';
 import { getMechanics, getServices } from '../../../services/workingservice.Service';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+
 
 import IP_ADDRESS from "../../../api/IpAddress"; 
 
@@ -100,6 +103,20 @@ const CustomerBooking = () => {
       });
     }
   };
+    const [time, setTime] = useState(new Date());
+    const [show, setShow] = useState(false);
+     const onChange = (event: DateTimePickerEvent, date?: Date) => {
+    if (event.type === "dismissed") {
+      // user cancelled → just close
+      setShow(false);
+      return;
+    }
+
+    if (date) {
+      setShow(Platform.OS === 'ios'); // keep open inline on iOS
+      setTime(date);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -181,6 +198,35 @@ const CustomerBooking = () => {
             />
           </View>
         </View>
+        <View style={styles.timepickercontainer}>
+          <Text style={styles.chooseMechanicText}>Schedule Time</Text>
+          {/* <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
+            <Text style={styles.buttonText}>Selected: {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+          </TouchableOpacity> */}
+              {Platform.OS === 'ios' ? (
+            <DateTimePicker
+              value={time}
+              mode="time"
+              display="spinner" // iOS 14+ only
+              onChange={onChange}
+            />
+          ) : (
+            <>
+               <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
+                <Text style={styles.buttonText}>Selected: {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+              </TouchableOpacity>
+              {show && (
+                <DateTimePicker
+                  value={time}
+                  mode="time"
+                  display="default"
+                  onChange={onChange}
+                />
+              )}
+            </>
+          )}
+        </View>
+            
       </ScrollView>
 
       {/* Reserve Bar */}
@@ -211,10 +257,13 @@ const styles = StyleSheet.create({
     // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
   },
   button: {
-    backgroundColor: '#3b82f6',
+    backgroundColor: '#2F398A',
     paddingVertical: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
+    alignItems: 'center',
     borderRadius: 8,
+    marginVertical: 10,
+    width: 200,
   },
   buttonText: {
     color: '#fff',
@@ -358,5 +407,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     marginTop: 10,
     paddingHorizontal: 5,
+  },
+  timepickercontainer: {
+    width: '100%',
+    alignItems: 'center',
+    marginVertical: 30,
   },
 });
