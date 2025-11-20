@@ -52,7 +52,9 @@ const CustomerService = () => {
   const renderItem = ({ item }: { item: Service }) => (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => navigation.navigate('CustomerBooking', { service: item, mechanics})}
+      onPress={() => navigation.navigate('CustomerBooking', { service: item
+        // , mechanics //tanngaling muna dahil gagawin kong dynamic ang pagkuha ng user Mechanics
+      })}
     >
       {item.image_url ? (
         <View style={styles.cardImageContainer}>

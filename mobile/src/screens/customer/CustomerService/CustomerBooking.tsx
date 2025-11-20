@@ -1,6 +1,6 @@
 // Dito na ung page na mag bobook si Customer #2
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image } from 'react-native';
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 // Navigation
 import { RootStackParams } from '../../../navigation/navigation.type';
@@ -11,7 +11,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Calendar } from 'react-native-calendars';
 import { Picker } from '@react-native-picker/picker';
-import { IMechanic } from '../../../types/serviceInterface';
+import { Service, ISelectServiceResponse, IMechanic } from '../../../types/serviceInterface';
+import { getMechanics, getServices } from '../../../services/workingservice.Service';
 
 import IP_ADDRESS from "../../../api/IpAddress"; 
 
@@ -20,8 +21,32 @@ const BASE_URL = `${IP_ADDRESS}`;
 const CustomerBooking = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'CustomerBooking'>>();
+  const [mechanics, setMechanics] = useState<IMechanic[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const { service, mechanics }: { service: any; mechanics: IMechanic[] } = route.params;
+  const { service
+    // , mechanics 
+  }: { service: any; 
+    // mechanics: IMechanic[] 
+  } = route.params;
+
+  useEffect(() => {
+    const fetchMechanics = async () => {
+      setLoading(true);
+      try {
+        const mechanicsList = await getMechanics();
+        setMechanics(mechanicsList);
+      } catch (error: any) {
+        console.error('Error fetching mechanics:', error.message || error);
+        setMechanics([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMechanics();
+  }, []);
+
 
   const today = new Date();
   

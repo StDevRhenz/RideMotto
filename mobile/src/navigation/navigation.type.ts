@@ -17,7 +17,9 @@ export type RootStackParams = {
   CustomerLocation: undefined;
   CustomerServiceStatus: undefined;
   CustomerService: undefined;
-  CustomerBooking: { service: Service, mechanics: IMechanic[] };
+  CustomerBooking: { service: Service
+    // , mechanics: IMechanic[] 
+  };
   PaymentTabnavigator: undefined;
   CustomerBookingConfirmation: {
     service: Service;

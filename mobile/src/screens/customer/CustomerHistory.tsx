@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Alert, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
-import { IGetAppointmentUserResponse } from '../../types/serviceInterface';
+import { IGetAppointmentUserResponse, Service } from '../../types/serviceInterface';
 import { getAppointmentDetails } from '../../services/workingservice.Service';
 import { useAuthStore } from '../../store/useAuthStore';
 
@@ -57,18 +57,50 @@ const CustomerHistory = () => {
       }
     });
 
-  const handleService = () => {
-    navigation.dispatch(
-      CommonActions.navigate({
-        name: 'Home',
-        params: { screen: 'CustomerService' },
-      })
+  // const handleService = () => {
+  //   navigation.dispatch(
+  //     CommonActions.navigate({
+  //       name: 'Home',
+  //       params: { screen: 'CustomerService' },
+  //     })
+  //   );
+  // };
+
+  const handleService = (service: Service) => {
+    Alert.alert(
+      "Confirmation",
+      "Do you want to book this service again?",
+      [
+        {
+          text: "No",
+          onPress: () => {},
+          style: "cancel",
+        },
+        {
+          text: "Yes",
+          onPress: () => {
+            navigation.dispatch(CommonActions.navigate({name: 'Home',
+              params: {
+                  screen: 'CustomerBooking',
+                  params: { service },
+                },
+              })
+            );
+          },
+        },
+      ],
+      { cancelable: true }
     );
   };
 
-  // const handleViewSched = () => {
+  const handleViewSched = () => {
 
-  // }
+  }
+
+
+
+
+
 
   const formatDate = (raw: string) => {
     return new Date(raw).toLocaleDateString("en-US", {
@@ -78,13 +110,6 @@ const CustomerHistory = () => {
     });
   };
 
-  // const rebookOrUpcoming = (status: string) => {
-  //   if (status === 'Upcoming') {
-  //     navigation.navigate('CustomerCheckingStatus');
-  //   } else {
-  //     handleService();
-  //   }
-  // };
 
   const cancelBooking = (appointment: IGetAppointmentUserResponse) => {
     navigation.navigate('CustomerCheckingStatus', { appointment });
@@ -191,7 +216,7 @@ const CustomerHistory = () => {
             {item.status === 'Confirmed' && (
               <TouchableOpacity
                 style={styles.scheduledButton}
-                onPress={() => handleService()}
+                // onPress={() => handleViewSched()} WALA PANG LAMAN
               >
                 <Text style={styles.scheduledText}>View Schedule →</Text>
               </TouchableOpacity>
@@ -200,7 +225,14 @@ const CustomerHistory = () => {
             {item.status === 'Completed' && (
               <TouchableOpacity
                 style={styles.rebookButton}
-                onPress={() => handleService()}
+                onPress={() => handleService({
+                  service_id: item.service_id,
+                  name: item.service_name,
+                  description: item.service_description,
+                  price: item.service_price,
+                  image_url: item.service_image_url,
+                  created_at: item.created_at,
+                })}
               >
                 <Text style={styles.rebookText}>Rebook →</Text>
               </TouchableOpacity>
@@ -209,7 +241,14 @@ const CustomerHistory = () => {
             {item.status === 'Missed' && (
               <TouchableOpacity
                 style={styles.failedButton}
-                onPress={() => handleService()}
+                onPress={() => handleService({
+                  service_id: item.service_id,
+                  name: item.service_name,
+                  description: item.service_description,
+                  price: item.service_price,
+                  image_url: item.service_image_url,
+                  created_at: item.created_at,
+                })}
               >
                 <Text style={styles.failedText}>Rebook →</Text>
               </TouchableOpacity>
@@ -218,10 +257,14 @@ const CustomerHistory = () => {
             {item.status === 'Cancelled' && (
               <TouchableOpacity
                 style={styles.rebookButton}
-                onPress={() => {
-                  alert("Do you want to book this service again?");
-                  handleService()
-                }}
+                onPress={() => handleService({
+                  service_id: item.service_id,
+                  name: item.service_name,
+                  description: item.service_description,
+                  price: item.service_price,
+                  image_url: item.service_image_url,
+                  created_at: item.created_at,
+                })}
               >
                 <Text style={styles.rebookText}>Rebook →</Text>
               </TouchableOpacity>

@@ -6,7 +6,8 @@ import { ISelectServiceResponse,
   IGetAppointmentUserResponse,
   IGetAppointmentUserResponseWrapper,
   IRequestCancellationRequest,
-  IRequestCancellationResponse
+  IRequestCancellationResponse,
+  IMechanic
 } from '../types/serviceInterface';
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
@@ -27,6 +28,19 @@ export const getServices = async (): Promise<ISelectServiceResponse> => {
       services: [], 
       mechanics: [] 
     };
+  }
+};
+
+export const getMechanics = async (): Promise<IMechanic[]> => {
+  try {
+    const response: ISelectServiceResponse = await apiFetch('/services/selectServices', {
+      method: 'GET',
+    });
+    
+    return response.mechanics || [];
+  } catch (error) {
+    console.error('Get Mechanics API error:', error);
+    return [];
   }
 };
 
