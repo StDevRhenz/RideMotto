@@ -1,4 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, } from 'react-native';
+import { RadioButton } from 'react-native-paper';
 import React from 'react';
 
 // For Screen Navigation
@@ -18,6 +19,8 @@ import { IMechanic } from '../../../../types/serviceInterface';
 const CustomerBookingConfirmation = () => {
 
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  //bakaa need lang for radio button
+  const [value, setValue] = React.useState('first');
 
   // Get params sent from previous page
   const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingConfirmation'>>();
@@ -88,7 +91,7 @@ const CustomerBookingConfirmation = () => {
             <View style={styles.bookingitemcontainer}>
               <DateIcon width={24} height={24} />
               <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>Date</Text>
+                <Text style={styles.itemtext1}>Date & Time</Text>
                 <Text style={styles.itemtext2}>{bookingInfo.Datebooked}</Text>
               </View>
             </View>
@@ -105,6 +108,25 @@ const CustomerBookingConfirmation = () => {
             </View>
 
             <View style={styles.indentline} />
+            {/* payment method */}
+            <View style={styles.bookingitemcontainer}>
+              <PriceIcon width={24} height={24} />
+              <View style={styles.iconseparator}>
+                <Text style={styles.itemtext1}>Payment Method</Text>
+                <RadioButton.Group onValueChange={newValue => setValue(newValue)} value={value}>
+                  <View style={styles.radiocontianer}>
+                    <Text style={styles.itemtext2}>G-cash</Text>
+                    <RadioButton value="Gcash" />
+                  </View>
+                  <View style={styles.radiocontianer}>
+                    <Text style={styles.itemtext2}>Cash on Delivery</Text>
+                    <RadioButton value="CashOnDelivery" />
+                  </View>
+                </RadioButton.Group>
+              </View>
+            </View>
+
+
           </View>
         ))}
       </View>
@@ -120,14 +142,7 @@ const CustomerBookingConfirmation = () => {
         <View style={styles.buttoncontainer}>
           <TouchableOpacity
             style={styles.button}
-            onPress={() =>
-  navigation.navigate('CustomerBookingPayment', {
-    service,
-    selectedMechanic,
-    selectedDate,
-    price
-  })
-}>
+            onPress={() => navigation.navigate('CustomerBookingPayment', { service, selectedMechanic, selectedDate, price})}>
             <Text style={styles.buttonText}>Next</Text>
           </TouchableOpacity>
         </View>
@@ -193,7 +208,8 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 40,
     marginHorizontal: 20,
-    height: 380,
+    marginTop: -20,
+    height: 480,
   },
   bookingitemcontainer: {
     flexDirection: 'row',
@@ -242,4 +258,8 @@ const styles = StyleSheet.create({
     zIndex: 1,
     elevation: 1,
   },
+  radiocontianer:{
+    flexDirection: 'row',
+    alignItems: 'center',
+  }
 })
