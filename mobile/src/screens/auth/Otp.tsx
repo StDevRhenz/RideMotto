@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,36 +9,31 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { forgotPasswordRequest, verifyOTPRequest } from '../../services/authService';
 import { IforgotPasswordRequest, IRegisterRequest, IverifyOTPRequest } from '../../types/authInterface';
-
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 
 type Props = NativeStackScreenProps<RootStackParams, 'Otp'>;
 
 const Otp: React.FC<Props> = ({ route, navigation }) => {
-  // get the email passed from the previous screen
   const email = route.params?.email ?? '';
-  // store each number of the 4-digit code in an array
   const [code, setCode] = useState<string[]>(['', '', '', '']);
 
-  // shows loading spinner while verifying or resending
   const [loading, setLoading] = useState(false);
 
-  // cooldown timer (seconds) for resend
   const [resendTimer, setResendTimer] = useState<number>(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // to control focus between the 4 input boxes
   const inputRefs = useRef<(TextInput | null)[]>([]);
 
   const [errorMsg, setErrorMsg] = useState('');
 
 
-  // cleanup interval on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) {
@@ -47,38 +42,63 @@ const Otp: React.FC<Props> = ({ route, navigation }) => {
     };
   }, []);
 
-  // runs whenever the user types in one of the input boxes
+  useFocusEffect(
+    useCallback(() => {
+      const backHandler = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          Alert.alert(
+            "Confirmation",
+            "Are you sure you want to go back?",
+            [
+              {
+                text: "No",
+                onPress: () => {},
+                style: "cancel"
+              },
+              {
+                text: "Yes",
+                onPress: () => {
+                  if (navigation.canGoBack()) {
+                    navigation.pop(2);
+                  }
+                }
+              }
+            ],
+            { cancelable: true }
+          );
+          return true; // prevent default behavior
+        }
+      );
+
+      return () => backHandler.remove();
+    }, [navigation])
+  );
+
   const handleCodeChange = (text: string, index: number) => {
     // only allow numbers
     const filtered = text.replace(/[^0-9]/g, '');
 
-    // if pasted multiple numbers, keep only the first one
     if (filtered.length > 1) {
       text = filtered.charAt(0);
     } else {
       text = filtered;
     }
 
-    // update the code array with the new number
     const newCode = [...code];
     newCode[index] = text;
     setCode(newCode);
 
-    // move to the next box automatically after typing
     if (text && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
-
-    // remove focus from the last box when done
     if (index === 3 && text) {
       inputRefs.current[index]?.blur();
     }
   };
 
-  // runs when user presses Backspace
   const handleKeyPress = (e: any, index: number) => {
     if (e.nativeEvent.key === 'Backspace') {
-      // if current box is empty, go back to the previous box
       if (!code[index] && index > 0) {
         inputRefs.current[index - 1]?.focus();
         const newCode = [...code];
@@ -131,9 +151,7 @@ const handleVerify = async () => {
 
 
 
-  // sends a new code to the user’s email
   const handleResend = async () => {
-    // prevent multiple resends while loading or during cooldown
     if (loading || resendTimer > 0) return;
 
     setLoading(true);
@@ -141,18 +159,15 @@ const handleVerify = async () => {
     try {
       const res = await forgotPasswordRequest(payload);
       console.log(res);
-
-      // Set timer to 40 seconds
+      
       setResendTimer(40);
 
-      // clear any existing interval
       if (timerRef.current) {
         clearInterval(timerRef.current);
       }
       timerRef.current = setInterval(() => {
         setResendTimer(prev => {
           if (prev <= 1) {
-            // stop timer when it reaches 0
             if (timerRef.current) {
               clearInterval(timerRef.current);
               timerRef.current = null;

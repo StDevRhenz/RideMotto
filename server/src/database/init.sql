@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS tracking (
     mechanic_id INT REFERENCES users(user_id),
     customer_id INT REFERENCES users(user_id),
     staff_id INT REFERENCES users(user_id),
-    status VARCHAR(20) DEFAULT 'en route', -- (en route, arrived, completed)
+    status VARCHAR(30) DEFAULT 'en route', -- (en route, arrived, completed)
     mechanic_lat DECIMAL(9,6),
     mechanic_long DECIMAL(9,6),
     customer_lat DECIMAL(9,6),
@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS service_payments (
     mechanic_id INT REFERENCES users(user_id),
     service_price NUMERIC(10,2) NOT NULL,
     payment_method VARCHAR(50),
-    payment_status VARCHAR(20) DEFAULT 'unpaid',
+    payment_status VARCHAR(30) DEFAULT 'unpaid',
     paid_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
     mechanic_id INT REFERENCES users(user_id),
     rescue_fee NUMERIC(10,2) NOT NULL,
     payment_method VARCHAR(50),
-    payment_status VARCHAR(20) DEFAULT 'unpaid',
+    payment_status VARCHAR(30) DEFAULT 'unpaid',
     paid_at TIMESTAMP DEFAULT NOW()
 );
 

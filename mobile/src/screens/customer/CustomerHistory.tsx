@@ -66,6 +66,10 @@ const CustomerHistory = () => {
     );
   };
 
+  // const handleViewSched = () => {
+
+  // }
+
   const formatDate = (raw: string) => {
     return new Date(raw).toLocaleDateString("en-US", {
       month: "short",
@@ -531,4 +535,7 @@ Completed – The service was done successfully.
 
 Missed – The customer missed the appointment.
 
-Cancelled – The appointment was cancelled (by customer or staff). */}
+Cancelled – The appointment was cancelled (by customer or staff).
+
+Requesting Cancellation
+*/}

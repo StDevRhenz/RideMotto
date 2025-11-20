@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -9,9 +9,10 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -30,6 +31,41 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      const backHandler = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          Alert.alert(
+            "Confirmation",
+            "Are you sure you want to go back?",
+            [
+              {
+                text: "No",
+                onPress: () => {},
+                style: "cancel"
+              },
+              {
+                text: "Yes",
+                onPress: () => {
+                  if (navigation.canGoBack()) {
+                    navigation.pop(2);
+                  }
+                }
+              }
+            ],
+            { cancelable: true }
+          );
+          return true; // prevent default behavior
+        }
+      );
+
+      return () => backHandler.remove();
+    }, [navigation])
+  );
+
+
   
   const setUser = useAuthStore(s => s.setUser);
 

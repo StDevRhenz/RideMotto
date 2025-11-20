@@ -14,9 +14,9 @@ import {
   KeyboardAvoidingView,
   Platform
 } from "react-native";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { removeUserSession, getUserSession } from "../../utils/authStorage";
 import Cancel from "../../../assets/icons/cancel.svg";
@@ -62,6 +62,12 @@ const CustomerProfile = () => {
     }
   }, [user]);
 
+  useFocusEffect(
+    useCallback(() => {
+      setIsEditing(false);
+    }, [])
+  );
+
   const handleSave = async () => {
     setLoading(true);
     try {
@@ -95,8 +101,8 @@ const CustomerProfile = () => {
   };
 
   const handleLogout = () => {
-    removeUserSession(); //remove talaga
-    logoutStore(); //Remove for Global State
+    removeUserSession();
+    logoutStore();
     // For Debugging
     // const currentUser = useAuthStore.getState().user;
     // console.log("Ang current user ay: ", currentUser);
