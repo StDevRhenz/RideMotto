@@ -8,7 +8,7 @@ import { loginRateLimiter } from "../middleware/rateLimiter";
 import { verifyJWT } from "../middleware/auth.middleware";
 import { refreshTokenController } from "../controllers/refreshToken.controller";
 import { forgotPassword, verifyOTP, resetPassword } from "../controllers/forgotPassword.controller";
-
+import { upload } from "../utils/fileUpload";
 const router = Router();
 
 // Public routes
@@ -40,6 +40,6 @@ router.post("/refresh-token", loginRateLimiter, refreshTokenController);
 
 // Update user details ✔
 //it can be use for updating user profile details like name, phone, address, email, image_url
-router.put("/update", loginRateLimiter, updateUser);
+router.post("/update", upload.single("image"), updateUser);
 
 export default router;

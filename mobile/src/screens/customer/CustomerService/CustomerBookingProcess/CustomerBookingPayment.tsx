@@ -43,7 +43,6 @@ const CustomerBookingPayment = () => {
 
     const selectedImage = result.assets[0];
 
-    // Optional: limit file size
     if (selectedImage.fileSize && selectedImage.fileSize > 5 * 1024 * 1024) {
       return alert("Image is too large. Max 5MB allowed.");
     }

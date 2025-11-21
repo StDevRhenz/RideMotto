@@ -25,6 +25,10 @@ import Rhenz from '../../../assets/images/rhenz.jpeg';
 import Logout from '../../../assets/icons/logout.svg'
 import { updateUserRequest } from "../../services/authService";
 import { useAuthStore } from '../../store/useAuthStore';
+import IP_ADDRESS from "../../api/IpAddress";
+import * as ImagePicker from 'expo-image-picker';
+const BASE_URL = `${IP_ADDRESS}`;
+
 
 const CustomerProfile = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -67,6 +71,27 @@ const CustomerProfile = () => {
       setIsEditing(false);
     }, [])
   );
+
+  const pickImage = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) return Alert.alert("Permission required!");
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
+
+      if (result.canceled) return;
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) return;
+
+      setEditData({ ...editData, image_url: asset.uri });
+    } catch (err) {
+      Alert.alert("Error", "Failed to pick image.");
+    }
+  };
 
   const handleSave = async () => {
     setLoading(true);
@@ -129,12 +154,34 @@ const CustomerProfile = () => {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.avatarContainer}>
-        <Image
-          source={user.image_url ? { uri: user.image_url } : Rhenz}
-          style={styles.avatar}
-        />
-      </View>
+<View style={styles.avatarContainer}>
+  {isEditing ? (
+    <TouchableOpacity onPress={pickImage}>
+      <Image
+        source={
+          editData.image_url?.startsWith("file://")
+            ? { uri: editData.image_url }
+            : editData.image_url
+            ? { uri: `${BASE_URL}${editData.image_url}` }
+            : Rhenz
+        }
+        style={styles.avatar}
+      />
+    </TouchableOpacity>
+  ) : (
+    <Image
+      source={
+        editData.image_url?.startsWith("file://")
+          ? { uri: editData.image_url }
+          : editData.image_url
+          ? { uri: `${BASE_URL}${editData.image_url}` }
+          : Rhenz
+      }
+      style={styles.avatar}
+    />
+  )}
+</View>
+
 
       {isEditing ? (
         <>

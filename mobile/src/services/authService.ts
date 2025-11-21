@@ -120,15 +120,42 @@ export const verifyTokenRequest = async (token: string): Promise<boolean> => {
 
 export const updateUserRequest = async (data: UpdateUserRequest): Promise<UpdateUserResponse> => {
   try {
-    console.log(`Updating user with ID: ${data.user_id}`);
-    const response = await apiFetch('/auth/update', {
-      method: 'PUT',
-      body: JSON.stringify(data),
+    let body: FormData | string;
+    let headers: Record<string, string> = {};
+
+    const hasLocalImage = data.image_url?.startsWith("file://");
+
+    if (hasLocalImage) {
+      const formData = new FormData();
+      Object.keys(data).forEach(key => {
+        if (key !== "image_url") formData.append(key, (data as any)[key]);
+      });
+
+      formData.append("image", {
+        uri: data.image_url,
+        name: `profile_${Date.now()}.jpg`,
+        type: "image/jpeg",
+      } as any);
+
+      body = formData;
+      headers['Content-Type'] = 'multipart/form-data';
+    } else {
+      body = JSON.stringify(data);
+      headers["Content-Type"] = "application/json";
+    }
+
+    const response = await apiFetch("/auth/update", {
+      method: "POST",
+      body,
+      headers,
     });
-    console.log('Update User response from backend:', response);
+
     return response;
   } catch (error) {
-    console.error('Update User API error:', error);
+    console.error("Update User API error:", error);
     throw error;
   }
-}
+};
+
+
+

@@ -46,6 +46,8 @@ export const getMechanics = async (): Promise<IMechanic[]> => {
 
 export const createAppointment = async (appointmentData: ICreateAppointmentRequest): Promise<ICreateAppointmentResponse> => {
   try {
+
+    console.log("Creating appointment with data:", appointmentData);
     let body: any;
     let headers: Record<string, string> = {};
 
