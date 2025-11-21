@@ -29,6 +29,7 @@ const Registration = () => {
   const [email, setEmail] = useState(''); // stores user's email
   const [password, setPassword] = useState(''); // stores user's password
   const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
+    const [showPassword1, setShowPassword1] = useState(false); // toggles show/hide password
   const [confirmPassword, setConfirmPassword] = useState(''); // stores confirm password
   const [loading, setLoading] = useState(false); // shows loading spinner when submitting
   const [errorMsg, setErrorMsg] = useState(''); // backend error/message
@@ -178,10 +179,17 @@ const Registration = () => {
                   placeholderTextColor="#9CA3AF"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  secureTextEntry={!showPassword}
+                  secureTextEntry={!showPassword1}
                   autoCapitalize="none"
                   editable={!loading}
                 />
+                {/* Button to show/hide password */}
+                <TouchableOpacity
+                  onPress={() => setShowPassword1(!showPassword1)}
+                  disabled={loading}
+                >
+                  <Text style={styles.eyeIcon}>{showPassword1 ? '👁' : '👁‍🗨'}</Text>
+                </TouchableOpacity>
               </View>
                 {!!errorMsg && (
                   <Text style={styles.errorMsg}>{errorMsg}</Text>
