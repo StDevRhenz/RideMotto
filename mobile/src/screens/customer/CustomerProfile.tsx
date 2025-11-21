@@ -140,16 +140,17 @@ const CustomerProfile = () => {
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
+
     <KeyboardAvoidingView 
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : 'height'}
     >
       <View style={styles.topRight}>
         <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
           {isEditing ? (
             <Cancel width={28} height={28} fill="#ef4444" />
           ) : (
-            <Edit width={28} height={28} fill="#3b82f6" />
+            <Edit width={28} height={28} fill="#" />
           )}
         </TouchableOpacity>
       </View>
