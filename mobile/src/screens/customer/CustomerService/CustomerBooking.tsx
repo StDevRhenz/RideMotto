@@ -16,6 +16,7 @@ import { Service, ISelectServiceResponse, IMechanic } from '../../../types/servi
 import { getMechanics, getServices } from '../../../services/workingservice.Service';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import BackButton from "../../../../assets/icons/backButton.svg";
 
 
 import IP_ADDRESS from "../../../api/IpAddress"; 
@@ -156,8 +157,9 @@ const CustomerBooking = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()} />
-
+      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()}>
+        <BackButton width={40} height={30} />
+      </TouchableOpacity>
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
@@ -208,7 +210,7 @@ const CustomerBooking = () => {
           <Text style={styles.scheduleDateLabel}>
             Schedule Date {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
           </Text>
-          <View style={{ alignItems: 'center', marginTop: 10 }}>
+          <View style={{ alignItems: 'center', marginVertical: 20 }}>
             <Calendar
               style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
               onDayPress={(day) => {
@@ -231,61 +233,64 @@ const CustomerBooking = () => {
               }}
             />
           </View>
-        </View>
-        <View style={styles.timepickercontainer}>
-          <Text style={styles.chooseMechanicText}>
-            Schedule Time {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
-          </Text>
-          {Platform.OS === 'ios' ? (
-            <DateTimePicker
-              value={time}
-              mode="time"
-              display="spinner"
-              onChange={onChange}
-            />
-          ) : (
-            <>
-              <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
-                <Text style={styles.buttonText}>
-                  {selectedTime ? selectedTime.slice(0,5) : "Select Time"}
+            <Text style={styles.chooseMechanicText}>
+              Schedule Time {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
+            </Text>
+          <View style={styles.timepickercontainer}>
+            
+            {Platform.OS === 'ios' ? (
+              <DateTimePicker
+                value={time}
+                mode="time"
+                display="spinner"
+                onChange={onChange}
+              />
+            ) : (
+              <>
+                <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
+                  <Text style={styles.buttonText}>
+                    {selectedTime ? selectedTime.slice(0,5) : "Select Time"}
+                  </Text>
+                </TouchableOpacity>
+
+                {show && (
+                  <DateTimePicker
+                    value={time}
+                    mode="time"
+                    display="default"
+                    onChange={onChange}
+                  />
+                )}
+              </>
+            )}
+          </View>
+                <Text style={styles.chooseMechanicText}>
+                  Payment Method {errorMsg.payment && <Text style={{ color: 'red', marginTop: 4 }}>*</Text>}
                 </Text>
-              </TouchableOpacity>
-
-              {show && (
-                <DateTimePicker
-                  value={time}
-                  mode="time"
-                  display="default"
-                  onChange={onChange}
-                />
-              )}
-            </>
-          )}
-        </View>
-
             {/* payment method */}
             <View style={styles.bookingitemcontainer}>
               {/* <PriceIcon width={24} height={24} /> */}
               <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>
-                  Payment Method {errorMsg.payment && <Text style={{ color: 'red', marginTop: 4 }}>*</Text>}
-                </Text>
+                
                 <RadioButton.Group 
                   onValueChange={newValue => setPaymentMethod(newValue)} 
                   value={paymentMethod}
                 >
                   <View style={styles.radiocontianer}>
-                    <Text style={styles.itemtext2}>G-cash</Text>
                     <RadioButton value="Gcash" />
+                    <Text style={styles.itemtext3}>G-cash</Text>   
                   </View>
                   <View style={styles.radiocontianer}>
-                    <Text style={styles.itemtext2}>Cash on Delivery</Text>
-                    <RadioButton value="CashOnDelivery" />
+                    <RadioButton value="Cash" />
+                    <Text style={styles.itemtext3}>Cash</Text>
                   </View>
                 </RadioButton.Group>
               </View>
             </View>
 
+
+        </View>
+        
             
       </ScrollView>
 
@@ -309,12 +314,14 @@ export default CustomerBooking;
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1
+    flex: 1,
+    backgroundColor: '#FFFFFFF',
   },
   scrollContent: {
     flexGrow: 1,
     // paddingVertical: 20, eto isa pa to dahilan bat may padding ka
     // paddingHorizontal: 16 eto dahilan bat ka nagkakaroon ng padding sa left and right
+
   },
   button: {
     backgroundColor: '#2F398A',
@@ -328,7 +335,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#fff',
     fontWeight: '600',
-    fontSize: 16,
+    fontSize: 13,
   },
   headersection: {
     height: 250,
@@ -340,7 +347,7 @@ const styles = StyleSheet.create({
     top: 40,
   },
   backbuttonbackground: {
-    backgroundColor: '#2F398A',
+    backgroundColor: '#ffffff',
     borderRadius: 80,
     justifyContent: 'center',
     alignItems: 'center',
@@ -360,9 +367,10 @@ const styles = StyleSheet.create({
   booking: {
     backgroundColor: '#FFFFFF',
     borderTopStartRadius: 20,
-    marginTop: -40,
+    marginTop: -20,
     padding: 20,
     width: '100%',
+    height: '100%',
   },
   serviceTitle: {
     fontSize: 24,
@@ -400,7 +408,7 @@ const styles = StyleSheet.create({
   },
   scheduleDateLabel: {
     marginTop: 0,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
   },
   reservecontainer: {
@@ -409,7 +417,7 @@ const styles = StyleSheet.create({
     height: 100,
     width: '100%',
     backgroundColor: '#2F398A',
-    paddingHorizontal: 20,
+    paddingHorizontal: '20%',
     flexDirection: 'row',
     position: 'absolute',
     bottom: 0,
@@ -420,14 +428,16 @@ const styles = StyleSheet.create({
   },
   reservetext: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '600',
-    marginRight: 80,
+    marginRight: '10%',
   },
   reservebutton: {
     backgroundColor: '#F9833A',
-    paddingVertical: 10,
+    alignContent: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 30,
+    paddingVertical: 10,
     height: 40,
     marginTop: -12,
     borderRadius: 100,
@@ -471,7 +481,7 @@ const styles = StyleSheet.create({
   timepickercontainer: {
     width: '100%',
     alignItems: 'center',
-    marginVertical: 30,
+    marginVertical: 20,
   },
   indentline: {
     borderWidth: 1,
@@ -494,6 +504,11 @@ const styles = StyleSheet.create({
   itemtext2: {
     fontSize: 12,
     fontWeight: '600'
+  },
+  itemtext3: {
+    fontSize: 12,
+    fontWeight: '600', 
+    color: '#2F398A',
   },
   radiocontianer:{
     flexDirection: 'row',
