@@ -46,13 +46,38 @@ export const getMechanics = async (): Promise<IMechanic[]> => {
 
 export const createAppointment = async (appointmentData: ICreateAppointmentRequest): Promise<ICreateAppointmentResponse> => {
   try {
+    let body: any;
+    let headers: Record<string, string> = {};
+
+    if (appointmentData.proof_image_url?.startsWith('file://')) {
+      const formData = new FormData();
+      formData.append('customer_id', appointmentData.customer_id.toString());
+      formData.append('service_id', appointmentData.service_id.toString());
+      if (appointmentData.mechanic_id) formData.append('mechanic_id', appointmentData.mechanic_id.toString());
+      formData.append('schedule_date', appointmentData.schedule_date);
+      formData.append('schedule_time', appointmentData.schedule_time);
+      if (appointmentData.payment_method) formData.append('payment_method', appointmentData.payment_method);
+
+      formData.append('proof_image', {
+        uri: appointmentData.proof_image_url,
+        name: `payment_${Date.now()}.jpg`,
+        type: 'image/jpeg',
+      } as any);
+
+      body = formData;
+      headers['Content-Type'] = 'multipart/form-data';
+    } else {
+      body = JSON.stringify(appointmentData);
+      headers['Content-Type'] = 'application/json';
+    }
+
     const response = await apiFetch('/appointment/createAppointment', {
       method: 'POST',
-      body: JSON.stringify(appointmentData),
+      body,
+      headers,
     });
 
     console.log("Na send na ang request na", response);
-
     return response as ICreateAppointmentResponse;
 
   } catch (error: any) {
@@ -61,7 +86,8 @@ export const createAppointment = async (appointmentData: ICreateAppointmentReque
       customer_id: 0,
       service_id: 0,
       mechanic_id: null,
-      scheduled_date: "",
+      schedule_date: "",
+      schedule_time: "",
       status: "",
       created_at: "",
       error: error.message || "Network error",

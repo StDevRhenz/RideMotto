@@ -35,6 +35,7 @@
     "@types/helmet": "^0.0.48",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
+    "@types/multer": "^2.0.0",
     "@types/node": "^24.7.2",
     "@types/nodemailer": "^7.0.2",
     "@types/pg": "^8.15.5",

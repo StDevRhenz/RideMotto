@@ -25,8 +25,4 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Routes
 app.use("/api", routes);
 
-app.get('/test-image', (req, res) => {
-  res.sendFile(path.join(__dirname, '../uploads/services/underbone_service.png'));
-});
-
 export default app;

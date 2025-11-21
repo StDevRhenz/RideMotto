@@ -60,11 +60,27 @@ CREATE TABLE IF NOT EXISTS appointments (
     mechanic_id INT REFERENCES users(user_id) NULL, -- Eto bago
     -- mechanic_id INT REFERENCES mechanics_users(mechanic_id) NULL, -- Eto bago
     service_id INT REFERENCES services(service_id),
-    schedule_date TIMESTAMP,
+    schedule_date DATE NOT NULL,
+    schedule_time TIME NOT NULL,
     status VARCHAR(30) DEFAULT 'Pending', -- Pending, Confirmed, Completed, Failed, Cancelled
     updated_by INT REFERENCES users(user_id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- =========================
+-- SERVICE PAYMENTS TABLE
+-- =========================
+CREATE TABLE IF NOT EXISTS service_payments (
+    payment_id SERIAL PRIMARY KEY,
+    appointment_id INT REFERENCES appointments(appointment_id),
+    customer_id INT REFERENCES users(user_id),
+    mechanic_id INT REFERENCES users(user_id) NULL,
+    service_price NUMERIC(10,2) NOT NULL,
+    payment_method VARCHAR(50),
+    payment_status VARCHAR(30) DEFAULT 'unpaid', -- (unpaid, paid, failed)
+    paid_at TIMESTAMP DEFAULT NOW(),
+    proof_image_url TEXT
 );
 
 -- =========================
@@ -114,19 +130,7 @@ CREATE TABLE IF NOT EXISTS product_sales (
     sale_date TIMESTAMP DEFAULT NOW()
 );
 
--- =========================
--- SERVICE PAYMENTS TABLE
--- =========================
-CREATE TABLE IF NOT EXISTS service_payments (
-    payment_id SERIAL PRIMARY KEY,
-    appointment_id INT REFERENCES appointments(appointment_id),
-    customer_id INT REFERENCES users(user_id),
-    mechanic_id INT REFERENCES users(user_id),
-    service_price NUMERIC(10,2) NOT NULL,
-    payment_method VARCHAR(50),
-    payment_status VARCHAR(30) DEFAULT 'unpaid',
-    paid_at TIMESTAMP DEFAULT NOW()
-);
+
 
 -- =========================
 -- RESCUE PAYMENTS TABLE

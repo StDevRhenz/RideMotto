@@ -21,18 +21,23 @@ export type RootStackParams = {
     // , mechanics: IMechanic[] 
   };
   PaymentTabnavigator: undefined;
+  
   CustomerBookingConfirmation: {
     service: Service;
     selectedMechanic: IMechanic | null;
     selectedDate: string;
+    selectedTime: string;
     price: string | number;
+    paymentMethod: string;
   };
   
   CustomerBookingPayment: {
     service: Service;
     selectedMechanic: IMechanic | null;
     selectedDate: string;
-    price: number | string;
+    // price: number | string;
+    paymentMethod: string;
+    selectedTime: string;
   };
   CustomerBookingStatus: undefined;
   CustomerHomeMain: undefined;

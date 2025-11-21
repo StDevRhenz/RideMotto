@@ -85,9 +85,11 @@ export interface ICreateAppointmentRequest{
     customer_id: number; 
     service_id: number;
     mechanic_id?: number;
-    scheduled_date: string;
+    schedule_date: string;
+    schedule_time: string;
     status?: string;
-
+    payment_method?: string;
+    proof_image_url?: string;
     // pending?: boolean; // pending, confirmed, completed, cancelled
 }
 
@@ -96,7 +98,8 @@ export interface ICreateAppointmentResponse{
     customer_id: number; 
     service_id: number;
     mechanic_id?: number | null;
-    scheduled_date: string;
+    schedule_date: string;
+    schedule_time: string;
     status: string;
     created_at: string;
     error?: string;
@@ -119,9 +122,18 @@ export interface IGetAppointmentUserResponse {
     mechanic_firstname?: string;
     mechanic_lastname?: string;
     schedule_date: string;
+    schedule_time: string;
     status: string;
     created_at: string;
     updated_at: string;
+
+    // Payment info
+    payment_id?: number;
+    payment_amount?: number;
+    payment_method?: string;
+    payment_status?: string;
+    paid_at?: string;
+    proof_image_url?: string;
 }
 
 export interface IGetAppointmentUserResponseWrapper {
@@ -148,6 +160,7 @@ export interface IUpdateAppointmentRequest{
     customer_id?: number;
     service_id?: number;
     schedule_date?: string;
+    schedule_time?: string;
     created_at?: string;
     updated_at?: string; 
     status?: string;
@@ -159,7 +172,8 @@ export interface IUpdateAppointmentResponse{
     mechanic_id?: number;
     customer_id: number;
     service_id: number;
-    scheduled_date: string;
+    schedule_date: string;
+    schedule_time: string;
     status: string;
     created_at: string;
     updated_at: string;

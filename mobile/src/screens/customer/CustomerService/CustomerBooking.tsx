@@ -1,11 +1,12 @@
 // Dito na ung page na mag bobook si Customer #2
 import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform } from 'react-native';
 import React, { useState, useEffect } from 'react';
-
+import { RadioButton } from 'react-native-paper';
 // Navigation
 import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import PriceIcon from '../../../../assets/icons/priceicon.svg';
 
 // Safe area + Calendar
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,9 +25,20 @@ const BASE_URL = `${IP_ADDRESS}`;
 const CustomerBooking = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'CustomerBooking'>>();
+  const insets = useSafeAreaInsets();
+  const RESERVE_BAR_HEIGHT = 100;
   const [mechanics, setMechanics] = useState<IMechanic[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const today = new Date();
+  // const [value, setValue] = React.useState('first');
+  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [selectedTime, setSelectedTime] = useState<string>("");
+  const [selectedMechanic, setSelectedMechanic] = useState<IMechanic | null>(null);
+  const [errorMsg, setErrorMsg] = useState<{ mechanic?: boolean; date?: boolean; time?: boolean, payment?: boolean; }>({});
+  const [time, setTime] = useState(new Date());
+  const [show, setShow] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<string>("");
+  
   const { service
     // , mechanics 
   }: { service: any; 
@@ -50,9 +62,6 @@ const CustomerBooking = () => {
     fetchMechanics();
   }, []);
 
-
-  const today = new Date();
-  
   const formatDate = (date: Date) => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -61,73 +70,98 @@ const CustomerBooking = () => {
   };
 
   const todayString = formatDate(today);
+
   const currentMonthEnd = formatDate(
     new Date(today.getFullYear(), today.getMonth() + 1, 0)
   );
   
-
-
-  const [selectedDate, setSelectedDate] = useState<string>("");
-  const [selectedMechanic, setSelectedMechanic] = useState<IMechanic | null>(null);
-  const [errorMsg, setErrorMsg] = useState<{ mechanic?: boolean; date?: boolean }>({});
-
-  const insets = useSafeAreaInsets();
-  const RESERVE_BAR_HEIGHT = 100;
-
   const handleReserve = () => {
-    const errors = { mechanic: false, date: false };
+    const errors = { 
+      mechanic: false, 
+      date: false, 
+      time: false,
+      payment: false,
+
+    };
 
     if (!selectedDate) {
       errors.date = true;
-    } else {
-      errors.date = false;
+    }
+
+    if (!selectedTime) {
+      errors.time = true;
+    }
+
+    if (!paymentMethod) {
+      errors.payment = true;
     }
 
     setErrorMsg(errors);
 
-    if (!errors.date) {
-      if (selectedMechanic === null) {
-        console.log("User selected mechanic: Any");
-      } else {
-        console.log("User selected mechanic:", selectedMechanic);
-      }
+    if (errors.date || errors.time) return;
 
-      console.log("User selected date:", selectedDate);
-      // console.log(`${selectedMechanic?.user_id}`);
-
-      navigation.navigate('CustomerBookingConfirmation', {
-        service,
-        selectedMechanic,
-        selectedDate,
-        price: service.price,
-      });
+    if (selectedMechanic === null) {
+      console.log("User selected mechanic: Any");
+    } else {
+      console.log("User selected mechanic:", selectedMechanic);
     }
+
+    console.log("User selected date:", selectedDate);
+    console.log("User selected time:", selectedTime);
+
+    // Navigate to next page with all data
+    navigation.navigate('CustomerBookingConfirmation', {
+      service,
+      selectedMechanic,
+      selectedDate,
+      selectedTime,
+      price: service.price,
+      paymentMethod
+    });
   };
-    const [time, setTime] = useState(new Date());
-    const [show, setShow] = useState(false);
-     const onChange = (event: DateTimePickerEvent, date?: Date) => {
+
+
+  const onChange = (event: DateTimePickerEvent, date?: Date) => {
     if (event.type === "dismissed") {
-      // user cancelled → just close
       setShow(false);
       return;
     }
 
     if (date) {
-      setShow(Platform.OS === 'ios'); // keep open inline on iOS
+      const now = new Date();
+
+      // If selected date is today, prevent past times
+      if (selectedDate === formatDate(now) && date < now) {
+        alert("You cannot select a time earlier than now.");
+        return;
+      }
+
+      setShow(Platform.OS === 'ios');
       setTime(date);
+
+      // Format time in AM/PM
+      let hours = date.getHours();
+      const minutes = date.getMinutes().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12; // 0 becomes 12
+      const formattedTime = `${hours}:${minutes} ${ampm}`;
+      setSelectedTime(formattedTime);
+
+      console.log("Selected time (raw Date object):", date);
+      console.log("Formatted time (AM/PM):", formattedTime);
     }
   };
 
+
   return (
     <SafeAreaView style={styles.container}>
-      {/* Back Button */}
       <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()} />
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Service Image */}
         <View style={styles.headersection}>
           {service?.image_url ? (
             <Image
@@ -199,22 +233,24 @@ const CustomerBooking = () => {
           </View>
         </View>
         <View style={styles.timepickercontainer}>
-          <Text style={styles.chooseMechanicText}>Schedule Time</Text>
-          {/* <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
-            <Text style={styles.buttonText}>Selected: {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
-          </TouchableOpacity> */}
-              {Platform.OS === 'ios' ? (
+          <Text style={styles.chooseMechanicText}>
+            Schedule Time {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
+          </Text>
+          {Platform.OS === 'ios' ? (
             <DateTimePicker
               value={time}
               mode="time"
-              display="spinner" // iOS 14+ only
+              display="spinner"
               onChange={onChange}
             />
           ) : (
             <>
-               <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
-                <Text style={styles.buttonText}>Selected: {time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Text>
+              <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
+                <Text style={styles.buttonText}>
+                  {selectedTime ? selectedTime.slice(0,5) : "Select Time"}
+                </Text>
               </TouchableOpacity>
+
               {show && (
                 <DateTimePicker
                   value={time}
@@ -226,6 +262,30 @@ const CustomerBooking = () => {
             </>
           )}
         </View>
+
+            {/* payment method */}
+            <View style={styles.bookingitemcontainer}>
+              {/* <PriceIcon width={24} height={24} /> */}
+              <View style={styles.iconseparator}>
+                <Text style={styles.itemtext1}>
+                  Payment Method {errorMsg.payment && <Text style={{ color: 'red', marginTop: 4 }}>*</Text>}
+                </Text>
+                <RadioButton.Group 
+                  onValueChange={newValue => setPaymentMethod(newValue)} 
+                  value={paymentMethod}
+                >
+                  <View style={styles.radiocontianer}>
+                    <Text style={styles.itemtext2}>G-cash</Text>
+                    <RadioButton value="Gcash" />
+                  </View>
+                  <View style={styles.radiocontianer}>
+                    <Text style={styles.itemtext2}>Cash on Delivery</Text>
+                    <RadioButton value="CashOnDelivery" />
+                  </View>
+                </RadioButton.Group>
+              </View>
+            </View>
+
             
       </ScrollView>
 
@@ -413,4 +473,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginVertical: 30,
   },
+  indentline: {
+    borderWidth: 1,
+    borderColor: '#DFE2FF',
+    marginVertical: 15
+  },
+  bookingitemcontainer: {
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  iconseparator: {
+    marginLeft: 20,
+  },
+  itemtext1: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 10,
+    color: '#2F398A',
+  },
+  itemtext2: {
+    fontSize: 12,
+    fontWeight: '600'
+  },
+  radiocontianer:{
+    flexDirection: 'row',
+    alignItems: 'center',
+  }
 });

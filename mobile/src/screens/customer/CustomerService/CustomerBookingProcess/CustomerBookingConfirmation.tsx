@@ -20,144 +20,124 @@ const CustomerBookingConfirmation = () => {
 
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   //bakaa need lang for radio button
-  const [value, setValue] = React.useState('first');
+  // const [value, setValue] = React.useState('first');
 
   // Get params sent from previous page
   const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingConfirmation'>>();
-  const { service, selectedMechanic, selectedDate, price } = route.params;
+  const { service, selectedMechanic, selectedDate, selectedTime, paymentMethod } = route.params;
 
-  const bookingInfo = [
-    {
-      id: "1",
-      Servicebooked: service.name,
-      MechanicChosen: selectedMechanic
-        ? `${selectedMechanic.firstname} ${selectedMechanic.lastname}`
-        : "Any",
-      Datebooked: selectedDate,
-      price: price,
-    },
-  ];
+  // const bookingInfo = [
+  //   {
+  //     id: "1",
+  //     servicebooked: service.name,
+  //     mechanicChosen: selectedMechanic
+  //       ? `${selectedMechanic.firstname} ${selectedMechanic.lastname}`
+  //       : "Any",
+  //     datebooked: selectedDate,
+  //     timebooked: selectedTime,           // <-- add selected time
+  //     price: price,
+  //     paymentMethod: paymentMethod,       // <-- add payment method
+  //   },
+  // ];
+
+
 
   return (
-    <View style={styles.container}>
+<View style={styles.container}>
+  {/* Back Button */}
+  <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '100%', height: 50 }}>
+    <TouchableOpacity onPress={() => navigation.goBack()}>
+      <Xbutton style={{ width: 20, height: 20 }} />
+    </TouchableOpacity>
+  </View>
 
-      {/* UPPER SECTION */}
-      <View style={styles.UpperSection}>
-        <View
-          style={{
-            justifyContent: 'flex-end',
-            alignItems: 'flex-end',
-            width: '100%',
-            height: 40,
-            marginBottom: 50
-          }}
-        >
-          <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Xbutton style={{ width: 20, height: 20 }} />
-          </TouchableOpacity>
-        </View>
+  <View style={styles.UpperSection}>
+    <Text style={styles.UpperText}>Review and Confirm</Text>
+  </View>
 
-        <Text style={styles.UpperText}>Review and Confirm</Text>
+  <View style={styles.containerbox}>
+    {/* SERVICE BOOKED */}
+    <View style={styles.bookingitemcontainer}>
+      <ServiceBookedIcon width={24} height={24} />
+      <View style={styles.iconseparator}>
+        <Text style={styles.itemtext1}>Service Booked</Text>
+        <Text style={styles.itemtext2}>{service.name}</Text>
       </View>
-
-      {/* BOOKING INFO */}
-      <View style={styles.containerbox}>
-        {bookingInfo.map((bookingInfo) => (
-          <View key={bookingInfo.id}>
-
-            {/* SERVICE BOOKED */}
-            <View style={styles.bookingitemcontainer}>
-              <ServiceBookedIcon width={24} height={24} />
-              <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>Service Booked</Text>
-                <Text style={styles.itemtext2}>{bookingInfo.Servicebooked}</Text>
-              </View>
-            </View>
-
-            <View style={styles.indentline} />
-
-            {/* MECHANIC */}
-            <View style={styles.bookingitemcontainer}>
-              <MechanicChosenIcon width={24} height={24} />
-              <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>Mechanic</Text>
-                <Text style={styles.itemtext2}>{bookingInfo.MechanicChosen}</Text>
-              </View>
-            </View>
-
-            <View style={styles.indentline} />
-
-            {/* DATE */}
-            <View style={styles.bookingitemcontainer}>
-              <DateIcon width={24} height={24} />
-              <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>Date & Time</Text>
-                <Text style={styles.itemtext2}>{bookingInfo.Datebooked}</Text>
-              </View>
-            </View>
-
-            <View style={styles.indentline} />
-
-            {/* PRICE */}
-            <View style={styles.bookingitemcontainer}>
-              <PriceIcon width={24} height={24} />
-              <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>Price</Text>
-                <Text style={styles.itemtext2}>₱{bookingInfo.price}</Text>
-              </View>
-            </View>
-
-            <View style={styles.indentline} />
-            {/* payment method */}
-            <View style={styles.bookingitemcontainer}>
-              <PriceIcon width={24} height={24} />
-              <View style={styles.iconseparator}>
-                <Text style={styles.itemtext1}>Payment Method</Text>
-                <RadioButton.Group onValueChange={newValue => setValue(newValue)} value={value}>
-                  <View style={styles.radiocontianer}>
-                    <Text style={styles.itemtext2}>G-cash</Text>
-                    <RadioButton value="Gcash" />
-                  </View>
-                  <View style={styles.radiocontianer}>
-                    <Text style={styles.itemtext2}>Cash on Delivery</Text>
-                    <RadioButton value="CashOnDelivery" />
-                  </View>
-                </RadioButton.Group>
-              </View>
-            </View>
-
-
-          </View>
-        ))}
-      </View>
-
-      {/* STICKY BOTTOM */}
-      <View style={styles.stickybottom}>
-        <View style={styles.progresscontainer}>
-          <View style={styles.progressStep1} />
-          <View style={styles.progressStep2} />
-          <View style={styles.progressStep3} />
-        </View>
-
-        <View style={styles.buttoncontainer}>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.navigate('CustomerBookingPayment', { service, selectedMechanic, selectedDate, price})}>
-            <Text style={styles.buttonText}>Next</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
     </View>
+
+    <View style={styles.indentline} />
+
+    {/* MECHANIC */}
+    <View style={styles.bookingitemcontainer}>
+      <MechanicChosenIcon width={24} height={24} />
+      <View style={styles.iconseparator}>
+        <Text style={styles.itemtext1}>Mechanic</Text>
+        <Text style={styles.itemtext2}>
+          {selectedMechanic ? `${selectedMechanic.firstname} ${selectedMechanic.lastname}` : "Any"}
+        </Text>
+      </View>
+    </View>
+
+    <View style={styles.indentline} />
+
+    {/* DATE & TIME */}
+    <View style={styles.bookingitemcontainer}>
+      <DateIcon width={24} height={24} />
+      <View style={styles.iconseparator}>
+        <Text style={styles.itemtext1}>Date & Time</Text>
+        <Text style={styles.itemtext2}>{selectedDate} {selectedTime}</Text>
+      </View>
+    </View>
+
+    <View style={styles.indentline} />
+
+    {/* PAYMENT METHOD */}
+    <View style={styles.bookingitemcontainer}>
+      <PriceIcon width={24} height={24} />
+      <View style={styles.iconseparator}>
+        <Text style={styles.itemtext1}>Payment Method</Text>
+        <Text style={styles.itemtext2}>{paymentMethod}</Text>
+      </View>
+    </View>
+
+    <View style={styles.indentline} />
+
+    {/* PRICE */}
+    <View style={styles.bookingitemcontainer}>
+      <PriceIcon width={24} height={24} />
+      <View style={styles.iconseparator}>
+        <Text style={styles.itemtext1}>Price</Text>
+        <Text style={styles.itemtext2}>₱{service.price}</Text>
+      </View>
+    </View>
+  </View>
+
+  {/* STICKY BOTTOM */}
+  <View style={styles.stickybottom}>
+    <View style={styles.progresscontainer}>
+      <View style={styles.progressStep1} />
+      <View style={styles.progressStep2} />
+      <View style={styles.progressStep3} />
+    </View>
+
+    <View style={styles.buttoncontainer}>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => navigation.navigate('CustomerBookingPayment', 
+        { service, 
+        selectedMechanic, 
+        selectedDate, 
+        selectedTime, 
+        paymentMethod 
+        })}>
+        <Text style={styles.buttonText}>Next</Text>
+      </TouchableOpacity>
+    </View>
+  </View>
+</View>
   );
 };
 
-
-            //   service,
-            //   selectedMechanic,
-            //   selectedDate,
-            //   price,
-            // })}
 export default CustomerBookingConfirmation;
 
 const styles = StyleSheet.create({
@@ -188,9 +168,7 @@ const styles = StyleSheet.create({
   },
   UpperSection: {
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 40,
-    marginBottom: 20,
+    padding: 15,
   },
   indentline: {
     borderWidth: 1,
@@ -208,7 +186,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 40,
     marginHorizontal: 20,
-    marginTop: -20,
+    // marginTop: -20, haha bat ka naglagay negative dito
     height: 480,
   },
   bookingitemcontainer: {
@@ -262,4 +240,26 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   }
-})
+});
+
+
+
+
+            {/* <View style={styles.indentline} /> */}
+            {/* payment method */}
+            {/* <View style={styles.bookingitemcontainer}>
+              <PriceIcon width={24} height={24} />
+              <View style={styles.iconseparator}>
+                <Text style={styles.itemtext1}>Payment Method</Text>
+                <RadioButton.Group onValueChange={newValue => setValue(newValue)} value={value}>
+                  <View style={styles.radiocontianer}>
+                    <Text style={styles.itemtext2}>G-cash</Text>
+                    <RadioButton value="Gcash" />
+                  </View>
+                  <View style={styles.radiocontianer}>
+                    <Text style={styles.itemtext2}>Cash on Delivery</Text>
+                    <RadioButton value="CashOnDelivery" />
+                  </View>
+                </RadioButton.Group>
+              </View>
+            </View> */}

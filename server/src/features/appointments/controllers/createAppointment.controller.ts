@@ -4,7 +4,21 @@ import { createAppointmentService } from "../services/createAppointment.service"
 
 export const createAppointmentController = async (req: Request, res: Response) => {
   try {
-    const appointmentData: ICreateAppointmentRequest = req.body;
+    let proofImagePath;
+
+    if (req.file) {
+      proofImagePath = `/uploads/payments/${req.file.filename}`;
+    }
+
+    const appointmentData: ICreateAppointmentRequest = {
+      customer_id: req.body.customer_id,
+      service_id: req.body.service_id,
+      mechanic_id: req.body.mechanic_id,
+      schedule_date: req.body.schedule_date,
+      schedule_time: req.body.schedule_time,
+      payment_method: req.body.payment_method,
+      proof_image_url: proofImagePath,
+    };
 
     const result = await createAppointmentService(appointmentData);
 
@@ -13,6 +27,7 @@ export const createAppointmentController = async (req: Request, res: Response) =
     }
 
     return res.status(200).json(result);
+
   } catch (error: any) {
     return res.status(500).json({
       message: "An unexpected server error occurred",

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, TouchableOpacity, Alert, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
@@ -8,6 +8,9 @@ import { CommonActions } from '@react-navigation/native';
 import { IGetAppointmentUserResponse, Service } from '../../types/serviceInterface';
 import { getAppointmentDetails } from '../../services/workingservice.Service';
 import { useAuthStore } from '../../store/useAuthStore';
+import IP_ADDRESS from "../../api/IpAddress"; 
+
+const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -51,20 +54,11 @@ const CustomerHistory = () => {
     .filter(item => (filterStatus === 'All' ? true : item.status === filterStatus))
     .sort((a, b) => {
       if (filterStatus === 'All') {
-        return new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime();
-      } else {
-        return 0;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
+      return 0;
     });
 
-  // const handleService = () => {
-  //   navigation.dispatch(
-  //     CommonActions.navigate({
-  //       name: 'Home',
-  //       params: { screen: 'CustomerService' },
-  //     })
-  //   );
-  // };
 
   const handleService = (service: Service) => {
     Alert.alert(
@@ -94,8 +88,17 @@ const CustomerHistory = () => {
   };
 
   const handleViewSched = () => {
-
+    //hindi pa nagagawa hehehehe
   }
+
+const formatTimeToAMPM = (time24: string) => {
+  const [hourStr, minuteStr] = time24.split(":");
+  let hour = parseInt(hourStr, 10);
+  const minute = minuteStr;
+  const ampm = hour >= 12 ? "PM" : "AM";
+  hour = hour % 12 || 12; // convert 0 => 12
+  return `${hour}:${minute} ${ampm}`;
+};
 
 
 
@@ -284,36 +287,58 @@ const CustomerHistory = () => {
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
+          <View style={[styles.modalContainer, { maxHeight: '80%' }]}>
             <Text style={styles.modalTitle}>Appointment Details</Text>
 
-            {selectedAppointment && (
-              <>
-                <Text style={styles.modalLabel}>Service:</Text>
-                <Text style={styles.modalValue}>{selectedAppointment.service_name}</Text>
+              <ScrollView
+                contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 15 }}
+                showsVerticalScrollIndicator={true}
+              >
+              {selectedAppointment && (
+                <>
+                  <Text style={styles.modalLabel}>Service:</Text>
+                  <Text style={styles.modalValue}>{selectedAppointment.service_name}</Text>
 
-                <Text style={styles.modalLabel}>Mechanic:</Text>
-                <Text style={styles.modalValue}>
-                  {selectedAppointment.mechanic_firstname && selectedAppointment.mechanic_lastname
-                    ? `${selectedAppointment.mechanic_firstname} ${selectedAppointment.mechanic_lastname}`
-                    : "Any mechanic"}
-                </Text>
+                  <Text style={styles.modalLabel}>Mechanic:</Text>
+                  <Text style={styles.modalValue}>
+                    {selectedAppointment.mechanic_firstname && selectedAppointment.mechanic_lastname
+                      ? `${selectedAppointment.mechanic_firstname} ${selectedAppointment.mechanic_lastname}`
+                      : "Any mechanic"}
+                  </Text>
 
-                <Text style={styles.modalLabel}>Schedule:</Text>
-                <Text style={styles.modalValue}>
-                  {formatDate(selectedAppointment.schedule_date)}
-                </Text>
+                  <Text style={styles.modalLabel}>Schedule:</Text>
+                  <Text style={styles.modalValue}>
+                    {formatDate(selectedAppointment.schedule_date)} {formatTimeToAMPM(selectedAppointment.schedule_time)}
+                  </Text>
 
-                <Text style={styles.modalLabel}>Price:</Text>
-                <Text style={styles.modalValue}>₱ {selectedAppointment.service_price}</Text>
+                  <Text style={styles.modalLabel}>Price:</Text>
+                  <Text style={styles.modalValue}>₱ {selectedAppointment.service_price}</Text>
 
-                <Text style={styles.modalLabel}>Status:</Text>
-                <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
+                  <Text style={styles.modalLabel}>Status:</Text>
+                  <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
 
-                <Text style={styles.modalLabel}>Created At:</Text>
-                <Text style={styles.modalValue}>{formatDate(selectedAppointment.created_at)}</Text>
-              </>
-            )}
+                  <Text style={styles.modalLabel}>Payment Method:</Text>
+                  <Text style={styles.modalValue}>{selectedAppointment.payment_method || "N/A"}</Text>
+
+                  <Text style={styles.modalLabel}>Payment Status:</Text>
+                  <Text style={styles.modalValue}>{selectedAppointment.payment_status || "Unpaid"}</Text>
+
+                  {selectedAppointment.proof_image_url && (
+                    <>
+                      <Text style={styles.modalLabel}>Proof of Payment:</Text>
+                      <Image
+                        source={{ uri: `${BASE_URL}${selectedAppointment.proof_image_url}` }}
+                        style={{ width: 200, height: 200, marginVertical: 5 }}
+                        resizeMode="contain"
+                      />
+                    </>
+                  )}
+
+                  <Text style={styles.modalLabel}>Created At:</Text>
+                  <Text style={styles.modalValue}>{formatDate(selectedAppointment.created_at)}</Text>
+                </>
+              )}
+            </ScrollView>
 
             <TouchableOpacity
               style={styles.modalCloseButton}
@@ -325,6 +350,7 @@ const CustomerHistory = () => {
           </View>
         </View>
       </Modal>
+
 
     </SafeAreaView>
   );
