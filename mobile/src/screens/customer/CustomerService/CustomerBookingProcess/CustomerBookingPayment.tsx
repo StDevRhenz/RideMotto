@@ -8,10 +8,12 @@ import { RootStackParams } from '../../../../navigation/navigation.type';
 import { createAppointment } from '../../../../services/workingservice.Service';
 import { getUserSession } from "../../../../utils/authStorage";
 
+import Logo from '../../../../../assets/icons/Logo.svg';
 import Backbuttonicon from '../../../../../assets/icons/backButton.svg';
 import Xbutton from '../../../../../assets/icons/xicon.svg';
 import Gcash from '../../../../../assets/images/jicas.jpeg';
 import { ICreateAppointmentRequest } from '../../../../types/serviceInterface';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const CustomerBookingPayment = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -75,7 +77,7 @@ const CustomerBookingPayment = () => {
       if (response.error) 
         return console.log("Failed to create appointment:", response.error);
 
-      navigation.navigate('CustomerBookingStatus');
+      navigation.navigate('CustomerBookingStatus', { paymentMethod, service });
 
     } catch (error: any) {
       setLoading(false);
@@ -84,7 +86,7 @@ const CustomerBookingPayment = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Header */}
         <View style={styles.headerButtons}>
@@ -96,18 +98,20 @@ const CustomerBookingPayment = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Title & Amount */}
-        <Text style={styles.texttopay1}>Scan to pay</Text>
-        <Text style={styles.texttopay2}>Amount: PHP {service.price}</Text>
-
-        {/* Gcash Image */}
-        <View style={styles.gcashcontainer}>
-          <Image source={Gcash} style={styles.image} />
-        </View>
-
+    
         {/* Conditional Proof of Payment */}
         {paymentMethod === "Gcash" && (
           <View style={styles.proofContainer}>
+              {/* Title & Amount */}
+          <Text style={styles.texttopay1}>Scan to pay</Text>
+          <Text style={styles.texttopay2}>Amount: PHP {service.price}</Text>
+
+          {/* Gcash Image */}
+          <View style={styles.gcashcontainer}>
+            <Image source={Gcash} style={styles.image} />
+          </View>
+
+
             {proofImage ? (
               <>
                 <Image source={{ uri: proofImage }} style={styles.proofImage} />
@@ -120,6 +124,18 @@ const CustomerBookingPayment = () => {
                 <Text style={styles.uploadButtonText}>Upload Proof of Payment</Text>
               </TouchableOpacity>
             )}
+          </View>
+        )}
+
+        {paymentMethod === "Cash" && (
+          <View style={styles.proofContainer}>
+          <View style={styles.content}>
+          <Logo width={90} height={90} style={{ marginBottom: 16, }} />
+          <Text style={styles.title}>Your Booking Is Being Processed</Text>
+          <Text style={styles.subtitle}>
+            We're in the process of your reservation and we'll notify your mechanic. Expect your reservation to be approved within the day between the time period of 5:00 AM till 5:00 PM. Check your history for updates.
+          </Text>
+        </View>
           </View>
         )}
 
@@ -141,7 +157,7 @@ const CustomerBookingPayment = () => {
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -168,4 +184,24 @@ const styles = StyleSheet.create({
   progressStep2: { backgroundColor: '#2F398A', height: 8, width: '30%', borderRadius: 4 },
   progressStep3: { backgroundColor: '#DFE2FF', height: 8, width: '30%', borderRadius: 4 },
   stickybottom: { position: 'absolute', bottom: 25, left: 0, right: 0, zIndex: 1, elevation: 1 },
+  title: {
+    fontSize: 30,
+    fontWeight: '800',
+    color: '#2F398A',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#333',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  content: {
+    flex: 1,
+    padding: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
 });

@@ -86,7 +86,7 @@ const CustomerBookingConfirmation = () => {
       <DateIcon width={24} height={24} />
       <View style={styles.iconseparator}>
         <Text style={styles.itemtext1}>Date & Time</Text>
-        <Text style={styles.itemtext2}>{selectedDate} {selectedTime}</Text>
+        <Text style={styles.itemtext2}>{selectedDate}, {selectedTime}</Text>
       </View>
     </View>
 

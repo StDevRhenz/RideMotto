@@ -39,7 +39,10 @@ export type RootStackParams = {
     paymentMethod: string;
     selectedTime: string;
   };
-  CustomerBookingStatus: undefined;
+  CustomerBookingStatus: {
+    service: Service;
+    paymentMethod: string;
+  };
   CustomerHomeMain: undefined;
   BookingConfirmation: undefined;
   CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };

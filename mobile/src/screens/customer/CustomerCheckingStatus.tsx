@@ -26,6 +26,7 @@ import Rectangle from "../../../assets/icons/topRec.png";
 import { IGetAppointmentUserResponse, IRequestCancellationRequest } from "../../types/serviceInterface";
 import { cancelAppointment } from "../../services/workingservice.Service";
 import { useAuthStore } from '../../store/useAuthStore';
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const CustomerCheckingStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -93,7 +94,7 @@ const CustomerCheckingStatus = () => {
   };
   
   return (
-    <View style={{ flex: 1 }}>
+    <SafeAreaView style={{ flex: 1 }}>
       <Image
         source={Rectangle}
         style={{ width: '100%', height: 50 }}
@@ -175,7 +176,7 @@ const CustomerCheckingStatus = () => {
 
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 };
 

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TouchableOpacity, View, BackHandler } from 'react-native';
 import React, { useCallback } from 'react';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, RouteProp  } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../../../navigation/navigation.type';
 import StepIndicator from '../../../component/StepIndicator';
@@ -9,7 +9,9 @@ import Xbutton from '../../../../../assets/icons/xicon.svg';
 
 const CustomerBookingStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const pricepayed = [ {id: "1", price: "800" },   ];
+  const pricepayed = [ {id: "1", price: "900" },   ];
+    const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingStatus'>>();
+    const { paymentMethod, service } = route.params;
 
   //para pag nag back si user gamit ang back button ng navigator bar, sa home pa din babalik
   useFocusEffect(
@@ -25,6 +27,10 @@ const CustomerBookingStatus = () => {
       return () => backHandler.remove();
     }, [navigation])
   );
+
+
+
+
   //onPress={() =>
   //navigation.reset({
   // index: 0,
@@ -33,15 +39,30 @@ const CustomerBookingStatus = () => {
   //}
   return (
   <View style={styles.container}>
-    <View style={styles.PaymentMessageContainer}>
-      <Text style={styles.PaymentMessageText1}>Pending Payment!</Text>
-      <Text style={styles.PaymentMessageText2}>
-        We are verifying your payment of ₱{pricepayed[0].price}. Please wait while we confirm it.
-      </Text>
-      <Text style={styles.PaymentMessageText3}>
-        Your service request has been received. You can check its status in your history.
-      </Text>
-    </View>
+           {paymentMethod === "Cash" && (
+            <View style={styles.PaymentMessageContainer}>
+              <Text style={styles.PaymentMessageText1}>Pending Confirmation!</Text>
+              <Text style={styles.PaymentMessageText2}>
+                Our staff is currently verifying your schedule and Approval will come soon. For any instances of rejection you may reschedule.
+              </Text>
+              <Text style={styles.PaymentMessageText3}>
+                Your service request will be reviewed. You can check the status of your schedule in your history. Please prepare the exact amount of <Text style={{fontWeight: 800}}>₱{service.price}</Text> for cash payment upon your arrival at our branch.
+              </Text>
+            </View>
+          )}    
+
+          {paymentMethod === "Gcash" && (
+            <View style={styles.PaymentMessageContainer}>
+              <Text style={styles.PaymentMessageText1}>Pending Payment!</Text>
+              <Text style={styles.PaymentMessageText2}>
+                We are verifying your payment of ₱{service.price}. Please wait while we confirm it.
+              </Text>
+              <Text style={styles.PaymentMessageText3}>
+                Your service request has been received. You can check its status in your history.
+              </Text>
+            </View>
+          )}
+   
     <View style={styles.stickybottom}>
       <View style={styles.progresscontainer}>
         <View style={styles.progressStep1} />
@@ -62,6 +83,7 @@ const CustomerBookingStatus = () => {
         </TouchableOpacity>
       </View>
     </View>
+    
   </View>
 
   );
