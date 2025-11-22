@@ -1,5 +1,5 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform, Modal,} from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { RadioButton } from 'react-native-paper';
 // Navigation
@@ -39,7 +39,10 @@ const CustomerBooking = () => {
   const [time, setTime] = useState(new Date());
   const [show, setShow] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<string>("");
-  
+  const [modalVisible, setModalVisible] = useState(false);
+  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
+  const SHIFT_START = 5;   // 6 AM
+  const SHIFT_END = 1;    // 9 PM (exclusive)
   const { service
     // , mechanics 
   }: { service: any; 
@@ -123,36 +126,46 @@ const CustomerBooking = () => {
 
 
   const onChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === "dismissed") {
-      setShow(false);
+  if (event.type === "dismissed") {
+    setShow(false);
+    return;
+  }
+
+  if (date) {
+    const now = new Date();
+
+    // If selected date is today, prevent past times
+    if (selectedDate === formatDate(now) && date < now) {
+      alert("You cannot select a time earlier than now.");
       return;
     }
 
-    if (date) {
-      const now = new Date();
+    // Restrict to 6 AM – 9 PM
+    const hours = date.getHours();
+    if (hours < SHIFT_START || hours >= SHIFT_END) {
+      const startLabel = `${SHIFT_START % 12 || 12}:00 ${SHIFT_START >= 12 ? "PM" : "AM"}`;
+      const endLabel = `${SHIFT_END % 12 || 12}:00 ${SHIFT_END >= 12 ? "PM" : "AM"}`;
 
-      // If selected date is today, prevent past times
-      if (selectedDate === formatDate(now) && date < now) {
-        alert("You cannot select a time earlier than now.");
-        return;
-      }
-
-      setShow(Platform.OS === 'ios');
-      setTime(date);
-
-      // Format time in AM/PM
-      let hours = date.getHours();
-      const minutes = date.getMinutes().toString().padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12;
-      hours = hours ? hours : 12; // 0 becomes 12
-      const formattedTime = `${hours}:${minutes} ${ampm}`;
-      setSelectedTime(formattedTime);
-
-      console.log("Selected time (raw Date object):", date);
-      console.log("Formatted time (AM/PM):", formattedTime);
+      alert(`Bookings are only allowed between ${startLabel} and ${endLabel}.`);
+      return;
     }
-  };
+
+    setShow(Platform.OS === "ios");
+    setTime(date);
+
+    // Format time in AM/PM
+    let displayHours = hours % 12 || 12;
+    const minutes = date.getMinutes().toString().padStart(2, "0");
+    const ampm = hours >= 12 ? "PM" : "AM";
+    const formattedTime = `${displayHours}:${minutes} ${ampm}`;
+
+    setSelectedTime(formattedTime);
+
+    console.log("Selected time (raw Date object):", date);
+    console.log("Formatted time (AM/PM):", formattedTime);
+  }
+};
+
 
 
   return (
@@ -185,26 +198,73 @@ const CustomerBooking = () => {
           )}
 
           {/* Mechanic Dropdown */}
-          <View style={styles.mechanicSection}>
-            <Text style={styles.chooseMechanicText}>
-              Choose Mechanic {errorMsg.mechanic && <Text style={{ color: 'red' }}>*</Text>}
+        <View style={styles.mechanicSection}>
+          <Text style={styles.chooseMechanicText}>
+            Choose Mechanic {errorMsg.mechanic && <Text style={{ color: 'red' }}>*</Text>}
+          </Text>
+
+          {/* Button to open modal */}
+          <TouchableOpacity
+            style={styles.mechanicbutton}
+            onPress={() => setModalVisible(true)}
+          >
+            <Text style={styles.selectButtonText}>
+              {selectedMechanic
+                ? `${selectedMechanic.firstname} ${selectedMechanic.lastname}`
+                : 'Any'}
             </Text>
-            <View style={styles.dropdownContainer}>
-              <Picker
-                selectedValue={selectedMechanic}
-                onValueChange={(value) => setSelectedMechanic(value as IMechanic | null)}
+            <Text style={styles.arrow}>›</Text>
+          </TouchableOpacity>
+
+          {/* Modal for mechanic list */}
+         <Modal
+          visible={modalVisible}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setModalVisible(false)}
+         >
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              {/* Header with Cancel */}
+              <View style={styles.modalHeader}>
+                <Text style={styles.modalTitle}>Choose Mechanic</Text>
+                <TouchableOpacity onPress={() => setModalVisible(false)}>
+                  <Text style={styles.modalCancel}>Cancel</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Any option */}
+              <TouchableOpacity
+                style={styles.modalItem}
+                onPress={() => {
+                  setSelectedMechanic(null);
+                  setModalVisible(false);
+                }}
               >
-                <Picker.Item label="Any" value={null} />
-                {mechanics.map((m) => (
-                  <Picker.Item
-                    key={m.mechanic_id}
-                    label={`${m.firstname} ${m.lastname}${m.specialty ? ` (${m.specialty})` : ''}`}
-                    value={m}
-                  />
-                ))}
-              </Picker>
+                <Text style={styles.modalItemText}>Any</Text>
+              </TouchableOpacity>
+
+              {/* Mechanics list */}
+              {mechanics.map((m) => (
+                <TouchableOpacity
+                  key={m.mechanic_id}
+                  style={styles.modalItem}
+                  onPress={() => {
+                    setSelectedMechanic(m);
+                    setModalVisible(false);
+                  }}
+                >
+                  <Text style={styles.modalItemText}>
+                    {m.firstname} {m.lastname}
+                    {m.specialty ? ` (${m.specialty})` : ''}
+                  </Text>
+                </TouchableOpacity>
+              ))}
             </View>
           </View>
+        </Modal>
+        </View>
+
 
           {/* Calendar */}
           <Text style={styles.scheduleDateLabel}>
@@ -233,6 +293,7 @@ const CustomerBooking = () => {
               }}
             />
           </View>
+          {/* Time Picker */}
             <Text style={styles.chooseMechanicText}>
               Schedule Time {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
             </Text>
@@ -257,7 +318,7 @@ const CustomerBooking = () => {
                   <DateTimePicker
                     value={time}
                     mode="time"
-                    display="default"
+                    display="spinner"
                     onChange={onChange}
                   />
                 )}
@@ -269,22 +330,59 @@ const CustomerBooking = () => {
                 </Text>
             {/* payment method */}
             <View style={styles.bookingitemcontainer}>
-              {/* <PriceIcon width={24} height={24} /> */}
               <View style={styles.iconseparator}>
-                
-                <RadioButton.Group 
-                  onValueChange={newValue => setPaymentMethod(newValue)} 
-                  value={paymentMethod}
+                {/* Button to open modal */}
+              <TouchableOpacity
+                style={styles.paymentButton}
+                onPress={() => setPaymentModalVisible(true)}
+              >
+                <Text style={styles.paymentButtonText}>
+                  {paymentMethod ? paymentMethod : 'Select Payment Method'}
+                </Text>
+                <Text style={styles.paymentArrow}>›</Text>
+              </TouchableOpacity>
+
+                {/* Modal for payment options */}
+                <Modal
+                  visible={paymentModalVisible}
+                  animationType="slide"
+                  transparent
+                  onRequestClose={() => setPaymentModalVisible(false)}
                 >
-                  <View style={styles.radiocontianer}>
-                    <RadioButton value="Gcash" />
-                    <Text style={styles.itemtext3}>G-cash</Text>   
+                  <View style={styles.modalOverlay}>
+                    <View style={styles.modalContent}>
+                      {/* Header with Cancel */}
+                      <View style={styles.modalHeader}>
+                        <Text style={styles.modalTitle}>Select Payment Method</Text>
+                        <TouchableOpacity onPress={() => setPaymentModalVisible(false)}>
+                          <Text style={styles.modalCancel}>Cancel</Text>
+                        </TouchableOpacity>
+                      </View>
+
+                      {/* Gcash option */}
+                      <TouchableOpacity
+                        style={styles.modalItem}
+                        onPress={() => {
+                          setPaymentMethod('Gcash');
+                          setPaymentModalVisible(false);
+                        }}
+                      >
+                        <Text style={styles.modalItemText}>G-cash</Text>
+                      </TouchableOpacity>
+
+                      {/* Cash option */}
+                      <TouchableOpacity
+                        style={styles.modalItem}
+                        onPress={() => {
+                          setPaymentMethod('Cash');
+                          setPaymentModalVisible(false);
+                        }}
+                      >
+                        <Text style={styles.modalItemText}>Cash</Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                  <View style={styles.radiocontianer}>
-                    <RadioButton value="Cash" />
-                    <Text style={styles.itemtext3}>Cash</Text>
-                  </View>
-                </RadioButton.Group>
+                </Modal>
               </View>
             </View>
 
@@ -402,6 +500,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderRadius: 8,
+    marginVertical: 10,
   },
   mechanicSection: {
     marginBottom: 28,
@@ -493,7 +592,7 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   iconseparator: {
-    marginLeft: 20,
+    marginLeft: 0,
   },
   itemtext1: {
     fontSize: 16,
@@ -513,5 +612,75 @@ const styles = StyleSheet.create({
   radiocontianer:{
     flexDirection: 'row',
     alignItems: 'center',
-  }
+  },
+modalOverlay: {
+  flex: 1,
+  backgroundColor: 'rgba(0,0,0,0.5)',
+  justifyContent: 'flex-end',
+},
+modalContent: {
+  backgroundColor: '#fff',
+  borderTopLeftRadius: 16,
+  borderTopRightRadius: 16,
+  paddingVertical: 20,
+  paddingHorizontal: 16,
+  maxHeight: '70%',
+},
+modalItem: {
+  paddingVertical: 14,
+  borderBottomWidth: 1,
+  borderBottomColor: '#eee',
+},
+modalItemText: {
+  fontSize: 16,
+  color: '#2F398A',
+  fontWeight: '500',
+},
+selectButtonText: {
+  color: '#fff',
+  fontSize: 16,
+  fontWeight: '600',
+},
+arrow: {
+  color: '#fff',
+  fontSize: 20,
+  fontWeight: '600',
+},
+paymentButton: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  backgroundColor: '#2F398A',   // same deep blue as mechanic button
+  paddingVertical: 12,
+  paddingHorizontal: 16,
+  borderRadius: 8,
+  width: '100%',                // full width of container
+  marginTop: 10,
+},
+paymentButtonText: {
+  color: '#fff',
+  fontSize: 16,
+  fontWeight: '600',
+},
+paymentArrow: {
+  color: '#fff',
+  fontSize: 20,
+  fontWeight: '600',
+},
+modalHeader: {
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  alignItems: 'center',
+  marginBottom: 12,
+},
+modalTitle: {
+  fontSize: 18,
+  fontWeight: '600',
+  color: '#2F398A',
+},
+modalCancel: {
+  fontSize: 16,
+  color: '#F9833A', // orange accent for cancel
+  fontWeight: '600',
+},
 });

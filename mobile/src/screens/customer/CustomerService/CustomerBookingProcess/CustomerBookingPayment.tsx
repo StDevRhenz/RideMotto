@@ -124,7 +124,7 @@ const CustomerBookingPayment = () => {
         )}
 
         {/* Extra spacing so sticky bottom doesn't overlap */}
-        <View style={{ height: 120 }} />
+        <View style={{ height:120 }} />
       </ScrollView>
 
       {/* Sticky Bottom remains untouched */}
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: 20, paddingHorizontal: 20 },
   headerButtons: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, marginBottom: 20 },
   gcashcontainer: { alignItems: 'center', justifyContent: 'center', marginVertical: 20 },
-  image: { width: 300, height: 450, borderRadius: 10, resizeMode: 'cover' },
+  image: { width: 200, height: 350, borderRadius: 10, resizeMode: 'cover' },
   texttopay1: { fontSize: 22, fontWeight: '800', color: '#2F398A', textAlign: 'center', marginBottom: 5 },
   texttopay2: { fontSize: 16, fontWeight: '600', color: '#2F398A', textAlign: 'center' },
   proofContainer: { alignItems: 'center', marginVertical: 20 },
