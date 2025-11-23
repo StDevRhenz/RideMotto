@@ -1,1 +1,1 @@
-Dito ka na mag Code Kean, Lahat ng Dependencies dito ka na mag start
+nextjs + typescript
