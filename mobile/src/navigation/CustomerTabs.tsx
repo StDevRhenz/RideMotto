@@ -16,6 +16,7 @@ import CustomerBooking from "../screens/customer/CustomerService/CustomerBooking
 //Screens inside History
 import CustomerCheckingStatus from "../screens/customer/CustomerCheckingStatus"
 import CustomerPending from "../screens/customer/CustomerPending";
+import CustomerViewSchedule from "../screens/customer/CustomerViewSchedule";
 
 // Payment Steps
 import CustomerBookingConfirmation from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingConfirmation";
@@ -53,7 +54,8 @@ const History = () => (
     <Stack.Screen name= "CustomerLocation" component={CustomerHistory} />
     <Stack.Screen name="CustomerCheckingStatus" component={CustomerCheckingStatus} />
     <Stack.Screen name="CustomerPending" component={CustomerPending} />
-
+    <Stack.Screen name="CustomerViewSchedule" component={CustomerViewSchedule} />
+    
   </Stack.Navigator>
 );
 
@@ -110,7 +112,8 @@ const CustomerTabs = () => (
         const hideOnScreens = [
           "CustomerLocation",
           "CustomerCheckingStatus",
-          "CustomerPending"
+          "CustomerPending",
+          "CustomerViewSchedule"
         ];
 
         if (hideOnScreens.includes(routeName)) {

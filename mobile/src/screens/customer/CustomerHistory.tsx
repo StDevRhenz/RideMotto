@@ -88,21 +88,17 @@ const CustomerHistory = () => {
   };
 
   const handleViewSched = () => {
-    //hindi pa nagagawa hehehehe
+    navigation.navigate('CustomerViewSchedule');
   }
 
-const formatTimeToAMPM = (time24: string) => {
-  const [hourStr, minuteStr] = time24.split(":");
-  let hour = parseInt(hourStr, 10);
-  const minute = minuteStr;
-  const ampm = hour >= 12 ? "PM" : "AM";
-  hour = hour % 12 || 12; // convert 0 => 12
-  return `${hour}:${minute} ${ampm}`;
-};
-
-
-
-
+  const formatTimeToAMPM = (time24: string) => {
+    const [hourStr, minuteStr] = time24.split(":");
+    let hour = parseInt(hourStr, 10);
+    const minute = minuteStr;
+    const ampm = hour >= 12 ? "PM" : "AM";
+    hour = hour % 12 || 12; // convert 0 => 12
+    return `${hour}:${minute} ${ampm}`;
+  };
 
 
   const formatDate = (raw: string) => {
@@ -219,7 +215,7 @@ const formatTimeToAMPM = (time24: string) => {
             {item.status === 'Confirmed' && (
               <TouchableOpacity
                 style={styles.scheduledButton}
-                // onPress={() => handleViewSched()} WALA PANG LAMAN
+                onPress={() => handleViewSched()}
               >
                 <Text style={styles.scheduledText}>View Schedule →</Text>
               </TouchableOpacity>
