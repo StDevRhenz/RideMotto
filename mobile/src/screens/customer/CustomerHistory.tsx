@@ -23,6 +23,32 @@ const CustomerHistory = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('All');
 
+  const formatTimeToAMPM = (time24: string) => {
+    const [hourStr, minuteStr] = time24.split(":");
+    let hour = parseInt(hourStr, 10);
+    const minute = minuteStr;
+    const ampm = hour >= 12 ? "PM" : "AM";
+    hour = hour % 12 || 12;
+    return `${hour}:${minute} ${ampm}`;
+  };
+
+  const formatDate = (raw: string) => {
+    return new Date(raw).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  };
+
+  const cancelBooking = (appointment: IGetAppointmentUserResponse) => {
+    navigation.navigate('CustomerCheckingStatus', { appointment });
+  };
+
+  const openModal = (appointment: IGetAppointmentUserResponse) => {
+    setSelectedAppointment(appointment);
+    setModalVisible(true);
+  };
+
   const fetchHistory = async () => {
     if (!user?.user_id) return;
 
@@ -50,9 +76,7 @@ const CustomerHistory = () => {
     fetchHistory();
   }, []);
 
-  const filteredAppointments = appointments
-    .filter(item => (filterStatus === 'All' ? true : item.status === filterStatus))
-    .sort((a, b) => {
+  const filteredAppointments = appointments.filter(item => (filterStatus === 'All' ? true : item.status === filterStatus)).sort((a, b) => {
       if (filterStatus === 'All') {
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
@@ -90,34 +114,6 @@ const CustomerHistory = () => {
   const handleViewSched = () => {
     navigation.navigate('CustomerViewSchedule');
   }
-
-  const formatTimeToAMPM = (time24: string) => {
-    const [hourStr, minuteStr] = time24.split(":");
-    let hour = parseInt(hourStr, 10);
-    const minute = minuteStr;
-    const ampm = hour >= 12 ? "PM" : "AM";
-    hour = hour % 12 || 12; // convert 0 => 12
-    return `${hour}:${minute} ${ampm}`;
-  };
-
-
-  const formatDate = (raw: string) => {
-    return new Date(raw).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
-  };
-
-
-  const cancelBooking = (appointment: IGetAppointmentUserResponse) => {
-    navigation.navigate('CustomerCheckingStatus', { appointment });
-  };
-
-  const openModal = (appointment: IGetAppointmentUserResponse) => {
-    setSelectedAppointment(appointment);
-    setModalVisible(true);
-  };
 
   return (
     <SafeAreaView style={styles.container}>

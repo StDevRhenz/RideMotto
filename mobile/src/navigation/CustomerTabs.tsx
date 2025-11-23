@@ -51,7 +51,8 @@ const HomeStack = () => (
 
 const History = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
-    <Stack.Screen name= "CustomerLocation" component={CustomerHistory} />
+    <Stack.Screen name="CustomerHistory" component={CustomerHistory} />
+    <Stack.Screen name="CustomerLocation" component={CustomerHistory} />
     <Stack.Screen name="CustomerCheckingStatus" component={CustomerCheckingStatus} />
     <Stack.Screen name="CustomerPending" component={CustomerPending} />
     <Stack.Screen name="CustomerViewSchedule" component={CustomerViewSchedule} />

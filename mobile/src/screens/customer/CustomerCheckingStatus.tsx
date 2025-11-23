@@ -34,21 +34,21 @@ const CustomerCheckingStatus = () => {
   const { appointment } = route.params;
   const user = useAuthStore(state => state.user);
 
-  useFocusEffect(
-    useCallback(() => {
-      const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'CustomerTabs', params: { screen: 'History' } }],
-        });
-        return true;
-      });
+  // hindi na to need dahil na aayos na ang navigation for History
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+  //       navigation.reset({
+  //         index: 0,
+  //         routes: [{ name: 'CustomerTabs', params: { screen: 'History' } }],
+  //       });
+  //       return true;
+  //     });
 
-      return () => backHandler.remove();
-    }, [navigation])
-  );
-
-  // default handler (you can override by passing a different onPress to the const below)
+  //     return () => backHandler.remove();
+  //   }, [navigation])
+  // );
+  
   const defaultCancel = async (appointment: IGetAppointmentUserResponse) => {
     if (!user) {
       console.log("User not loaded yet");
