@@ -1,8 +1,13 @@
+import { Service, IMechanic, IGetAppointmentUserResponse } from "../types/serviceInterface";
+
 export type RootStackParams = {
   // Auth Stack
   Login: undefined;
   Registration: undefined;
-  ForgotPassword: undefined;
+  ForgotPassword: {
+    isChangePassword?: boolean;
+    currentEmail?: string;
+  };
   Otp: { email: string };
   NewPassword: { email: string };
 
@@ -12,12 +17,43 @@ export type RootStackParams = {
   CustomerLocation: undefined;
   CustomerServiceStatus: undefined;
   CustomerService: undefined;
-  CustomerBooking: undefined;
+  CustomerBooking: { service: Service
+    // , mechanics: IMechanic[] 
+  };
   PaymentTabnavigator: undefined;
-  CustomerBookingConfirmation: undefined;
-  CustomerBookingPayment: undefined;
-  CustomerBookingStatus: undefined;
-
+  
+  CustomerBookingConfirmation: {
+    service: Service;
+    selectedMechanic: IMechanic | null;
+    selectedDate: string;
+    selectedTime: string;
+    price: string | number;
+    paymentMethod: string;
+  };
+  
+  CustomerBookingPayment: {
+    service: Service;
+    selectedMechanic: IMechanic | null;
+    selectedDate: string;
+    // price: number | string;
+    paymentMethod: string;
+    selectedTime: string;
+  };
+  CustomerBookingStatus: {
+    service: Service;
+    paymentMethod: string;
+  };
+  CustomerHomeMain: undefined;
+  BookingConfirmation: undefined;
+  CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };
+  CustomerPending: { appointment: IGetAppointmentUserResponse };
+  CustomerHistory: undefined;
+  CustomerViewSchedule: undefined;
+  
   // Mechanic Tabs
   MechanicTab: undefined;
+  MechanicProfile: undefined;
+  MechanicReservation: undefined;
+  MechanicHistory: undefined;
+  MechanicHome: undefined;
 };

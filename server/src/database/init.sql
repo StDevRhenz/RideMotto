@@ -57,13 +57,30 @@ CREATE TABLE IF NOT EXISTS services (
 CREATE TABLE IF NOT EXISTS appointments (
     appointment_id SERIAL PRIMARY KEY,
     customer_id INT REFERENCES users(user_id),
-    mechanic_id INT REFERENCES users(user_id),
+    mechanic_id INT REFERENCES users(user_id) NULL, -- Eto bago
+    -- mechanic_id INT REFERENCES mechanics_users(mechanic_id) NULL, -- Eto bago
     service_id INT REFERENCES services(service_id),
-    schedule_date TIMESTAMP,
-    status VARCHAR(20) DEFAULT 'pending',
+    schedule_date DATE NOT NULL,
+    schedule_time TIME NOT NULL,
+    status VARCHAR(30) DEFAULT 'Pending', -- Pending, Confirmed, Completed, Failed, Cancelled
     updated_by INT REFERENCES users(user_id),
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- =========================
+-- SERVICE PAYMENTS TABLE
+-- =========================
+CREATE TABLE IF NOT EXISTS service_payments (
+    payment_id SERIAL PRIMARY KEY,
+    appointment_id INT REFERENCES appointments(appointment_id),
+    customer_id INT REFERENCES users(user_id),
+    mechanic_id INT REFERENCES users(user_id) NULL,
+    service_price NUMERIC(10,2) NOT NULL,
+    payment_method VARCHAR(50),
+    payment_status VARCHAR(30) DEFAULT 'unpaid', -- (unpaid, paid, failed)
+    paid_at TIMESTAMP DEFAULT NOW(),
+    proof_image_url TEXT
 );
 
 -- =========================
@@ -90,7 +107,7 @@ CREATE TABLE IF NOT EXISTS tracking (
     mechanic_id INT REFERENCES users(user_id),
     customer_id INT REFERENCES users(user_id),
     staff_id INT REFERENCES users(user_id),
-    status VARCHAR(20) DEFAULT 'en route', -- (en route, arrived, completed)
+    status VARCHAR(30) DEFAULT 'en route', -- (en route, arrived, completed)
     mechanic_lat DECIMAL(9,6),
     mechanic_long DECIMAL(9,6),
     customer_lat DECIMAL(9,6),
@@ -113,19 +130,7 @@ CREATE TABLE IF NOT EXISTS product_sales (
     sale_date TIMESTAMP DEFAULT NOW()
 );
 
--- =========================
--- SERVICE PAYMENTS TABLE
--- =========================
-CREATE TABLE IF NOT EXISTS service_payments (
-    payment_id SERIAL PRIMARY KEY,
-    appointment_id INT REFERENCES appointments(appointment_id),
-    customer_id INT REFERENCES users(user_id),
-    mechanic_id INT REFERENCES users(user_id),
-    service_price NUMERIC(10,2) NOT NULL,
-    payment_method VARCHAR(50),
-    payment_status VARCHAR(20) DEFAULT 'unpaid',
-    paid_at TIMESTAMP DEFAULT NOW()
-);
+
 
 -- =========================
 -- RESCUE PAYMENTS TABLE
@@ -137,6 +142,50 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
     mechanic_id INT REFERENCES users(user_id),
     rescue_fee NUMERIC(10,2) NOT NULL,
     payment_method VARCHAR(50),
-    payment_status VARCHAR(20) DEFAULT 'unpaid',
+    payment_status VARCHAR(30) DEFAULT 'unpaid',
     paid_at TIMESTAMP DEFAULT NOW()
 );
+
+
+
+
+
+-- ETO BAGO FOR AUTOMATIC POPULATE MECHANICS_USERS TABLE
+-- INSERT INTO mechanics_users (user_id)
+-- SELECT u.user_id
+-- FROM users u
+-- LEFT JOIN mechanics_users m ON u.user_id = m.user_id
+-- WHERE u.role = 'mechanic' AND m.user_id IS NULL;
+
+
+
+
+
+-- data for services table
+INSERT INTO services (name, description, price, image_url)
+VALUES
+('CVT CLEANING SERVICE PROMO', 'cvt cleaning for a renewed and maintained cvt engine. 115cc to 160cc', 200, '/uploads/services/cvt_cleaning_service.png'),
+
+('PMS PACKAGE PROMO', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement', 800, '/uploads/services/pms_package_service.png'),
+
+('MAGNETO CLEANING PROMO', 'magneto repaint, stator cleaning, change coolant radiator, magneto oil seal replacement', 700, '/uploads/services/magneto_cleaning_service.png'),
+('DEEP CLEANING PROMO', 'Bring back your motorcycle to its old new edge through our deep cleaning service', 1300, '/uploads/services/deep_cleaning_service.png'),
+
+('SCOOTER PROMO ADV & PCX', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement', 1200, '/uploads/services/scooter_promo_adv_pcx_service.png'),
+
+('UNDERBONE PROMO', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement, front and rear break cleaning, sprocket set cleaning', 800, '/uploads/services/underbone_service.png');
+
+
+-- data for products table
+INSERT INTO products (productname, description, price, availability, category, image_url, quantity)
+VALUES
+('SUNRACING CVT KIT', 'High-performance CVT kit designed for optimal belt grip and smoother acceleration. Ideal for 125cc–160cc scooters.', 4500.00, TRUE, 'CVT', '/uploads/products/sunracing-cvt.jpg', 12),
+('STREETKING SIDE MIRROR V1', 'Durable, wide-angle side mirrors with anti-glare coating. Sleek design for urban riders.', 750.00, TRUE, 'Mirrors', '/uploads/products/streetking-sidemirror.jpg', 20),
+('STREETKING SIDE MIRROR V2', 'Upgraded version with adjustable arms and reinforced joints for better stability at high speeds.', 950.00, TRUE, 'Mirrors', '/uploads/products/streetking-sidemirror2.jpg', 15),
+('RCB MONO SHOCK V1', 'Entry-level RCB shock absorber with adjustable preload. Perfect for daily commuting and light touring.', 3200.00, TRUE, 'Shocks', '/uploads/products/rcb1-shock.png', 8),
+('RCB DUAL SHOCK SET', 'Heavy-duty dual shock set with nitrogen gas technology. Enhances rear stability and comfort.', 5800.00, TRUE, 'Shocks', '/uploads/products/rcb-dualshock.jpg', 10),
+('RCB SHOCK V2 PRO', 'Advanced RCB shock with multi-stage damping and CNC-machined components. Built for performance riders.', 7200.00, TRUE, 'Shocks', '/uploads/products/rcb-shockv2.png', 6),
+('MUTARARU CVT SYSTEM', 'Japanese-engineered CVT system with heat-resistant pulleys and long-life belt. Designed for aggressive riding.', 5200.00, TRUE, 'CVT', '/uploads/products/mutarru-cvt.jpg', 9),
+('KENOCHI PERFORMANCE PIPE', 'Stainless steel exhaust pipe with tuned backpressure for improved torque and sound. Fits most underbones.', 2800.00, TRUE, 'Exhaust', '/uploads/products/kenochi-pipe.jpg', 14),
+('JVT V3 RACING PIPE', 'Third-gen JVT pipe with ceramic coating and race-tuned flow. Delivers crisp throttle response.', 3500.00, TRUE, 'Exhaust', '/uploads/products/jvtv3-pipe.jpg', 7),
+('JVT CVT UPGRADE KIT', 'Complete CVT upgrade kit with torque spring, sliders, and reinforced clutch bell. Ideal for drag setups.', 4900.00, TRUE, 'CVT', '/uploads/products/jvt-cvt.jpg', 11);

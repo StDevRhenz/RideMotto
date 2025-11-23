@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -9,9 +9,10 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -20,7 +21,7 @@ import { resetPasswordRequest } from '../../services/authService';
 
 
 import { saveUserSession } from '../../utils/authStorage';
-
+import { useAuthStore } from '../../store/useAuthStore';
 
 type Props = NativeStackScreenProps<RootStackParams, 'NewPassword'>;
 
@@ -31,53 +32,98 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-const handleNavigate = async () => {
-  setErrorMsg('');
-  setLoading(true);
-
-  const payload: IresetPasswordRequest = { email: emailParam, newPassword: password };
-
-  try {
-    const res = await resetPasswordRequest(payload);
-
-    if (res.user) {
-      await saveUserSession(res.user);
-    }
-    
-    navigation.reset({
-      index: 0,
-      routes: [
-        {
-          name: 'CustomerTab',
-          params: { screen: 'Profile', params: { email: emailParam } },
-        },
-      ],
-    });
-
-    
-
-
-  } catch (error: any) {
-    let msg = 'Check your internet connection.';
-    if (error && typeof error.message === 'string') {
-      try {
-        const parsed = JSON.parse(error.message);
-        if (parsed?.message) {
-          msg = parsed.message;
-        } else if (parsed?.error) {
-          msg = parsed.error;
-        } else {
-          msg = error.message;
+  useFocusEffect(
+    useCallback(() => {
+      const backHandler = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          Alert.alert(
+            "Confirmation",
+            "Are you sure you want to go back?",
+            [
+              {
+                text: "No",
+                onPress: () => {},
+                style: "cancel"
+              },
+              {
+                text: "Yes",
+                onPress: () => {
+                  if (navigation.canGoBack()) {
+                    navigation.pop(2);
+                  }
+                }
+              }
+            ],
+            { cancelable: true }
+          );
+          return true; // prevent default behavior
         }
-      } catch {
-        msg = error.message;
+      );
+
+      return () => backHandler.remove();
+    }, [navigation])
+  );
+
+
+  
+  const setUser = useAuthStore(s => s.setUser);
+
+  const handleConfirmPassword = async () => {
+    if (loading) return;
+    setErrorMsg('');
+    setLoading(true);
+
+    try {
+      const payload: IresetPasswordRequest = {
+        email: emailParam,
+        newPassword: password,
+      };
+
+      const res = await resetPasswordRequest(payload);
+
+      if (res.user) {
+        const convertToString = {
+          ...res.user,
+          user_id: res.user.user_id?.toString(),
+        };
+
+        setUser(convertToString);
+        await saveUserSession(convertToString);
+        
+        navigation.reset({
+          index: 0,
+          routes: [
+            {
+              name: res.user.role === 'mechanic'
+                ? 'MechanicTab'
+                : 'CustomerTabs',
+            },
+          ],
+        });
       }
+      return true;
+    } catch (err: any) {
+      let msg = 'Check your internet connection.';
+
+      const rawMsg = err?.response?.data?.message || err?.message || err?.error;
+      if (typeof rawMsg === 'string') {
+        try {
+          const parsed = JSON.parse(rawMsg);
+          msg = parsed?.message || parsed?.error || parsed?.detail || rawMsg;
+        } catch {
+          msg = rawMsg;
+        }
+      }
+
+      setErrorMsg(msg);
+    } finally {
+      setLoading(false);
     }
-    setErrorMsg(msg); 
-  } finally {
-    setLoading(false);
-  }
-};
+
+    return false;
+  };
+
 
   return (
     <KeyboardAvoidingView
@@ -108,7 +154,7 @@ const handleNavigate = async () => {
           
           <TouchableOpacity
             style={styles.confirmBtn}
-            onPress={handleNavigate}
+            onPress={handleConfirmPassword}
           >
             <Text style={styles.confirmText}>Confirm</Text>
           </TouchableOpacity>

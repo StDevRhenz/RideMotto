@@ -42,6 +42,13 @@ export const login = async (userData: ILoginRequest ): Promise<ILoginResponse> =
       // error: "Incorrect password" 
     };
   }
+  
+  if( user.role === 'staff' || user.role === 'admin') {
+    return { 
+      message: "Your account does not have permission to access this feature.", 
+      // error: "Access denied" 
+    };
+  }
 
   const token = generateToken({ email: email, id: user.user_id });
   const refreshToken = generateRefreshToken({ email: email, id: user.user_id });

@@ -74,7 +74,8 @@ export interface IRegisterResponse {
 
 export interface IUpdateUserRequest {
     user_id: number;
-    name?: string;
+    firstname?: string;
+    lastname?: string;
     email?: string;
     password?: string;
     role?: 'customer' | 'mechanic' | 'admin' | 'staff';
@@ -116,4 +117,33 @@ export interface IverifyOTPResponse {
     message: string;
     success?: boolean;
     error?: string;
+}
+export interface IHistoryRequest {
+    user_id: number;
+}
+export interface IHistoryResponse {
+    success: boolean;
+    data?: any[];
+    error?: string;
+}
+export interface IrefreshTokenRequest {
+    refreshToken: string;
+}
+export interface IrefreshTokenResponse {
+  accessToken: string;
+  user: {
+      user_id: number;
+      firstname: string;
+      lastname: string;
+      userName?: string;
+      email: string;
+      role: 'customer' | 'mechanic' | 'admin' | 'staff';
+      image_url?: string;
+      phone?: string;
+      address?: string;
+      specialty?: string;
+      token: string;
+      refreshToken: string;
+  };
+  error?: string;
 }

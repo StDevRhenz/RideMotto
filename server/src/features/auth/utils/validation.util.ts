@@ -24,6 +24,9 @@ export const validationRegisterInput = (data: IRegisterRequest) => {
     if (!firstname || !lastname || !email || !password || !confirmPassword) {
       return { valid: false, message: "Please fill in all required fields." };
     }
+    if (/\s{2,}/.test(firstname) || /\s{2,}/.test(lastname)) {
+      return { valid: false, message: "No space allowed" };
+    }
     if (password !== confirmPassword) {
       return { valid: false, message: "Passwords do not match." };
     }
@@ -40,7 +43,7 @@ export const validationRegisterInput = (data: IRegisterRequest) => {
     return { valid: true, message: "Valid input" };
 };
 
-export const validationUpdateInput = (data: { name?: string; email?: string; password?: string; phone?: string }) => {
+export const validationUpdateInput = (data: { firstname?: string; lastname?: string; email?: string; password?: string; phone?: string }) => {
   const { email, password, phone } = data;
 
   if (email && !isValidEmail(email)) {

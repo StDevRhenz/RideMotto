@@ -17,136 +17,109 @@ import Registration from "../screens/auth/Registration";
 import ForgotPassword from "../screens/auth/ForgotPassword";
 import Otp from "../screens/auth/Otp";
 import NewPassword from "../screens/auth/NewPassword";
-
-// Customer Screens
-import CustomerStackNav from "./CustomerTabs";
+import { useAuthStore } from '../store/useAuthStore';
 
 // Mechanic Screens
 import MechanicTab from "./MechanicTab";
 import CustomerTabs from "./CustomerTabs";
 
+//Splash Screen
+import SplashScreen from "../screens/component/splashScreen"; 
+
 const Stack = createNativeStackNavigator<RootStackParams>();
 
 export default function AppNavigator() {
-  const [loading, setLoading] = useState(true);
-  const [userSession, setUserSession] = useState<Record<string, string> | null>(null);
   
+  // const [userSession, setUserSession] = useState<Record<string, string> | null>(null);
+
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
+  const logoutStore = useAuthStore(state => state.logout);
+  
+  
+  const [showSplash, setShowSplash] = useState(true);
+  const [loading, setLoading] = useState(true);
+
   //WAG NYO BUBURAHIN TO MGA REAL NINJAS
-  // useEffect(() => {
-  //   const init = async () => {
-  //     try {
-  //       const session = await getUserSession();
+  useEffect(() => {
+    const init = async () => {
+      try {
+        if (user && user.token) {
+          const valid = await verifyTokenRequest(user.token);
 
-  //       if (session && session.token) {
-  //         const valid = await verifyTokenRequest(session.token);
+          if (valid) {
+            console.log("Token is valid");
+          } else {
+            console.log("Token expired, refreshing...");
+            if (!user?.refreshToken) {
+              return logoutStore();
+            }
+            const refreshData = { refreshToken: user.refreshToken };
+            const newTokens = await refreshTokenRequest(refreshData);
 
-  //         if (valid) {
-  //           console.log("Token is valid");
-  //           setUserSession(session);
-  //         } else {
-  //           console.log("Token expired, trying refresh...");
+            if (newTokens?.accessToken) {
+              setUser({ ...user, token: newTokens.accessToken });
+              console.log("Token refreshed successfully");
+            } else {
+              console.log("Refresh failed, logging out...");
+              logoutStore();
+            }
+          }
+        } else {
+          console.log("No session found");
+          logoutStore();
+        }
+      } catch (error) {
+        console.error("Error during app init:", error);
+        logoutStore();
+      } finally {
+        setTimeout(() => {
+          setLoading(false);
+          setShowSplash(false);
+        }, 1000);
+      }
+    };
 
-  //           const refreshData = { refreshToken: session.refreshToken };
-  //           const newTokens = await refreshTokenRequest(refreshData);
+    init();
+  }, []);
 
-  //           if (newTokens?.accessToken) {
-  //             const updatedSession = {
-  //               ...session,
-  //               token: newTokens.accessToken,
-  //             };
+  if (showSplash) {
+    return <SplashScreen />;
+  }
 
-  //             await saveUserSession(updatedSession);
-  //             setUserSession(updatedSession);
-  //             console.log("Token refreshed successfully");
-  //           } else {
-  //             console.log("Refresh failed, logging out...");
-  //             await removeUserSession();
-  //             setUserSession(null);
-  //           }
-  //         }
-  //       } else {
-  //         console.log("No session found.");
-  //         setUserSession(null);
-  //       }
-  //     } catch (error) {
-  //       console.error("Error verifying or refreshing token:", error);
-  //       await removeUserSession();
-  //       setUserSession(null);
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  //   init();
-  // }, []);
-
-  // if(loading){
-  //   return(
-  //     <View>
-  //       <ActivityIndicator size="large"/>
-  //     </View>
-  //   );
-  // }
-
-  // const initialRoute = !userSession
-  // ? "Login"
-  // : userSession.role === "mechanic"
-  // ? "MechanicTab"
-  // : "CustomerTabs";
-
+  if (loading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#2F388A" />
+      </View>
+    );
+  }
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-      // initialRouteName={initialRoute}
-        initialRouteName="Login"
-        screenOptions={{ headerShown: false }}
-      >
-
-        {/* ✔ */}
-        {/* Auth Stack */}
-        <Stack.Screen 
-        name="Login" 
-        component={Login}
-        />
-        
-        {/* ✔ */}
-        <Stack.Screen 
-        name="Registration" 
-        component={Registration}
-        />
-
-        {/* ✔ */}
-        <Stack.Screen 
-        name="ForgotPassword"
-        component={ForgotPassword} />
-
-        {/* ✔ */}
-        <Stack.Screen
-        name="Otp"
-        component={Otp}
-        />
-
-        {/* ✔ */}
-        <Stack.Screen
-        name="NewPassword"
-        component={NewPassword}
-        />
-
-        {/* Main Tabs */}
-        {/* For if else Depende sa ipapasa ng backend wag muna gagalawin */}
-        {/* ✔ */}
-        <Stack.Screen 
-        name="CustomerTabs"
-        component={CustomerTabs}
-        />
-
-        <Stack.Screen 
-        name="MechanicTab" 
-        component={MechanicTab}
-        />
+  <NavigationContainer>
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
       
+      {/* Auth Screens */}
+      {!user ? (
+        <>
+          <Stack.Screen name="Login" component={Login} />
+          <Stack.Screen name="Registration" component={Registration} />
+        </>
+      ) : (
+        <>
+          {/* Main Tabs */}
+          {user.role === 'mechanic' ? (
+            <Stack.Screen name="MechanicTab" component={MechanicTab} />
+          ) : (
+            <Stack.Screen name="CustomerTabs" component={CustomerTabs} />
+          )}
+        </>
+      )}
+
+      <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+      <Stack.Screen name="Otp" component={Otp} />
+      <Stack.Screen name="NewPassword" component={NewPassword} />
       
-      </Stack.Navigator>
-    </NavigationContainer>
+    </Stack.Navigator>
+  </NavigationContainer>
   );
 }

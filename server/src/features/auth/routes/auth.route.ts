@@ -2,18 +2,23 @@ import { Router } from "express";
 
 import { loginUser} from "./../controllers/login.controller";
 import { registerUser } from "../controllers/register.controller";
+import { history } from "../controllers/history.controller";
 import { updateUser } from "../controllers/update.controller";
 import { loginRateLimiter } from "../middleware/rateLimiter";
 import { verifyJWT } from "../middleware/auth.middleware";
-import { refreshToken } from "../controllers/refreshToken.controller";
+import { refreshTokenController } from "../controllers/refreshToken.controller";
 import { forgotPassword, verifyOTP, resetPassword } from "../controllers/forgotPassword.controller";
-
+import { upload } from "../utils/fileUpload";
 const router = Router();
 
 // Public routes
 
 //login ✔
 router.post("/login", loginRateLimiter, loginUser);
+
+// router.post("/login-admin", loginRateLimiter, loginUser);
+
+router.post("/history", loginRateLimiter, history);
 
 // Register ✔
 router.post("/register", loginRateLimiter, registerUser);
@@ -31,10 +36,10 @@ router.post("/reset-password", loginRateLimiter, resetPassword);
 router.post("/verify-token", loginRateLimiter, verifyJWT);
 
 // Refresh token ✔
-router.post("/refresh-token", loginRateLimiter, refreshToken);
+router.post("/refresh-token", loginRateLimiter, refreshTokenController);
 
 // Update user details ✔
 //it can be use for updating user profile details like name, phone, address, email, image_url
-router.put("/update", loginRateLimiter, verifyJWT, updateUser);
+router.post("/update", upload.single("image"), updateUser);
 
 export default router;

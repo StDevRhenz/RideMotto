@@ -13,6 +13,11 @@ import CustomerServiceStatus from "../screens/customer/LocateLocation/CustomerSe
 import CustomerService from "../screens/customer/CustomerService/CustomerService";
 import CustomerBooking from "../screens/customer/CustomerService/CustomerBooking";
 
+//Screens inside History
+import CustomerCheckingStatus from "../screens/customer/CustomerCheckingStatus"
+import CustomerPending from "../screens/customer/CustomerPending";
+import CustomerViewSchedule from "../screens/customer/CustomerViewSchedule";
+
 // Payment Steps
 import CustomerBookingConfirmation from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingConfirmation";
 import CustomerBookingPayment from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingPayment";
@@ -31,24 +36,27 @@ import navigationStyle, { tabBarColors } from "./navigationStyle";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
-// Hidden bottom tabs for payment steps
-const PaymentTabnavigator = () => (
-  <Tab.Navigator screenOptions={{ headerShown: false, tabBarStyle: { display: "none" } }}>
-    <Tab.Screen name="BookingConfirmation" component={CustomerBookingConfirmation} />
-    <Tab.Screen name="CustomerBookingPayment" component={CustomerBookingPayment} />
-    <Tab.Screen name="CustomerBookingStatus" component={CustomerBookingStatus} />
-  </Tab.Navigator>
-);
-
-// Stack inside Home tab
 const HomeStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="CustomerHomeMain" component={CustomerHome} />
     <Stack.Screen name="CustomerLocation" component={CustomerLocation} />
     <Stack.Screen name="CustomerServiceStatus" component={CustomerServiceStatus} />
-    <Stack.Screen name="CustomerService" component={CustomerService} />
     <Stack.Screen name="CustomerBooking" component={CustomerBooking} />
-    <Stack.Screen name="PaymentTabnavigator" component={PaymentTabnavigator} />
+    <Stack.Screen name="CustomerService" component={CustomerService} />
+    <Stack.Screen name="CustomerBookingConfirmation" component={CustomerBookingConfirmation} />
+    <Stack.Screen name="CustomerBookingPayment" component={CustomerBookingPayment} />
+    <Stack.Screen name="CustomerBookingStatus" component={CustomerBookingStatus} />
+  </Stack.Navigator>
+);
+
+const History = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="CustomerHistory" component={CustomerHistory} />
+    <Stack.Screen name="CustomerLocation" component={CustomerHistory} />
+    <Stack.Screen name="CustomerCheckingStatus" component={CustomerCheckingStatus} />
+    <Stack.Screen name="CustomerPending" component={CustomerPending} />
+    <Stack.Screen name="CustomerViewSchedule" component={CustomerViewSchedule} />
+    
   </Stack.Navigator>
 );
 
@@ -75,8 +83,7 @@ const CustomerTabs = () => (
           "CustomerServiceStatus",
           "CustomerService",
           "CustomerBooking",
-          "PaymentTabnavigator",
-          "BookingConfirmation",
+          "CustomerBookingConfirmation",
           "CustomerBookingPayment",
           "CustomerBookingStatus"
         ];
@@ -99,14 +106,29 @@ const CustomerTabs = () => (
 
     <Tab.Screen
       name="History"
-      component={CustomerHistory}
-      options={{
-        tabBarIcon: ({ focused, color, size }) =>
-          focused ? (
-            <HistoryActive width={size} height={size} fill={color} />
-          ) : (
-            <HistoryInactive width={size} height={size} fill={color} />
-          ),
+      component={History}
+      // component={CustomerHistory}
+      options={({ route }) => {
+        const routeName = getFocusedRouteNameFromRoute(route) ?? "";
+        const hideOnScreens = [
+          "CustomerLocation",
+          "CustomerCheckingStatus",
+          "CustomerPending",
+          "CustomerViewSchedule"
+        ];
+
+        if (hideOnScreens.includes(routeName)) {
+          return { tabBarStyle: { display: "none" } };
+        }
+
+        return {
+          tabBarIcon: ({ focused, color, size }) =>
+            focused ? (
+              <HistoryActive width={size} height={size} fill={color} />
+            ) : (
+              <HistoryInactive width={size} height={size} fill={color} />
+            ),
+        };
       }}
     />
 

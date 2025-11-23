@@ -4,12 +4,24 @@ import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
 
 export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: Response<IUpdateUserResponse>) => {
   try {
-    const { user_id, name, email, phone, address, image_url, password } = req.body;
-    // Proceed with update
-    const result = await updateUserService(user_id, {user_id, name, email, phone, address, image_url, password});
+    const file = req.file;
+    const image_url = file ? `/uploads/profiles/${file.filename}` : req.body.image_url;
+
+    const { user_id, firstname, lastname, email, phone, address, password } = req.body;
+
+    const result = await updateUserService(user_id, {
+      user_id,
+      firstname,
+      lastname,
+      email,
+      phone,
+      address,
+      password,
+      image_url,
+    });
 
     if(result.message === "User not found.") {
-      return  res.status(404).json(result);
+      return res.status(404).json(result);
     }
 
     if(result.message === "Email is already in use.") {
@@ -29,3 +41,4 @@ export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: 
     });
   }
 };
+

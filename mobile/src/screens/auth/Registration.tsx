@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { IRegisterRequest } from '../../types/authInterface';
 import { registerRequest } from '../../services/authService';
 import { saveUserSession } from '../../utils/authStorage';
+import { useAuthStore } from '../../store/useAuthStore';
 
 const Registration = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -28,60 +29,51 @@ const Registration = () => {
   const [email, setEmail] = useState(''); // stores user's email
   const [password, setPassword] = useState(''); // stores user's password
   const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
+    const [showPassword1, setShowPassword1] = useState(false); // toggles show/hide password
   const [confirmPassword, setConfirmPassword] = useState(''); // stores confirm password
   const [loading, setLoading] = useState(false); // shows loading spinner when submitting
   const [errorMsg, setErrorMsg] = useState(''); // backend error/message
-
+  const setUser = useAuthStore(state => state.setUser);
   
   const handleRegistration = async () => {
+    if (loading) return;
     setErrorMsg('');
     setLoading(true);
-    const payload: IRegisterRequest = {firstname, lastname, email, password, confirmPassword };
+
     try {
+      const payload: IRegisterRequest = {firstname,lastname,email,password,confirmPassword,};
       const res = await registerRequest(payload);
+
       if (res.user) {
-        await saveUserSession(res.user);
-        setLoading(false);
-
-        Alert.alert('Success', res.message || 'Account created successfully!', [
-          {
-            text: 'OK',
-            onPress: () =>
-            navigation.reset({
-              index: 0,
-              routes: [
-                {
-                  name: 'CustomerTabs',
-                  params: {
-                    screen: 'Home', 
-                    },
-                  },
-                ],
-              }),
-          },
-        ]);
-
-        
+        const convertToString = { ...res.user, user_id: res.user.user_id?.toString() };
+        setUser(convertToString);
+        await saveUserSession(convertToString);
+        console.log(`${res.user.token} and ${res.user.refreshToken}`);
+        Alert.alert(
+          'Success',
+          res.message || 'Account created successfully!',
+          [{ text: 'OK' }],
+          { cancelable: false }
+        );
       } else {
-        setLoading(false);
         setErrorMsg(res.message || 'Registration failed.');
       }
     } catch (error: any) {
-      setLoading(false);
       let msg = 'Registration failed. Please try again.';
-      
       if (error && typeof error.message === 'string') {
         try {
           const parsed = JSON.parse(error.message);
-          if (parsed && parsed.message) {
-            msg = parsed.message;
-          }
+          if (parsed && parsed.message) msg = parsed.message;
         } catch {
           msg = error.message;
         }
       }
+
       setErrorMsg(msg);
+    } finally {
+      setLoading(false);
     }
+    return false;
   };
 
   return (
@@ -163,6 +155,7 @@ const Registration = () => {
                   value={password}
                   onChangeText={setPassword}
                   secureTextEntry={!showPassword}
+                  autoCapitalize="none"
                   editable={!loading}
                 />
                 {/* Button to show/hide password */}
@@ -186,9 +179,17 @@ const Registration = () => {
                   placeholderTextColor="#9CA3AF"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  secureTextEntry={!showPassword}
+                  secureTextEntry={!showPassword1}
+                  autoCapitalize="none"
                   editable={!loading}
                 />
+                {/* Button to show/hide password */}
+                <TouchableOpacity
+                  onPress={() => setShowPassword1(!showPassword1)}
+                  disabled={loading}
+                >
+                  <Text style={styles.eyeIcon}>{showPassword1 ? '👁' : '👁‍🗨'}</Text>
+                </TouchableOpacity>
               </View>
                 {!!errorMsg && (
                   <Text style={styles.errorMsg}>{errorMsg}</Text>

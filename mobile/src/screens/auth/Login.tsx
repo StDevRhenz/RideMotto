@@ -21,6 +21,7 @@ import { BASE_URL } from '@env';
 import { ILoginRequest } from '../../types/authInterface';
 import { loginRequest } from '../../services/authService';
 import { saveUserSession } from '../../utils/authStorage';
+import { useAuthStore } from '../../store/useAuthStore';
 
 const Login = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -28,85 +29,59 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  // const { login, loading, errorMsg, setErrorMsg } = useAuth();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const setUser = useAuthStore(state => state.setUser);
 
-const handleLogin = async () => {
-  setErrorMsg('');
-  setLoading(true);
-  // remove when done kean
-  navigation.navigate("CustomerTabs");
+  const handleLogin = async () => {
+    if (loading) return; //para hindi daw mag double submit
+    setErrorMsg('');
+    setLoading(true);
+    console.log(BASE_URL);
+    
+    // const fakeaccountmuna = {
+    //   user_id: "1",
+    //   username: "Rhenz Mapagmahal",
+    //   role: "customer",
+    //   token: "123",
+    // };
+    // setUser(fakeaccountmuna);
+    // navigation.navigate('CustomerTabs');
 
-  //WAG NYO BUBURAHIN TO MGA REAL NINJAS
+    try {
+      const payload: ILoginRequest = { email, password };
+      const res = await loginRequest(payload);
 
-  //Add when ready 
-  // const payload: ILoginRequest = { email, password };
-  // try {
-  //   console.log(BASE_URL);
-  //   const res = await loginRequest(payload);
+      if (res.user?.token) {
+        const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
+        setUser(convertToString);
+        await saveUserSession(convertToString)
+        // navigation.navigate('CustomerTabs');
+        navigation.reset({
+          index: 0,
+          routes: [
+            {
+              name: res.user.role === 'mechanic'
+                ? 'MechanicTab'
+                : 'CustomerTabs',
+            },
+          ],
+        });
+        return true;
+      } else if (res.message) {
+        setErrorMsg(res.message);
+      } else {
+        setErrorMsg('Login failed.');
+      }
+    } catch (error: any) {
+      let msg = 'Check your internet connection.';
+      setErrorMsg(msg);
+    }finally {
+      setLoading(false);
+    }
+    return false;
+  };
 
-  //   if (res.user && res.user.token) {
-  //     await saveUserSession(res.user);
-  //     const target = res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTab';
-
-  //     navigation.reset({
-  //       index: 0,
-  //       routes: [
-  //         {
-  //           name: target,
-  //           params: { user: res.user },
-  //         },
-  //       ],
-  //     });
-
-  //     return true;
-  //   } 
-  //   // if backend returned a message (like "invalid credentials")
-  //   else if (res.message) {
-  //     setErrorMsg(res.message);
-  //   } 
-  //   else {
-  //     setErrorMsg('Login failed.');
-  //   }
-  // } catch (error: any) {
-  //   let msg = 'Check your internet connection.';
-  //   if (error && typeof error.message === 'string') {
-  //     try {
-  //       const parsed = JSON.parse(error.message);
-  //       if (parsed && (parsed.message || parsed.error)) {
-  //         msg = parsed.message || parsed.error || msg;
-  //       }
-  //     } catch {
-  //       msg = error.message;
-  //     }
-  //   }
-  //   setErrorMsg(msg);
-  // } finally {
-  //   setLoading(false);
-  // }
-
-  // return false;
-};
-
-
-
-
-
-
-
-
-
-// Backend sends: {"message":"Email not found"} (as text).
-
-// Frontend receives: error.message = '{"message":"Email not found"}'.
-
-// parse it → get object → read parsed.message → show to user.
-
-    // setErrorMsg('');
-    // await login(email, password);
-  // };
-  
   return (
     <>
       <Loading visible={loading} />
@@ -156,6 +131,7 @@ const handleLogin = async () => {
                     value={password}
                     onChangeText={setPassword}
                     secureTextEntry={!showPassword}
+                    autoCapitalize="none"
                     editable={!loading}
                   />
                   {/* Button to show/hide password */}
@@ -174,7 +150,12 @@ const handleLogin = async () => {
 
               {/* Forgot password button */}
               <TouchableOpacity
-                onPress={() => navigation.navigate('ForgotPassword')}
+                onPress={() =>
+                  navigation.navigate('ForgotPassword', {
+                    isChangePassword: false,
+                    currentEmail: '',
+                  })
+                }
                 disabled={loading}
               >
                 <Text style={styles.forgotPassword}>Forgot Password?</Text>

@@ -1,5 +1,5 @@
 import { pool } from "../../../config/db";
-import {IAddServiceResponse, Service } from "../services.interface";
+import {IAddServiceResponse, Service, ISelectServiceResponse, IMechanic } from "../services.interface";
 
 
 // Add a new service
@@ -38,12 +38,37 @@ export const deleteServiceFromDb = async (service_id: number) => {
 };
 
 // Select all services
-export const selectServicesFromDb = async (): Promise<Service[]> => {
+export const selectServicesFromDb = async (): Promise<ISelectServiceResponse> => {
     try {
-        const result = await pool.query(`SELECT * FROM services ORDER BY created_at DESC`);
-        return result.rows;
+        // Get all services
+        const servicesResult = await pool.query<Service>(
+            `SELECT * FROM services ORDER BY created_at DESC`
+        );
+
+        // Get all mechanics (even if not yet in mechanics_users)
+        const mechanicsResult = await pool.query<IMechanic>(
+            `SELECT 
+                u.user_id,
+                COALESCE(m.mechanic_id, 0) AS mechanic_id,
+                u.firstname,
+                u.lastname,
+                u.email,
+                u.role,
+                u.image_url,
+                m.specialty
+            FROM users u
+            LEFT JOIN mechanics_users m ON u.user_id = m.user_id
+            WHERE u.role = 'mechanic'
+            ORDER BY u.firstname`
+        );
+
+        return {
+            message: "Services and mechanics retrieved successfully",
+            services: servicesResult.rows,
+            mechanics: mechanicsResult.rows
+        };
     } catch (error) {
-        console.error("Error fetching services:", error);
+        console.error("Error fetching services or mechanics:", error);
         throw error;
     }
 };

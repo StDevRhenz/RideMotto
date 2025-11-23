@@ -11,10 +11,9 @@ export const updateUserService = async (user_id: number, data: IUpdateUserReques
   }
 
 
-  if (!data.name && !data.email && !data.phone && !data.address && !data.image_url && !data.password) {
+  if (!data.firstname && !data.lastname && !data.email && !data.phone && !data.address && !data.image_url && !data.password) {
     return { message: "No data provided for update." };
   }
-
 
   const existingUser = await findUserById(user_id);
   
@@ -30,7 +29,8 @@ export const updateUserService = async (user_id: number, data: IUpdateUserReques
   }
 
   const validation = validationUpdateInput({ 
-    name: data.name, 
+    firstname: data.firstname, 
+    lastname: data.lastname,
     email: data.email, 
     password: data.password, 
     phone: data.phone 
