@@ -114,7 +114,7 @@ const MechanicProfile = () => {
           {isEditing ? (
             <Cancel width={28} height={28} fill="#ef4444" />
           ) : (
-            <Edit width={28} height={28} fill="#3b82f6" />
+            <Edit width={28} height={28}  />
           )}
         </TouchableOpacity>
       </View>

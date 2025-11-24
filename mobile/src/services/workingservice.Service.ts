@@ -7,7 +7,8 @@ import { ISelectServiceResponse,
   IGetAppointmentUserResponseWrapper,
   IRequestCancellationRequest,
   IRequestCancellationResponse,
-  IMechanic
+  IMechanic,
+  IGetAllAppointmentsRequest
 } from '../types/serviceInterface';
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
@@ -137,3 +138,16 @@ export const cancelAppointment = async (appointmentCancellationPayload: IRequest
     return { message: error.message || "Network error" };
   }
 };
+
+//mechanic get all appointments assigned to them
+
+export const getAllAppointments = async (): Promise<IGetAllAppointmentsRequest> => {
+      try{
+      const response = await apiFetch('/appointment/getAllAppointments', {
+        method: 'POST',
+      });
+      return response;
+      }catch(error:any){
+        return {message: error.message || "Network error"};
+      }
+}

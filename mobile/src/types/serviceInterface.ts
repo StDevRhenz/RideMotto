@@ -185,3 +185,37 @@ export interface IUpdateAppointmentResponse{
 
 
 
+
+//get all appointments for mechanic
+
+
+
+export interface appointment {
+    appointment_id: number;
+    customer_id: number;
+    service_id: number;
+    service_name: string;
+    service_description?: string;
+    service_price?: number;
+    service_image_url?: string;
+    mechanic_id?: number | null;
+    mechanic_firstname?: string;
+    mechanic_lastname?: string;
+    schedule_date: string;
+    schedule_time: string;
+    status: string;
+    created_at: string;
+    updated_at: string;
+
+}
+export interface IGetAllAppointmentsResponse{
+    data: appointment[];
+    message?: string;
+    error?: string;
+}
+
+export interface IGetAllAppointmentsRequest{
+    // appointment_id: number;
+    message?: string;
+    //user_id: number;
+}
