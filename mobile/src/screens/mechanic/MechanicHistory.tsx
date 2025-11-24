@@ -57,7 +57,7 @@ const MechanicHistory = () => {
               style={styles.rebookButton}
               onPress={() => {
                 if (activity.status === 'Upcoming') {
-                  navigation.navigate('CustomerCheckingStatus');
+                  // navigation.navigate('CustomerCheckingStatus');
                 } else {
                   handleSevice();
                 }
