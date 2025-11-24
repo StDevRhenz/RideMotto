@@ -25,4 +25,9 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Routes
 app.use("/api", routes);
 
+//for test purposes ng admin
+app.get("/ping", (req, res) => {
+  res.status(200).send("pong");
+});
+
 export default app;
