@@ -1,7 +1,9 @@
 import { pool } from "../../../config/db";
 import { 
+  appointment,
   ICreateAppointmentRequest,
   ICreateAppointmentResponse,
+  IGetAllAppointmentsResponse,
   IUpdateAppointmentRequest,
   IUpdateAppointmentResponse
   } from "../appointment.interface";
@@ -185,3 +187,19 @@ export const updateAppointmentRepository = async (appointmentData: IUpdateAppoin
     throw new Error(`Error updating appointment: ${error.message}`);
   }
 }
+
+
+
+
+//mechanic get all appointments assigned to them keyan
+export const getAllAppointmentsRepository = async () => {
+    try{
+      const result = await pool.query(` SELECT * FROM appointments `);
+      return result.rows;
+
+    }
+    catch (error: any) {
+        console.error("Database Error:", error.message);
+    }
+}
+      

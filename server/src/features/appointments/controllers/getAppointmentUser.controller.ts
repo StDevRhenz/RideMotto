@@ -1,7 +1,7 @@
 import { Request, Response } from "express"
 // import { getAppointmentUserService } from "../services/getAppointmentUser.service";
 import { IGetAppointmentUserResponse, IGetAppointmentUserRequest } from "../appointment.interface";
-import { getAppointmentUserHistoryService } from "../services/getAppointmentUserHistory.service";
+import { getAllAppointmentsService, getAppointmentUserHistoryService } from "../services/getAppointmentUserHistory.service";
 
 
 export const getAppointmentUserHistoryController = async (req: Request, res: Response) =>{
@@ -22,4 +22,21 @@ export const getAppointmentUserHistoryController = async (req: Request, res: Res
             error: "Something went wrong",
         });
     }
+}
+
+// Mechanic can access this feature
+export const getAllAppointmentsController = async (req: Request, res: Response) => {
+
+  try {
+
+    const result = await getAllAppointmentsService();
+
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(500).json({
+      message: "an unexpected server error occurred",
+    });
+  }
+
+
 }

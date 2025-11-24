@@ -1,5 +1,5 @@
 import { IGetAppointmentUserRequest, IGetAppointmentUserResponse } from "../appointment.interface";
-import { getAllAppointmentByCustomerId } from "../repository/appointment.repository";
+import { getAllAppointmentByCustomerId, getAllAppointmentsRepository } from "../repository/appointment.repository";
 
 interface IAppointmentResponse {
   message: string;
@@ -31,4 +31,27 @@ export const getAppointmentUserHistoryService = async ({
     return { message: "Error retrieving appointments", error: error.message, data: [] };
   }
 };
+
+
+
+//mechanic get all appointments assigned to them keyan
+export const getAllAppointmentsService = async () => {
+    try{
+      // if (!appointment_id) return { message: "Appointment ID is required"};
+
+      const appointments = await getAllAppointmentsRepository( );
+
+      if (!appointments || appointments.length === 0) {
+        return { message: "No appointments found" };
+      }
+
+      const sortedAppointmentsDate = appointments.sort((a, b) => new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime());
+
+      console.log(sortedAppointmentsDate);
+
+      return { message: "Appointments retrieved", data: appointments };
+    }catch (error: any) {
+        return { message: "Error retrieving appointments", error: error.message };
+    }
+}
 
