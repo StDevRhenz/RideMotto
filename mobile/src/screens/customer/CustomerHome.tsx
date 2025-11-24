@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList, Dimensions, Modal } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList, Dimensions, Modal, RefreshControl } from 'react-native';
 import React, { useEffect, useState, useRef } from 'react';
 
 // For Screen Navigation (Important)
@@ -28,6 +28,30 @@ const CustomerHome = () => {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    try {
+      const session = await getUserSession();
+      setUser(session);
+
+      const product = await getProducts();
+      setProducts(product.products || [])
+
+      const services = await getServices();
+      const firstFour = (services.services || []).slice(0.4);
+      setBookServiceItems(firstFour);
+
+      setRefreshing(false);
+
+    } catch (error) {
+      console.log();
+    }
+
+  }
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -82,10 +106,19 @@ const CustomerHome = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
+    <ScrollView
+      contentContainerStyle={styles.scrollContent}
+      showsVerticalScrollIndicator={false}
+      //for Rerfresh of Home
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+    >
+
+      
         <View style={styles.heroSection}>
           <Image source={header} style={styles.backgroundImage} />
           <View style={styles.heroOverlay}>
