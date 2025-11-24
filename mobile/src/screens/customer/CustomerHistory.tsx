@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator, Modal, RefreshControl } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
@@ -22,6 +22,7 @@ const CustomerHistory = () => {
   const [selectedAppointment, setSelectedAppointment] = useState<IGetAppointmentUserResponse | null>(null);
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('All');
+  const [refreshing, setRefreshing] = useState(false);
 
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(":");
@@ -31,6 +32,7 @@ const CustomerHistory = () => {
     hour = hour % 12 || 12;
     return `${hour}:${minute} ${ampm}`;
   };
+  
 
   const formatDate = (raw: string) => {
     return new Date(raw).toLocaleDateString("en-US", {
@@ -48,6 +50,29 @@ const CustomerHistory = () => {
     setSelectedAppointment(appointment);
     setModalVisible(true);
   };
+
+  const onRefresh = async () => {
+    if (!user?.user_id) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+
+      const res = await getAppointmentDetails(Number(user.user_id))
+      
+      if (res.error) {
+        setError(res.error);
+        setAppointments([]);
+      } else {
+        setAppointments(res.data || []);
+      }
+      setLoading(false);
+
+    } catch (error) {
+      
+    }
+  }
 
   const fetchHistory = async () => {
     if (!user?.user_id) return;
@@ -117,7 +142,15 @@ const CustomerHistory = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}
+      showsHorizontalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+      >
         <Text style={styles.header}>History Activities</Text>
         <View style={styles.filterContainer}>
           <ScrollView
