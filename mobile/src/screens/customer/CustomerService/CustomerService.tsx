@@ -73,11 +73,11 @@ const CustomerService = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
+      {/* <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={goBack}>
           <BackButton width={40} height={30} />
         </TouchableOpacity>
-      </View>
+      </View> */}
 
       {loading ? (
         <Text style={{ textAlign: 'center', marginTop: 20 }}>Loading services...</Text>

@@ -45,7 +45,7 @@ const CustomerBookingConfirmation = () => {
   return (
 <SafeAreaView style={styles.container} >
   {/* Back Button */}
-  <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '100%', height: 50 }}>
+  <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '95%', height: 50 }}>
     <TouchableOpacity onPress={() => navigation.goBack()}>
       <Xbutton style={{ width: 20, height: 20 }} />
     </TouchableOpacity>
