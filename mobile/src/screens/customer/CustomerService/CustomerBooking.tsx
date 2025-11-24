@@ -170,9 +170,9 @@ const CustomerBooking = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()}>
+      {/* <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()}>
         <BackButton width={40} height={30} />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
@@ -294,27 +294,42 @@ const CustomerBooking = () => {
             />
           </View>
           {/* Time Picker */}
-            <Text style={styles.chooseMechanicText}>
-              Schedule Time {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
-            </Text>
+          <Text style={styles.chooseMechanicText}>
+            Schedule Time {errorMsg.time && <Text style={{ color: 'red' }}>*</Text>}
+          </Text>
+
           <View style={styles.timepickercontainer}>
-            
             {Platform.OS === 'ios' ? (
               <DateTimePicker
                 value={time}
                 mode="time"
                 display="spinner"
                 onChange={onChange}
+                // Disable until a date is selected
+                disabled={!selectedDate}
+                style={{ opacity: selectedDate ? 1 : 0.5 }}
               />
             ) : (
               <>
-                <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
+                <TouchableOpacity
+                  style={[
+                    styles.button,
+                    !selectedDate && { backgroundColor: '#ccc' } // greyed out if no date
+                  ]}
+                  onPress={() => {
+                    if (!selectedDate) {
+                      alert("Please select a date first.");
+                      return;
+                    }
+                    setShow(true);
+                  }}
+                >
                   <Text style={styles.buttonText}>
-                    {selectedTime ? selectedTime.slice(0,5) : "Select Time"}
+                    {selectedTime ? selectedTime : "Select Time"}
                   </Text>
                 </TouchableOpacity>
 
-                {show && (
+                {show && selectedDate && (
                   <DateTimePicker
                     value={time}
                     mode="time"
@@ -325,6 +340,7 @@ const CustomerBooking = () => {
               </>
             )}
           </View>
+
                 <Text style={styles.chooseMechanicText}>
                   Payment Method {errorMsg.payment && <Text style={{ color: 'red', marginTop: 4 }}>*</Text>}
                 </Text>
@@ -452,7 +468,7 @@ const styles = StyleSheet.create({
     height: 40,
     width: 40,
     position: "absolute",
-    top: 20,
+    top: 50,
     left: 20,
     zIndex: 1,
     elevation: 1,
