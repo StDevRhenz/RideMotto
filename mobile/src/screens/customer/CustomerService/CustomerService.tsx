@@ -1,6 +1,6 @@
 //Frontpage ng Book Service #1
 
-import { StyleSheet, Text, TouchableOpacity, Image, View, FlatList } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Image, View, FlatList, RefreshControl} from 'react-native';
 import React, { useEffect, useState } from 'react';
 
 // For Screen Navigation (Important)
@@ -9,11 +9,13 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import BackButton from "../../../../assets/icons/backButton.svg";
+// import BackButton from "../../../../assets/icons/backButton.svg";
 
 import { getServices } from '../../../services/workingservice.Service';
 import { Service, ISelectServiceResponse, IMechanic } from '../../../types/serviceInterface';
 import IP_ADDRESS from "../../../api/IpAddress"; 
+// import { getProducts } from '../../../services/productsService';
+// import { Item } from 'react-native-paper/lib/typescript/components/Drawer/Drawer';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
@@ -23,13 +25,13 @@ const CustomerService = () => {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [mechanics, setMechanics] = useState<IMechanic[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     const fetchServices = async () => {
       try {
         const res: ISelectServiceResponse = await getServices();
         setServices(res.services ?? []);
-        setMechanics(res.mechanics ?? []);
       } catch (error: any) {
         console.error('Error fetching services:', error.message || error);
         setServices([]);
@@ -42,19 +44,36 @@ const CustomerService = () => {
     fetchServices();
   }, []);
 
-  const goBack = () => {
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-    });
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    try {
+      // const user = useAuthStore.getState().user;
+      // if (!user) throw new Error("User not found");
+
+      // const productRes = await getProducts();
+      // setProducts(productRes.products || []);
+
+      const res: ISelectServiceResponse = await getServices();
+      setServices(res.services ?? []);
+      setMechanics(res.mechanics ?? []);
+      console.log('Services from backend:', res);
+
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const bookingNext = (service: Service) => {
+    navigation.navigate('CustomerBooking', { service });
   };
 
   const renderItem = ({ item }: { item: Service }) => (
     <TouchableOpacity
       style={styles.card}
-      onPress={() => navigation.navigate('CustomerBooking', { service: item
-        // , mechanics //tanngaling muna dahil gagawin kong dynamic ang pagkuha ng user Mechanics
-      })}
+      onPress={() => bookingNext(item)} 
     >
       {item.image_url ? (
         <View style={styles.cardImageContainer}>
@@ -70,6 +89,13 @@ const CustomerService = () => {
       )}
     </TouchableOpacity>
   );
+
+  // const goBack = () => {
+  //   navigation.reset({
+  //     index: 0,
+  //     routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+  //   });
+  // };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -88,6 +114,12 @@ const CustomerService = () => {
           keyExtractor={(item) => String(item.service_id)}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh}
+            />
+          }
           ListEmptyComponent={() => (
             <Text style={{ textAlign: 'center', marginTop: 20, color: '#777' }}>
               No services found

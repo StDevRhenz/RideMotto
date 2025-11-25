@@ -1,4 +1,4 @@
-import { StyleSheet, Text, TouchableOpacity, Image, View, ScrollView } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Image, View, ScrollView, Alert } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 
@@ -7,6 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../../../navigation/navigation.type';
 import { createAppointment } from '../../../../services/workingservice.Service';
 import { getUserSession } from "../../../../utils/authStorage";
+
 
 import Logo from '../../../../../assets/icons/Logo.svg';
 import Backbuttonicon from '../../../../../assets/icons/backButton.svg';
@@ -28,6 +29,7 @@ const CustomerBookingPayment = () => {
     const fetchUser = async () => {
       const session = await getUserSession();
       setUser(session);
+      setLoading(false);
     };
     fetchUser();
   }, []);
@@ -54,108 +56,145 @@ const CustomerBookingPayment = () => {
 
   const sendData = async () => {
     if (!user) return;
-    if (paymentMethod === 'Gcash' && !proofImage) 
+
+    if (paymentMethod === 'Gcash' && !proofImage) {
       return alert("Please upload proof of payment.");
-
-    try {
-      if (!service?.service_id) return;
-      setLoading(true);
-
-      const appointmentPayload: ICreateAppointmentRequest = {
-        customer_id: Number(user.user_id),
-        service_id: service.service_id,
-        mechanic_id: selectedMechanic?.user_id,
-        schedule_date: selectedDate,
-        schedule_time: selectedTime,
-        payment_method: paymentMethod,
-        proof_image_url: proofImage || undefined,
-      };
-
-      const response = await createAppointment(appointmentPayload);
-      setLoading(false);
-
-      if (response.error) 
-        return console.log("Failed to create appointment:", response.error);
-
-      navigation.navigate('CustomerBookingStatus', { paymentMethod, service });
-
-    } catch (error: any) {
-      setLoading(false);
-      console.log("Error creating appointment:", error.message);
     }
+
+    Alert.alert(
+      "Confirm Booking",
+      "Are you sure all the information provided is correct? This action cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "OK",
+          onPress: async () => {
+            try {
+              if (!service?.service_id) return;
+              setLoading(true);
+
+              const appointmentPayload: ICreateAppointmentRequest = {
+                customer_id: Number(user.user_id),
+                service_id: service.service_id,
+                mechanic_id: selectedMechanic?.user_id,
+                schedule_date: selectedDate,
+                schedule_time: selectedTime,
+                payment_method: paymentMethod,
+                proof_image_url: proofImage || undefined,
+              };
+
+              const response = await createAppointment(appointmentPayload);
+              setLoading(false);
+
+              if (response.error) {
+                return console.log("Failed to create appointment:", response.error);
+              }
+
+              navigation.navigate('CustomerBookingStatus', { paymentMethod, service });
+            } catch (error: any) {
+              setLoading(false);
+              console.log("Error creating appointment:", error.message);
+            }
+          },
+        },
+      ],
+      { cancelable: false }
+    );
   };
+
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.headerButtons}>
+        <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <Backbuttonicon style={{ width: 24, height: 24 }} />
+            <Backbuttonicon width={24} height={24} />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => navigation.pop(2)}>
-            <Xbutton style={{ width: 24, height: 24 }} />
+            <Xbutton width={24} height={24} />
           </TouchableOpacity>
         </View>
 
-    
-        {/* Conditional Proof of Payment */}
+        <View style={styles.payment}>
+          <Text style={styles.headerTitle}>Payment</Text>
+        </View>
+
         {paymentMethod === "Gcash" && (
-          <View style={styles.proofContainer}>
-              {/* Title & Amount */}
-          <Text style={styles.texttopay1}>Scan to pay</Text>
-          <Text style={styles.texttopay2}>Amount: PHP {service.price}</Text>
+          <View style={styles.content}>
+            <View style={styles.paymentCard}>
+              <Text style={styles.sectionLabel}>Gcash Payment</Text>
+              <Text style={styles.amountLabel}>Amount to Pay</Text>
+              <Text style={styles.amount}>₱{service.price}</Text>
 
-          {/* Gcash Image */}
-          <View style={styles.gcashcontainer}>
-            <Image source={Gcash} style={styles.image} />
-          </View>
+              {/* QR Code */}
+              <View style={styles.qrWrapper}>
+                <Image source={Gcash} style={styles.qrImage} />
+                <Text style={styles.qrHint}>Scan the QR code to pay</Text>
+              </View>
 
-
-            {proofImage ? (
-              <>
-                <Image source={{ uri: proofImage }} style={styles.proofImage} />
-                <TouchableOpacity onPress={pickImage}>
-                  <Text style={styles.changeText}>Change Image</Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <TouchableOpacity style={styles.uploadButton} onPress={pickImage}>
-                <Text style={styles.uploadButtonText}>Upload Proof of Payment</Text>
-              </TouchableOpacity>
-            )}
+              {/* Proof Upload */}
+              <View style={styles.proofSection}>
+                <Text style={styles.proofLabel}>Upload Payment Proof</Text>
+                
+                {proofImage ? (
+                  <View style={styles.proofWrapper}>
+                    <Image source={{ uri: proofImage }} style={styles.proofThumbnail} />
+                    <TouchableOpacity 
+                      style={styles.changeBtn}
+                      onPress={pickImage}
+                    >
+                      <Text style={styles.changeBtnText}>Change</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <TouchableOpacity 
+                    style={styles.uploadBtn}
+                    onPress={pickImage}
+                  >
+                    <Text style={styles.uploadBtnText}>+ Upload Proof of Payment</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
           </View>
         )}
 
         {paymentMethod === "Cash" && (
-          <View style={styles.proofContainer}>
           <View style={styles.content}>
-          <Logo width={90} height={90} style={{ marginBottom: 16, }} />
-          <Text style={styles.title}>Your Booking Is Being Processed</Text>
-          <Text style={styles.subtitle}>
-            We're in the process of your reservation and we'll notify your mechanic. Expect your reservation to be approved within the day between the time period of 5:00 AM till 5:00 PM. Check your history for updates.
-          </Text>
-        </View>
+            <View style={styles.cashCard}>
+              <Logo width={80} height={80} />
+              <Text style={styles.cashTitle}>Booking Received</Text>
+              <Text style={styles.cashSubtitle}>
+                Your reservation is being processed. We'll notify your mechanic right away. Expect approval within 24 hours between 5:00 AM - 5:00 PM.
+              </Text>
+              <View style={styles.cashInfo}>
+                <Text style={styles.cashInfoText}>Check your history for updates!</Text>
+              </View>
+            </View>
           </View>
         )}
 
-        {/* Extra spacing so sticky bottom doesn't overlap */}
-        <View style={{ height:120 }} />
+        {/* Spacer */}
+        <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Sticky Bottom remains untouched */}
-      <View style={styles.stickybottom}>
-        <View style={styles.progresscontainer}>
-          <View style={styles.progressStep1} />
-          <View style={styles.progressStep2} />
-          <View style={styles.progressStep3} />
+      {/* Bottom Action */}
+      <View style={styles.bottomBar}>
+        <View style={styles.progressBar}>
+          <View style={styles.progressFilled} />
+          <View style={styles.progressFilled} />
+          <View style={styles.progressEmpty} />
         </View>
 
-        <View style={styles.buttoncontainer}>
-          <TouchableOpacity style={styles.button} onPress={sendData}>
-            <Text style={styles.buttonText}>Done</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity 
+          style={[styles.actionBtn, loading && styles.actionBtnDisabled]}
+          onPress={sendData}
+          disabled={loading}
+        >
+          <Text style={styles.actionBtnText}>
+            {loading ? 'Processing...' : 'Complete'}
+          </Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -164,44 +203,219 @@ const CustomerBookingPayment = () => {
 export default CustomerBookingPayment;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  scrollContent: { paddingBottom: 20, paddingHorizontal: 20 },
-  headerButtons: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20, marginBottom: 20 },
-  gcashcontainer: { alignItems: 'center', justifyContent: 'center', marginVertical: 20 },
-  image: { width: 200, height: 350, borderRadius: 10, resizeMode: 'cover' },
-  texttopay1: { fontSize: 22, fontWeight: '800', color: '#2F398A', textAlign: 'center', marginBottom: 5 },
-  texttopay2: { fontSize: 16, fontWeight: '600', color: '#2F398A', textAlign: 'center' },
-  proofContainer: { alignItems: 'center', marginVertical: 20 },
-  proofImage: { width: 200, height: 200, borderRadius: 12, borderWidth: 1, borderColor: '#ccc' },
-  changeText: { textAlign: 'center', marginTop: 8, fontSize: 14, color: '#2F398A', fontWeight: '500' },
-  uploadButton: { paddingVertical: 12, paddingHorizontal: 20, backgroundColor: '#2F398A', borderRadius: 8, alignItems: 'center' },
-  uploadButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  buttoncontainer: { alignItems: 'center', marginTop: 10 },
-  button: { backgroundColor: '#2F398A', paddingVertical: 12, paddingHorizontal: 20, alignItems: 'center', borderRadius: 8, width: 300 },
-  buttonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
-  progresscontainer: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
-  progressStep1: { backgroundColor: '#2F398A', height: 8, width: '30%', borderRadius: 4 },
-  progressStep2: { backgroundColor: '#2F398A', height: 8, width: '30%', borderRadius: 4 },
-  progressStep3: { backgroundColor: '#DFE2FF', height: 8, width: '30%', borderRadius: 4 },
-  stickybottom: { position: 'absolute', bottom: 25, left: 0, right: 0, zIndex: 1, elevation: 1 },
-  title: {
-    fontSize: 30,
-    fontWeight: '800',
+  container: { 
+    flex: 1, 
+    backgroundColor: '#F8FAFC' 
+  },
+  scrollContent: { 
+    paddingBottom: 20, 
+    paddingHorizontal: 16 
+  },
+
+  // Header
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 16,
+    marginBottom: 28,
+    paddingHorizontal: 4,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+
+  // Content
+  content: {
+    paddingHorizontal: 4,
+  },
+
+  // Gcash Payment Card
+  paymentCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 16,
+  },
+  amountLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: '#6B7280',
+    marginBottom: 6,
+  },
+  amount: {
+    fontSize: 36,
+    fontWeight: '700',
     color: '#2F398A',
-    textAlign: 'center',
+    marginBottom: 28,
+  },
+
+  // QR Section
+  qrWrapper: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  qrImage: {
+    width: 200,
+    height: 280,
+    borderRadius: 12,
     marginBottom: 12,
   },
-  subtitle: {
+  qrHint: {
+    fontSize: 13,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+
+  // Proof Section
+  proofSection: {
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    paddingTop: 20,
+  },
+  proofLabel: {
     fontSize: 14,
-    color: '#333',
-    textAlign: 'center',
-    lineHeight: 20,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 14,
   },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
+  proofWrapper: {
     alignItems: 'center',
-    backgroundColor: '#fff',
   },
+  proofThumbnail: {
+    width: 140,
+    height: 140,
+    borderRadius: 10,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  changeBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 24,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#2F398A',
+  },
+  changeBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2F398A',
+  },
+  uploadBtn: {
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    backgroundColor: '#2F398A',
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  uploadBtnText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+
+  // Cash Payment Card
+  cashCard: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  cashTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#2F398A',
+    marginTop: 16,
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  cashSubtitle: {
+    fontSize: 14,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 20,
+  },
+  cashInfo: {
+    backgroundColor: '#F3F4F6',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    marginTop: 12,
+  },
+  cashInfoText: {
+    fontSize: 13,
+    color: '#4B5563',
+    fontWeight: '500',
+  },
+
+  // Bottom Bar
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  progressBar: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  progressFilled: {
+    flex: 1,
+    height: 6,
+    backgroundColor: '#2F398A',
+    borderRadius: 3,
+  },
+  progressEmpty: {
+    flex: 1,
+    height: 6,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 3,
+  },
+
+  // Action Button
+  actionBtn: {
+    backgroundColor: '#2F398A',
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  actionBtnDisabled: {
+    opacity: 0.6,
+  },
+  actionBtnText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  payment: {
+    alignItems: 'center',
+    marginBottom: 16
+  }
 });

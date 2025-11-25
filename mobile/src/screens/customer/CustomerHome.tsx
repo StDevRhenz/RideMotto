@@ -2,7 +2,7 @@ import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList, 
 import React, { useEffect, useState, useRef } from 'react';
 
 // For Screen Navigation (Important)
-import { Animated } from 'react-native';
+// import { Animated } from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import pinloc from '../../../assets/images/pinloc.png';
 import header from '../../../assets/images/header.jpg';
-import { getUserSession } from "../../utils/authStorage";
+// import { getUserSession } from "../../utils/authStorage";
 import { getProducts } from '../../services/productsService';
 import { getServices } from '../../services/workingservice.Service';
 import IP_ADDRESS from "../../api/IpAddress"; 
@@ -44,7 +44,7 @@ const CustomerHome = () => {
       setProducts(productRes.products || []);
 
       const servicesRes = await getServices();
-      const firstFour = (servicesRes.services || []).slice(0, 4); // fix slice (0.4 is wrong)
+      const firstFour = (servicesRes.services || []).slice(0, 4);
       setBookServiceItems(firstFour);
 
     } catch (error) {
@@ -64,7 +64,7 @@ const CustomerHome = () => {
     const fetchProducts = async () => {
       try {
         const res = await getProducts();
-        // console.log("Products from backend:", res);
+        console.log("Products from backend:", res.products);
         setProducts(res.products || []);
       } catch (error: any) {
         console.log("FAILED", error.message || error);
@@ -107,7 +107,6 @@ const CustomerHome = () => {
     <ScrollView
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
-      //for Rerfresh of Home
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

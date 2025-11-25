@@ -1,6 +1,5 @@
-import { StyleSheet, Text, TouchableOpacity, View, } from 'react-native';
-import { RadioButton } from 'react-native-paper';
-import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView } from 'react-native';
+import React, { useEffect } from 'react';
 
 // For Screen Navigation
 import { RootStackParams } from '../../../../navigation/navigation.type';
@@ -14,129 +13,190 @@ import DateIcon from '../../../../../assets/icons/dateicon.svg';
 import MechanicChosenIcon from '../../../../../assets/icons/mechanicchosenicon.svg';
 import ServiceBookedIcon from '../../../../../assets/icons/servicebookedicon.svg';
 import Xbutton from '../../../../../assets/icons/xicon.svg';
-import { IMechanic } from '../../../../types/serviceInterface';
+import { useAuthStore } from '../../../../store/useAuthStore';
 
 const CustomerBookingConfirmation = () => {
-
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  //bakaa need lang for radio button
-  // const [value, setValue] = React.useState('first');
-
-  // Get params sent from previous page
   const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingConfirmation'>>();
   const { service, selectedMechanic, selectedDate, selectedTime, paymentMethod } = route.params;
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
 
-  // const bookingInfo = [
-  //   {
-  //     id: "1",
-  //     servicebooked: service.name,
-  //     mechanicChosen: selectedMechanic
-  //       ? ${selectedMechanic.firstname} ${selectedMechanic.lastname}
-  //       : "Any",
-  //     datebooked: selectedDate,
-  //     timebooked: selectedTime,           // <-- add selected time
-  //     price: price,
-  //     paymentMethod: paymentMethod,       // <-- add payment method
-  //   },
-  // ];
+  useEffect(() => {
+    const user = useAuthStore.getState().user;
+    console.log("Logged-in user data from Zustand:", user);
+    if (user) setUser(user);
+  }, []);
 
+  const userInfoClick = async () => {
+    //Di ko maayos eh HAHAHHa
+    navigation.reset({
+      index: 0,
+      routes: [{ name: "CustomerTabs", params: { screen: "Profile" } }],
+    });
+  };
 
+  const handleNext = () => {
+  console.log("Selected payment method:", paymentMethod);
+  console.log("User phone:", user?.phone);
+    if (paymentMethod === "Gcash" && !user?.phone) {
+      alert("Please set your mobile number before proceeding.");
+      return;
+    }
+
+    navigation.navigate('CustomerBookingPayment', {
+      service,
+      selectedMechanic,
+      selectedDate,
+      selectedTime,
+      paymentMethod,
+    });
+  };
 
   return (
-<SafeAreaView style={styles.container} >
-  {/* Back Button */}
-  <View style={{ justifyContent: 'flex-end', alignItems: 'flex-end', width: '95%', height: 50 }}>
-    <TouchableOpacity onPress={() => navigation.goBack()}>
-      <Xbutton style={{ width: 20, height: 20 }} />
-    </TouchableOpacity>
-  </View>
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <View style={styles.header} >
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={{ alignSelf: 'flex-end', marginBottom: 8 }}
+        >
+          <Xbutton width={20} height={20} />
+        </TouchableOpacity>
 
-  <View style={styles.UpperSection}>
-    <Text style={styles.UpperText}>Review and Confirm</Text>
-  </View>
-
-  <View style={styles.containerbox}>
-    {/* SERVICE BOOKED */}
-    <View>
-    <View style={styles.bookingitemcontainer}>
-      <ServiceBookedIcon width={24} height={24} />
-      <View style={styles.iconseparator}>
-        <Text style={styles.itemtext1}>Service Booked</Text>
-        <Text style={styles.itemtext2}>{service.name}</Text>
-      </View>
-    </View>
-
-    <View style={styles.indentline} />
-
-    {/* MECHANIC */}
-    <View style={styles.bookingitemcontainer}>
-      <MechanicChosenIcon width={24} height={24} />
-      <View style={styles.iconseparator}>
-        <Text style={styles.itemtext1}>Mechanic</Text>
-        <Text style={styles.itemtext2}>
-          {selectedMechanic ? `${selectedMechanic.firstname} ${selectedMechanic.lastname}` : "Any"}
+        <Text style={styles.headerTitle}>
+          REVIEW AND CONFIRM
         </Text>
       </View>
-    </View>
+        {/* User Info Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Booking Details</Text>
+          {/* gusto ko na ciclick ung userInfoClick kapag may * yng mobile number */}
+            <TouchableOpacity
+              style={styles.infoCard}
+              onPress={() => {
+                if (paymentMethod == "Gcash" && !user?.phone) {
+                  userInfoClick();
+                }
+              }}
+            >
+            <View style={styles.infoRow}>
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Full Name</Text>
+                <Text style={styles.infoValue}>
+                  {user?.firstname} {user?.lastname}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.infoRow}>
+              <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>
+                Mobile Number
+                {paymentMethod === "Gcash" && !user?.phone && (
+                  <Text style={styles.required}> *</Text>
+                )}
+              </Text>
+              <Text style={styles.infoValue}>
+                {user?.phone || "Not set"}
+              </Text>
+              </View>
+            </View>
+            <View style={styles.divider} />
 
-    <View style={styles.indentline} />
+            <View style={styles.infoRow}>
+              <View style={styles.infoContent}>
+                <Text style={styles.infoLabel}>Address</Text>
+                <Text style={styles.infoValue}>
+                  {user?.address || "Not set"}
+                </Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </View>
 
-    {/* DATE & TIME */}
-    <View style={styles.bookingitemcontainer}>
-      <DateIcon width={24} height={24} />
-      <View style={styles.iconseparator}>
-        <Text style={styles.itemtext1}>Date & Time</Text>
-        <Text style={styles.itemtext2}>{selectedDate}, {selectedTime}</Text>
+        {/* Booking Summary Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Service Summary</Text>
+          
+          <View style={styles.summaryCard}>
+            {/* Service */}
+            <View style={styles.summaryItem}>
+              <ServiceBookedIcon width={24} height={24} />
+              <View style={styles.summaryContent}>
+                <Text style={styles.summaryLabel}>Service Booked</Text>
+                <Text style={styles.summaryValue}>{service.name}</Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryDivider} />
+
+            {/* Mechanic */}
+            <View style={styles.summaryItem}>
+              <MechanicChosenIcon width={24} height={24} />
+              <View style={styles.summaryContent}>
+                <Text style={styles.summaryLabel}>Mechanic</Text>
+                <Text style={styles.summaryValue}>
+                  {selectedMechanic ? `${selectedMechanic.firstname} ${selectedMechanic.lastname}` : "Any Available"}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryDivider} />
+
+            {/* Date & Time */}
+            <View style={styles.summaryItem}>
+              <DateIcon width={24} height={24} />
+              <View style={styles.summaryContent}>
+                <Text style={styles.summaryLabel}>Date & Time</Text>
+                <Text style={styles.summaryValue}>{selectedDate}, {selectedTime}</Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryDivider} />
+
+            {/* Payment Method */}
+            <View style={styles.summaryItem}>
+              <PriceIcon width={24} height={24} />
+              <View style={styles.summaryContent}>
+                <Text style={styles.summaryLabel}>Payment Method</Text>
+                <Text style={styles.summaryValue}>{paymentMethod}</Text>
+              </View>
+            </View>
+
+            <View style={styles.summaryDivider} />
+
+            {/* Price */}
+            <View style={styles.summaryItem}>
+              <PriceIcon width={24} height={24} />
+              <View style={styles.summaryContent}>
+                <Text style={styles.summaryLabel}>Total Price</Text>
+                <Text style={styles.summaryValuePrice}>₱{service.price}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Spacer for sticky bottom */}
+        <View style={{ height: 120 }} />
+      </ScrollView>
+
+      {/* Sticky Bottom */}
+      <View style={styles.bottomBar}>
+        <View style={styles.progressBar}>
+          <View style={styles.progressFilled} />
+          <View style={styles.progressEmpty} />
+          <View style={styles.progressEmpty} />
+        </View>
+
+        <TouchableOpacity
+          style={styles.nextBtn}
+          onPress={handleNext}
+        >
+          <Text style={styles.nextBtnText}>Next</Text>
+        </TouchableOpacity>
       </View>
-    </View>
-
-    <View style={styles.indentline} />
-
-    {/* PAYMENT METHOD */}
-    <View style={styles.bookingitemcontainer}>
-      <PriceIcon width={24} height={24} />
-      <View style={styles.iconseparator}>
-        <Text style={styles.itemtext1}>Payment Method</Text>
-        <Text style={styles.itemtext2}>{paymentMethod}</Text>
-      </View>
-    </View>
-
-    <View style={styles.indentline} />
-
-    {/* PRICE */}
-    <View style={styles.bookingitemcontainer}>
-      <PriceIcon width={24} height={24} />
-      <View style={styles.iconseparator}>
-        <Text style={styles.itemtext1}>Price</Text>
-        <Text style={styles.itemtext2}>₱{service.price}</Text>
-      </View>
-    </View>
-   </View> 
-  </View>
-
-  {/* STICKY BOTTOM */}
-  <View style={styles.stickybottom}>
-    <View style={styles.progresscontainer}>
-      <View style={styles.progressStep1} />
-      <View style={styles.progressStep2} />
-      <View style={styles.progressStep3} />
-    </View>
-
-    <View style={styles.buttoncontainer}>
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate('CustomerBookingPayment', 
-        { service, 
-        selectedMechanic, 
-        selectedDate, 
-        selectedTime, 
-        paymentMethod 
-        })}>
-        <Text style={styles.buttonText}>Next</Text>
-      </TouchableOpacity>
-    </View>
-  </View>
-</SafeAreaView>
+    </SafeAreaView>
   );
 };
 
@@ -145,103 +205,172 @@ export default CustomerBookingConfirmation;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: '#F8FAFC',
   },
-  image: {
-    width: 200,
-    height: 200,
-    borderRadius: 10,
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 20,
   },
-  buttoncontainer: {
-    alignItems: 'center',
-    marginTop: 10
+
+  // Header
+  header: {
+    // flexDirection: 'row',
+    // justifyContent: 'space-between',
+    // alignItems: 'center',
+    flexDirection: 'column',
+    marginBottom: 28,
+    paddingHorizontal: 4,
+    
+
   },
-  button: {
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#2F398A',
+  },
+
+  // Sections
+  section: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6B7280',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 12,
+  },
+
+  // Info Card
+  infoCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 12,
+  },
+  infoIcon: {
+    width: 24,
+    height: 24,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 6,
+    marginRight: 12,
+    flexShrink: 0,
+  },
+  infoContent: {
+    flex: 1,
+  },
+  infoLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#6B7280',
+    marginBottom: 4,
+  },
+  required: {
+    color: '#EF4444',
+    fontWeight: '700',
+  },
+  infoValue: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+  },
+
+  // Summary Card
+  summaryCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  summaryItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 14,
+  },
+  summaryContent: {
+    marginLeft: 16,
+    flex: 1,
+  },
+  summaryLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginBottom: 4,
+  },
+  summaryValue: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#1F2937',
+  },
+  summaryValuePrice: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#2F398A',
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+  },
+
+  // Bottom Bar
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  progressBar: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  progressFilled: {
+    flex: 1,
+    height: 6,
     backgroundColor: '#2F398A',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    borderRadius: 8,
-    width: 300,
+    borderRadius: 3,
   },
-  buttonText: {
+  progressEmpty: {
+    flex: 1,
+    height: 6,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 3,
+  },
+
+  // Button
+  nextBtn: {
+    backgroundColor: '#2F398A',
+    paddingVertical: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  nextBtnText: {
     color: '#fff',
     fontWeight: '600',
     fontSize: 16,
   },
-  UpperSection: {
-    alignItems: 'center',
-    padding: 15,
-  },
-  indentline: {
-    borderWidth: 1,
-    borderColor: '#DFE2FF',
-    marginVertical: 15
-  },
-  UpperText: {
-    fontSize: 24,
-    fontWeight: '600',
-    color: '#2F398A',
-  },
-  containerbox: {
-    borderWidth: 1,
-    borderColor: '#DFE2FF',
-    borderRadius: 12,
-    padding: '10%',
-    marginHorizontal: '5%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    // marginTop: -20, haha bat ka naglagay negative dito
-    height: '60%'
-  },
-  bookingitemcontainer: {
-    flexDirection: 'row',
-    alignItems: 'center'
-  },
-  iconseparator: {
-    marginLeft: 20,
-  },
-  itemtext1: {
-    fontSize: 16,
-    fontWeight: '800',
-    marginBottom: 10,
-    color: '#2F398A',
-  },
-  itemtext2: {
-    fontSize: 12,
-    fontWeight: '600'
-  },
-  progresscontainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  progressStep1: {
-    backgroundColor: '#2F398A',
-    height: 8,
-    width: '30%',
-    borderRadius: 4,
-  },
-  progressStep2: {
-    backgroundColor: '#DFE2FF',
-    height: 8,
-    width: '30%',
-    borderRadius: 4,
-  },
-  progressStep3: {
-    backgroundColor: '#DFE2FF',
-    height: 8,
-    width: '30%',
-    borderRadius: 4,
-  },
-  stickybottom: {
-    position: 'absolute',
-    bottom: 25,
-    left: 0,
-    right: 0,
-    zIndex: 1,
-    elevation: 1,
-  },
-  radiocontianer:{
-    flexDirection: 'row',
-    alignItems: 'center',
-  }
 });
