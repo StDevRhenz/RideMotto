@@ -1,7 +1,3 @@
-// task: User image should upload her his image 
-
-// may nag rerender ng data sa backend
-
 import {
   StyleSheet,
   Text,
@@ -12,7 +8,9 @@ import {
   TextInput,
   Image,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  ScrollView,
+  RefreshControl
 } from "react-native";
 import React, { useState, useEffect, useCallback } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
@@ -23,10 +21,13 @@ import Cancel from "../../../assets/icons/cancel.svg";
 import Edit from "../../../assets/icons/edit.svg";
 import Rhenz from '../../../assets/images/rhenz.jpeg';
 import Logout from '../../../assets/icons/logout.svg'
-import { updateUserRequest } from "../../services/authService";
+import { refreshTokenRequest, updateUserRequest, verifyTokenRequest } from "../../services/authService";
 import { useAuthStore } from '../../store/useAuthStore';
 import IP_ADDRESS from "../../api/IpAddress";
+import { getAllUserInfoRequests } from "../../services/authService";
+
 import * as ImagePicker from 'expo-image-picker';
+
 const BASE_URL = `${IP_ADDRESS}`;
 
 
@@ -38,6 +39,8 @@ const CustomerProfile = () => {
   const user = useAuthStore(state => state.user);
   const setUser = useAuthStore(state => state.setUser);
   const logoutStore = useAuthStore(state => state.logout);
+  const [refreshing, setRefreshing] = useState(false);
+
   const [editData, setEditData] = useState({
     user_id: "",
     firstname: "",
@@ -49,6 +52,39 @@ const CustomerProfile = () => {
     confirmPassword: "",
     password: "",
   });
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {      
+      await fetchUserInfo();
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false); 
+    }
+  };
+
+  const fetchUserInfo = async () => {
+    try {
+      const currentUser = useAuthStore.getState().user;
+      if (!currentUser?.user_id) return logoutStore();
+
+      const result = await getAllUserInfoRequests({ user_id: Number(currentUser.user_id) });
+
+      // console.log("Hello maniga", result.user)
+      if (result?.user) {
+        setUser({
+          ...result.user,
+          token: currentUser.token,
+          refreshToken: currentUser.refreshToken,
+        });
+      }
+
+    } catch (error) {
+      console.log("Fetch user info error:", error);
+      logoutStore();
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -145,43 +181,56 @@ const CustomerProfile = () => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : 'height'}
     >
+      <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      //for Rerfresh of Home
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+      >
+
       <View style={styles.topRight}>
         <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
           {isEditing ? (
             <Cancel width={28} height={28} fill="#ef4444" />
           ) : (
-            <Edit width={28} height={28} fill="#" />
+            <Edit width={28} height={28}/>
           )}
         </TouchableOpacity>
       </View>
 
-<View style={styles.avatarContainer}>
-  {isEditing ? (
-    <TouchableOpacity onPress={pickImage}>
-      <Image
-        source={
-          editData.image_url?.startsWith("file://")
-            ? { uri: editData.image_url }
-            : editData.image_url
-            ? { uri: `${BASE_URL}${editData.image_url}` }
-            : Rhenz
-        }
-        style={styles.avatar}
-      />
-    </TouchableOpacity>
-  ) : (
-    <Image
-      source={
-        editData.image_url?.startsWith("file://")
-          ? { uri: editData.image_url }
-          : editData.image_url
-          ? { uri: `${BASE_URL}${editData.image_url}` }
-          : Rhenz
-      }
-      style={styles.avatar}
-    />
-  )}
-</View>
+      <View style={styles.avatarContainer}>
+        {isEditing ? (
+          <TouchableOpacity onPress={pickImage}>
+            <Image
+              source={
+                editData.image_url?.startsWith("file://")
+                  ? { uri: editData.image_url }
+                  : editData.image_url
+                  ? { uri: `${BASE_URL}${editData.image_url}` }
+                  : Rhenz
+              }
+              style={styles.avatar}
+            />
+          </TouchableOpacity>
+        ) : (
+          <Image
+            source={
+              editData.image_url?.startsWith("file://")
+                ? { uri: editData.image_url }
+                : editData.image_url
+                ? { uri: `${BASE_URL}${editData.image_url}` }
+                : Rhenz
+            }
+            style={styles.avatar}
+          />
+        )}
+      </View>
 
 
       {isEditing ? (
@@ -289,12 +338,13 @@ const CustomerProfile = () => {
                   <Text style={styles.logoutTextFlat}>Logout</Text>
                 </View>
               )}
-            </TouchableOpacity>
-
+            </TouchableOpacity> 
             <View style={styles.horizontalLine} />
           </View>
         </>
       )}
+
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 };
@@ -304,10 +354,6 @@ export default CustomerProfile;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "flex-start",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 60,
     backgroundColor: "#fff",
   },
 
@@ -455,7 +501,14 @@ const styles = StyleSheet.create({
   passwordText: {
     color: "#ACACAC",
     fontSize: 12
-  }
+  },
+
+  scrollContent: {
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 40,
+  },
 });
 
 

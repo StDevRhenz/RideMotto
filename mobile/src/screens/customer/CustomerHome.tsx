@@ -14,12 +14,14 @@ import { getUserSession } from "../../utils/authStorage";
 import { getProducts } from '../../services/productsService';
 import { getServices } from '../../services/workingservice.Service';
 import IP_ADDRESS from "../../api/IpAddress"; 
+import { useAuthStore } from '../../store/useAuthStore';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [user, setUser] = useState<Record<string, string> | null>(null);
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
   const [products, setProducts] = useState<any[]>([]);
   const [bookServiceItems, setBookServiceItems] = useState<any[]>([]);
 
@@ -28,45 +30,41 @@ const CustomerHome = () => {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
-
+  
   const [refreshing, setRefreshing] = useState(false);
 
   const onRefresh = async () => {
     setRefreshing(true);
 
     try {
-      const session = await getUserSession();
-      setUser(session);
+      const user = useAuthStore.getState().user;
+      if (!user) throw new Error("User not found");
 
-      const product = await getProducts();
-      setProducts(product.products || [])
+      const productRes = await getProducts();
+      setProducts(productRes.products || []);
 
-      const services = await getServices();
-      const firstFour = (services.services || []).slice(0.4);
+      const servicesRes = await getServices();
+      const firstFour = (servicesRes.services || []).slice(0, 4); // fix slice (0.4 is wrong)
       setBookServiceItems(firstFour);
 
-      setRefreshing(false);
-
     } catch (error) {
-      console.log();
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false);
     }
-
-  }
+  };
 
   useEffect(() => {
-    const fetchUser = async () => {
-      const session = await getUserSession();
-      console.log("Logged-in user data:", session);
-      setUser(session);
-    };
-    fetchUser();
+    const user = useAuthStore.getState().user;
+    console.log("Logged-in user data from Zustand:", user);
+    if (user) setUser(user);
   }, []);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         const res = await getProducts();
-        console.log("Products from backend:", res);
+        // console.log("Products from backend:", res);
         setProducts(res.products || []);
       } catch (error: any) {
         console.log("FAILED", error.message || error);
@@ -80,7 +78,7 @@ const CustomerHome = () => {
     const fetchServices = async () => {
       try {
         const res = await getServices();
-        console.log('Services from backend:', res);
+        // console.log('Services from backend:', res);
         const firstFour = (res.services || []).slice(0, 4);
         setBookServiceItems(firstFour);
       } catch (error: any) {

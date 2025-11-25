@@ -156,3 +156,9 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
     return { success: false, error: "Failed to fetch history" };
   }
 };
+
+
+export const getUserById = async (user_id: number) => {
+  const user = await pool.query("SELECT * FROM users WHERE user_id = $1", [user_id]);
+  return user.rows[0] || null;
+};

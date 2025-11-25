@@ -147,3 +147,26 @@ export interface IrefreshTokenResponse {
   };
   error?: string;
 }
+
+export interface getUserRequest{
+  user_id: number;
+}
+
+export interface getUserResponse{
+  message: string;
+  user: {
+      user_id: number;
+      firstname: string;
+      lastname: string;
+      userName?: string;
+      email: string;
+      role: 'customer' | 'mechanic' | 'admin' | 'staff';
+      image_url?: string;
+      phone?: string;
+      address?: string;
+      specialty?: string;
+      token: string;
+      refreshToken: string;
+  };
+  error?: string;
+}

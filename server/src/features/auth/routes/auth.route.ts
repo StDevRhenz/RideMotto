@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { loginUser} from "./../controllers/login.controller";
+import { getUserInformation, loginUser} from "./../controllers/login.controller";
 import { registerUser } from "../controllers/register.controller";
 import { history } from "../controllers/history.controller";
 import { updateUser } from "../controllers/update.controller";
@@ -41,5 +41,8 @@ router.post("/refresh-token", loginRateLimiter, refreshTokenController);
 // Update user details ✔
 //it can be use for updating user profile details like name, phone, address, email, image_url
 router.post("/update", upload.single("image"), updateUser);
+
+
+router.post("/getUserInformation", getUserInformation);
 
 export default router;
