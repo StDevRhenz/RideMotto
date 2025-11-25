@@ -13,7 +13,7 @@ import header from '../../../assets/images/header.jpg';
 // import { getUserSession } from "../../utils/authStorage";
 import { getProducts } from '../../services/productsService';
 import { getServices } from '../../services/workingservice.Service';
-import IP_ADDRESS from "../../api/IpAddress"; 
+import IP_ADDRESS from "../../api/IpAddress";
 import { useAuthStore } from '../../store/useAuthStore';
 
 const BASE_URL = `${IP_ADDRESS}`;
@@ -30,8 +30,18 @@ const CustomerHome = () => {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
-  
+
   const [refreshing, setRefreshing] = useState(false);
+
+  const sortProductsByAvailability = (productsList: any[]) => {
+    if (!productsList || productsList.length === 0) return [];
+    return productsList.sort((a, b) => {
+      if (!a || !b) return 0;
+      const aAvailable = a.availability === true || a.availability === 'true' || a.availability === 1;
+      const bAvailable = b.availability === true || b.availability === 'true' || b.availability === 1;
+      return bAvailable ? 1 : -1;
+    });
+  };
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -41,7 +51,8 @@ const CustomerHome = () => {
       if (!user) throw new Error("User not found");
 
       const productRes = await getProducts();
-      setProducts(productRes.products || []);
+      const sortedProducts = sortProductsByAvailability(productRes.products || []);
+      setProducts(sortedProducts);
 
       const servicesRes = await getServices();
       const firstFour = (servicesRes.services || []).slice(0, 4);
@@ -65,12 +76,13 @@ const CustomerHome = () => {
       try {
         const res = await getProducts();
         console.log("Products from backend:", res.products);
-        setProducts(res.products || []);
+        const sortedProducts = sortProductsByAvailability(res.products || []);
+        setProducts(sortedProducts);
       } catch (error: any) {
         console.log("FAILED", error.message || error);
         setProducts([]);
       }
-    }
+    };
     fetchProducts();
   }, []);
 
@@ -102,20 +114,23 @@ const CustomerHome = () => {
     return () => clearInterval(interval);
   }, [bookServiceItems]);
 
+  const isProductAvailable = (product: any) => {
+    if (!product) return false;
+    return product.availability === true || product.availability === 'true' || product.availability === 1;
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-    <ScrollView
-      contentContainerStyle={styles.scrollContent}
-      showsVerticalScrollIndicator={false}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-        />
-      }
-    >
-
-      
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        }
+      >
         <View style={styles.heroSection}>
           <Image source={header} style={styles.backgroundImage} />
           <View style={styles.heroOverlay}>
@@ -192,29 +207,59 @@ const CustomerHome = () => {
                   <Text style={{ color: '#777', fontSize: 14 }}>No available products</Text>
                 </View>
               )}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.gridItem}
-                  onPress={() => {
-                    setSelectedProduct(item);
-                    setModalVisible(true);
-                  }}
-                >
-                  {item.image_url ? (
-                    <Image
-                      source={{ uri: `${BASE_URL}${item.image_url}` }} 
-                      style={styles.productImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={[styles.productImage, { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }]}>
-                      <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.productName}>{item.productname}</Text>
-                  <Text style={styles.productPrice}>{item.quantity}</Text>
-                </TouchableOpacity>
-              )}
+              renderItem={({ item }) => {
+                const available = isProductAvailable(item);
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.gridItem,
+                      !available && styles.gridItemUnavailable
+                    ]}
+                    onPress={() => {
+                      setSelectedProduct(item);
+                      setModalVisible(true);
+                    }}
+                    // comment ko muna baka kailanganin
+                    // disabled={!available}
+                  >
+                    {item.image_url ? (
+                      <Image
+                        source={{ uri: `${BASE_URL}${item.image_url}` }} 
+                        style={[
+                          styles.productImage,
+                          !available && styles.productImageUnavailable
+                        ]}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[
+                        styles.productImage,
+                        { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' },
+                        !available && styles.productImageUnavailable
+                      ]}>
+                        <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
+                      </View>
+                    )}
+                    <Text style={[
+                      styles.productName,
+                      !available && styles.productNameUnavailable
+                    ]}>
+                      {item.productname}
+                    </Text>
+                    <Text style={[
+                      styles.productPrice,
+                      !available && styles.productPriceUnavailable
+                    ]}>
+                      {item.quantity}
+                    </Text>
+                    {!available && (
+                      <View style={styles.unavailableBadge}>
+                        <Text style={styles.unavailableText}>Out of Stock</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              }}
             />
           </View>
         </View>  
@@ -247,7 +292,7 @@ const CustomerHome = () => {
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Description: </Text>{selectedProduct?.description}</Text>
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Price: </Text>{selectedProduct?.price}</Text>
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Quantity: </Text>{selectedProduct?.quantity}</Text>
-            <Text style={styles.modalField}><Text style={styles.modalLabel}>Availability: </Text>{selectedProduct?.availability}</Text>
+            <Text style={styles.modalField}><Text style={styles.modalLabel}>Availability: </Text>{isProductAvailable(selectedProduct) ? "Available" : "Out of Stock"}</Text>
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Category: </Text>{selectedProduct?.category}</Text>
 
             <TouchableOpacity
@@ -393,6 +438,10 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
+  gridItemUnavailable: {
+    opacity: 0.6,
+    backgroundColor: '#f3f4f6',
+  },
   productImage: {
     width: '100%',
     height: 100,
@@ -400,16 +449,39 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     resizeMode: 'cover',
   },
+  productImageUnavailable: {
+    opacity: 0.7,
+  },
   productName: {
     fontSize: 13,
     fontWeight: '600',
     color: '#111827',
     marginBottom: 4,
   },
+  productNameUnavailable: {
+    color: '#9ca3af',
+  },
   productPrice: {
     fontSize: 12,
     fontWeight: '500',
     color: '#fb923c',
+  },
+  productPriceUnavailable: {
+    color: '#d1d5db',
+  },
+  unavailableBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#ef4444',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  unavailableText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#fff',
   },
   modalOverlay: {
     flex: 1,
@@ -428,7 +500,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 6,
-    alignItems: 'center',            // center all children
+    alignItems: 'center',
   },
   modalProductImage: {
     width: 140,
