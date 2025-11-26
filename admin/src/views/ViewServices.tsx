@@ -1,22 +1,23 @@
 import React, { useState } from 'react';
-import { fetchPing } from '../services/userService';
+import { getAllServices } from '../services/productServices';
 
 const ViewServices: React.FC = () => {
-  const [ping, setPing] = useState('');
+  // const [ping, setPing] = useState('');
 
-  const handlePing = async () => {
+  const handleGetAllServices = async () => {
     try {
-      const data = await fetchPing();
-      setPing(data.message); 
+      const services = await getAllServices();
+      console.log(services);
+      // setPing(data.message); 
     } catch (err: any) {
-      setPing('Error: ' + err.message);
+      // setPing('Error: ' + err.message);
+      console.error(err);
     }
   };
   return (
     <div>
-      <h1>View Services</h1>
-      <button type="button" onClick={handlePing}>Ping</button>
-      <p>{ping}</p>
+      <h1>View Services - done</h1>
+      <button type="button" onClick={handleGetAllServices}>click</button>
     </div>
   )
 }
