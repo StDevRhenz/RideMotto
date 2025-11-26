@@ -257,7 +257,9 @@ const CustomerProfile = () => {
               />
             </View>
           </View>
-
+          {/* Hindi ko alam kung bug ba sya or feature AHAHAHA my backend 
+          is not accepting empty string but the good thing here is hindi papayag si app na walang phone number after update profile, 
+          it needs kapalitan dun sa phone number */}
           <View style={styles.labelContainerFull}>
             <Text style={styles.label}>Contact Number</Text>
             <TextInput
