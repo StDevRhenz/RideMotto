@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { getAllServices } from '../services/productServices';
+import { getAllServices } from '../services/service.Service';
 
 const ViewServices: React.FC = () => {
   // const [ping, setPing] = useState('');

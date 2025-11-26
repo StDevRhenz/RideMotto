@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch } from '../config/api';
 
 //testing lang
 export const getAllAppointments = async () => {
