@@ -27,7 +27,7 @@ app.use("/api", routes);
 
 //for test purposes ng admin
 app.get("/ping", (req, res) => {
-  res.status(200).send("pong");
+  res.status(200).json({ message: "pong" });
 });
 
 export default app;
