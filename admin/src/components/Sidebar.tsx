@@ -50,8 +50,12 @@ const Sidebar: React.FC = () => {
         <Link to="/gps" 
         style={{ fontWeight: getStyle("/gps") }}>GPS Tracking</Link>
 
-        <Link to="/inventory" 
-        style={{ fontWeight: getStyle("/inventory") }}>Inventory</Link>
+        <Link to="/products" 
+        style={{ fontWeight: getStyle("/products") }}>Products</Link>
+
+        <Link to="/services" 
+        style={{ fontWeight: getStyle("/services") }}>Services</Link>
+
         
       </div>
 

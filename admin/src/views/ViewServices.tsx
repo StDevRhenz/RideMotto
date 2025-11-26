@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { fetchPing } from '../services/userService';
 
-const ViewInventory: React.FC = () => {
+const ViewServices: React.FC = () => {
   const [ping, setPing] = useState('');
 
   const handlePing = async () => {
@@ -14,11 +14,11 @@ const ViewInventory: React.FC = () => {
   };
   return (
     <div>
-      <h1>Ping Test</h1>
+      <h1>View Services</h1>
       <button type="button" onClick={handlePing}>Ping</button>
       <p>{ping}</p>
     </div>
   )
 }
 
-export default ViewInventory;
+export default ViewServices;

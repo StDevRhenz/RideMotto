@@ -3,4 +3,5 @@ export type Screen =
     | "ViewUsers" 
     | "ViewBookings" 
     | "ViewGPSTracking" 
-    | "ViewInventory";
+    | "ViewProducts"
+    | "ViewServices";

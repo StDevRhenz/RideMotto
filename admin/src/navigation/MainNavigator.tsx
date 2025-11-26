@@ -5,7 +5,10 @@ import ViewDashboard from "../views/ViewDashboard";
 import ViewUsers from "../views/ViewUsers";
 import ViewBookings from "../views/ViewBookings";
 import ViewGPSTracking from "../views/ViewGPSTracking";
-import ViewInventory from "../views/ViewInventory";
+// import ViewInventory from "../views/ViewInventory";
+import ViewProducts from "../views/ViewProducts";
+import ViewServices from "../views/ViewServices";
+
 import TopBar from "../components/Topbar";
 
 const MainNavigator: React.FC = () => {
@@ -41,9 +44,15 @@ const MainNavigator: React.FC = () => {
               />
 
               <Route 
-              path="/inventory" 
-              element={<ViewInventory />} 
+              path="/products" 
+              element={<ViewProducts />} 
               />
+
+              <Route 
+              path="/services" 
+              element={<ViewServices />} 
+              />
+              
               
             </Routes>
           </div>
