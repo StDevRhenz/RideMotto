@@ -8,7 +8,8 @@ import { ISelectServiceResponse,
   IRequestCancellationRequest,
   IRequestCancellationResponse,
   IMechanic,
-  IGetAllAppointmentsRequest
+  // IGetAllAppointmentsRequest,
+  IGetAllAppointmentsResponse
 } from '../types/serviceInterface';
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
@@ -141,7 +142,7 @@ export const cancelAppointment = async (appointmentCancellationPayload: IRequest
 
 //mechanic get all appointments assigned to them
 
-export const getAllAppointments = async (): Promise<IGetAllAppointmentsRequest> => {
+export const getAllAppointments = async (): Promise<IGetAllAppointmentsResponse> => {
       try{
       const response = await apiFetch('/appointment/getAllAppointments', {
         method: 'POST',

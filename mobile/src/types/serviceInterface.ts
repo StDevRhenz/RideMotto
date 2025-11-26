@@ -190,7 +190,8 @@ export interface IUpdateAppointmentResponse{
 
 
 
-export interface appointment {
+//mechanic lang for get all information 
+export interface Appointment {
     appointment_id: number;
     customer_id: number;
     service_id: number;
@@ -209,13 +210,7 @@ export interface appointment {
 
 }
 export interface IGetAllAppointmentsResponse{
-    data: appointment[];
+    appointment?: Appointment[];
     message?: string;
     error?: string;
-}
-
-export interface IGetAllAppointmentsRequest{
-    // appointment_id: number;
-    message?: string;
-    //user_id: number;
 }

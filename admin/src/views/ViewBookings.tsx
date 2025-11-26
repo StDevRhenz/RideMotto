@@ -14,7 +14,7 @@ const ViewBookings: React.FC = () => {
 
   return (
     <div>
-      <h1>View Bookings</h1>
+      <h1>View Bookings - done</h1>
       <button type="button" onClick={handleAllAppointments}>click</button>
     </div>
   )
