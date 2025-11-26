@@ -1,11 +1,12 @@
-import { IGetAppointmentUserRequest, IGetAppointmentUserResponse } from "../appointment.interface";
+import { IGetAppointmentUserRequest, 
+  IGetAppointmentUserResponse, 
+  IGetAllAppointmentsResponse,
+  Appointment,
+  IAppointmentResponse,
+ } from "../appointment.interface";
 import { getAllAppointmentByCustomerId, getAllAppointmentsRepository } from "../repository/appointment.repository";
 
-interface IAppointmentResponse {
-  message: string;
-  data: IGetAppointmentUserResponse[];
-  error?: string;
-}
+
 
 export const getAppointmentUserHistoryService = async ({
   customer_id,
@@ -33,25 +34,23 @@ export const getAppointmentUserHistoryService = async ({
 };
 
 
+export const getAllAppointmentsService = async (): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const appointments: Appointment[] = await getAllAppointmentsRepository();
 
-//mechanic get all appointments assigned to them keyan
-export const getAllAppointmentsService = async () => {
-    try{
-      // if (!appointment_id) return { message: "Appointment ID is required"};
-
-      const appointments = await getAllAppointmentsRepository( );
-
-      if (!appointments || appointments.length === 0) {
-        return { message: "No appointments found" };
-      }
-
-      const sortedAppointmentsDate = appointments.sort((a, b) => new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime());
-
-      console.log(sortedAppointmentsDate);
-
-      return { message: "Appointments retrieved", data: appointments };
-    }catch (error: any) {
-        return { message: "Error retrieving appointments", error: error.message };
+    if (!appointments || appointments.length === 0) {
+      return { message: "No appointments found", appointment: [] };
     }
-}
+
+    const sortedAppointmentsDate = appointments.sort(
+      (a, b) => new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime()
+    );
+
+    console.log("Sorted appointments: ", sortedAppointmentsDate);
+
+    return { message: "Appointments retrieved", appointment: sortedAppointmentsDate };
+  } catch (error: any) {
+    return { message: "Error retrieving appointments", error: error.message };
+  }
+};
 

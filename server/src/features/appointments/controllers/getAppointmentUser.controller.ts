@@ -37,6 +37,4 @@ export const getAllAppointmentsController = async (req: Request, res: Response) 
       message: "an unexpected server error occurred",
     });
   }
-
-
 }

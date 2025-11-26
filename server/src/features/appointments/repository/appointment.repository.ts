@@ -1,6 +1,6 @@
 import { pool } from "../../../config/db";
 import { 
-  appointment,
+  Appointment,
   ICreateAppointmentRequest,
   ICreateAppointmentResponse,
   IGetAllAppointmentsResponse,
@@ -188,18 +188,35 @@ export const updateAppointmentRepository = async (appointmentData: IUpdateAppoin
   }
 }
 
-
-
-
 //mechanic get all appointments assigned to them keyan
-export const getAllAppointmentsRepository = async () => {
-    try{
-      const result = await pool.query(` SELECT * FROM appointments `);
-      return result.rows;
+export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => {
+  try {
+    const result = await pool.query(`
+      SELECT 
+        a.appointment_id,
+        a.schedule_date,
+        a.schedule_time,
+        a.status,
+        a.created_at,
+        a.updated_at,
+        c.user_id AS customer_id,
+        c.firstname AS customer_firstname,
+        c.lastname AS customer_lastname,
+        m.user_id AS mechanic_id,
+        m.firstname AS mechanic_firstname,
+        m.lastname AS mechanic_lastname,
+        s.name AS service_name
+      FROM appointments a
+      LEFT JOIN users c ON a.customer_id = c.user_id
+      LEFT JOIN users m ON a.mechanic_id = m.user_id
+      LEFT JOIN services s ON a.service_id = s.service_id
+    `);
 
-    }
-    catch (error: any) {
-        console.error("Database Error:", error.message);
-    }
-}
+    return result.rows;
+  } catch (error: any) {
+    console.error("Database Error:", error.message);
+    return [];
+  }
+};
+
       
