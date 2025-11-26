@@ -162,3 +162,11 @@ export const getUserById = async (user_id: number) => {
   const user = await pool.query("SELECT * FROM users WHERE user_id = $1", [user_id]);
   return user.rows[0] || null;
 };
+
+
+export const getAllUserAccounts = async (): Promise<IUser[]> => {
+  const users = await pool.query(
+    `SELECT user_id, firstname, lastname, email, role, phone, address, image_url, created_at FROM users`
+  );
+  return users.rows || [];
+};

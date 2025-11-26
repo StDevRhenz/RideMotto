@@ -9,8 +9,11 @@ import { verifyJWT } from "../middleware/auth.middleware";
 import { refreshTokenController } from "../controllers/refreshToken.controller";
 import { forgotPassword, verifyOTP, resetPassword } from "../controllers/forgotPassword.controller";
 import { upload } from "../utils/fileUpload";
-const router = Router();
 
+// admin
+import { getAllUsersAccount } from "../controllers/getAllUserAccounts.controller";
+
+const router = Router();
 // Public routes
 
 //login ✔
@@ -44,5 +47,9 @@ router.post("/update", upload.single("image"), updateUser);
 
 
 router.post("/getUserInformation", getUserInformation);
+
+// admin access routes
+//magdagdag ka mamaya ng admin for secure langs
+router.post("/getAllUsersAccount", getAllUsersAccount);
 
 export default router;

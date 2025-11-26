@@ -1,23 +1,24 @@
 import React, { useState } from 'react';
-import { fetchPing } from '../services/userService';
+import { getAllUserAcc } from '../services/userService';
 
 const ViewUsers: React.FC = () => {
-  const [ping, setPing] = useState('');
+  // const [ping, setPing] = useState('');
 
-  const handlePing = async () => {
+  const handlegetAllUserAcc = async () => {
     try {
-      const data = await fetchPing();
-      setPing(data.message); 
+      const accounts = await getAllUserAcc();
+      console.log(accounts);
+      // setPing(data.message); 
     } catch (err: any) {
-      setPing('Error: ' + err.message);
+      // setPing('Error: ' + err.message);
+      console.error(err);
     }
   };
 
   return (
     <div>
-      <h1>Ping Test</h1>
-      <button type="button" onClick={handlePing}>Ping</button>
-      <p>{ping}</p>
+      <h1>View Users Account - done</h1>
+      <button type="button" onClick={handlegetAllUserAcc}>click</button>
     </div>
   );
 };
