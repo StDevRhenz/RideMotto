@@ -16,7 +16,7 @@ const ViewProducts: React.FC = () => {
   };
   return (
     <div>
-      <h1>View Products</h1>
+      <h1>View Products - done</h1>
       <button type="button" onClick={handlegetAllproducts}>click</button>
     </div>
   )
