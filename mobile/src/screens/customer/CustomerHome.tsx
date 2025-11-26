@@ -15,6 +15,7 @@ import { getProducts } from '../../services/productsService';
 import { getServices } from '../../services/workingservice.Service';
 import IP_ADDRESS from "../../api/IpAddress";
 import { useAuthStore } from '../../store/useAuthStore';
+import { getAllUserInfoRequests } from '../../services/authService';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
@@ -58,6 +59,14 @@ const CustomerHome = () => {
       const firstFour = (servicesRes.services || []).slice(0, 4);
       setBookServiceItems(firstFour);
 
+      const result = await getAllUserInfoRequests({ user_id: Number(user.user_id) });
+      if (result?.user) {
+        setUser({
+          ...result.user,
+          token: user.token,
+          refreshToken: user.refreshToken,
+        });
+      }
     } catch (error) {
       console.log("Refresh error:", error);
     } finally {

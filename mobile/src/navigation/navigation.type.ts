@@ -52,7 +52,7 @@ export type RootStackParams = {
   CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };
   CustomerPending: { appointment: IGetAppointmentUserResponse };
   CustomerHistory: undefined;
-  CustomerViewSchedule: undefined;
+  // CustomerViewSchedule: undefined;
   
   // Mechanic Tabs
   MechanicTab: undefined;

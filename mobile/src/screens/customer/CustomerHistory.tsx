@@ -136,8 +136,9 @@ const CustomerHistory = () => {
     );
   };
 
-  const handleViewSched = () => {
-    navigation.navigate('CustomerViewSchedule');
+  const handleViewSched = (appointment: IGetAppointmentUserResponse) => {
+    setSelectedAppointment(appointment);
+    setModalVisible(true);
   }
 
   return (
@@ -244,7 +245,7 @@ const CustomerHistory = () => {
             {item.status === 'Confirmed' && (
               <TouchableOpacity
                 style={styles.scheduledButton}
-                onPress={() => handleViewSched()}
+                onPress={() => handleViewSched(item)}
               >
                 <Text style={styles.scheduledText}>View Schedule →</Text>
               </TouchableOpacity>
