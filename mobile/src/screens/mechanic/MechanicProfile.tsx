@@ -10,7 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  RefreshControl
+  RefreshControl,
 } from "react-native";
 import React, { useState, useEffect, useCallback } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
@@ -181,6 +181,7 @@ const CustomerProfile = () => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : 'height'}
     >
+      
       <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
@@ -193,7 +194,7 @@ const CustomerProfile = () => {
         />
       }
       >
-
+        
       <View style={styles.topRight}>
         <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
           {isEditing ? (
@@ -348,6 +349,7 @@ const CustomerProfile = () => {
 
       </ScrollView>
     </KeyboardAvoidingView>
+    
   );
 };
 

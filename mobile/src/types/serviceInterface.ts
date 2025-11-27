@@ -183,10 +183,21 @@ export interface IUpdateAppointmentResponse{
 }
 
 
+// mechanic use 
+
+export interface IGetAllAppointmentsRequest{
+    appointment_id: number;
+}
+
+export interface IAppointmentResponse {
+  message: string;
+  data: IGetAppointmentUserResponse[];
+  error?: string;
+}
 
 
 
-//get all appointments for mechanic
+
 
 
 
@@ -214,3 +225,4 @@ export interface IGetAllAppointmentsResponse{
     message?: string;
     error?: string;
 }
+
