@@ -33,10 +33,14 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
+-- =========================
+-- MECHANICS_USERS TABLE
+-- =========================
 CREATE TABLE IF NOT EXISTS mechanics_users (
     mechanic_id SERIAL PRIMARY KEY,
-    user_id INT REFERENCES users(user_id),
-    specialty VARCHAR(100)
+    user_id INT REFERENCES users(user_id) UNIQUE,
+    specialty VARCHAR(100),
+    availability VARCHAR(20) DEFAULT 'available' -- (available, busy, offline)
 );
 
 -- =========================
@@ -57,8 +61,7 @@ CREATE TABLE IF NOT EXISTS services (
 CREATE TABLE IF NOT EXISTS appointments (
     appointment_id SERIAL PRIMARY KEY,
     customer_id INT REFERENCES users(user_id),
-    mechanic_id INT REFERENCES users(user_id) NULL, -- Eto bago
-    -- mechanic_id INT REFERENCES mechanics_users(mechanic_id) NULL, -- Eto bago
+    mechanic_id INT REFERENCES users(user_id) NULL,
     service_id INT REFERENCES services(service_id),
     schedule_date DATE NOT NULL,
     schedule_time TIME NOT NULL,
@@ -91,7 +94,7 @@ CREATE TABLE IF NOT EXISTS products (
     productname VARCHAR(100) NOT NULL,
     description TEXT,
     price NUMERIC(10,2),
-    quantity INT DEFAULT 0, --tatanggalin ito
+    quantity INT DEFAULT 0,
     availability BOOLEAN DEFAULT TRUE,
     updated_by INT REFERENCES users(user_id),
     category VARCHAR(255),
@@ -107,11 +110,12 @@ CREATE TABLE IF NOT EXISTS tracking (
     mechanic_id INT REFERENCES users(user_id),
     customer_id INT REFERENCES users(user_id),
     staff_id INT REFERENCES users(user_id),
-    status VARCHAR(30) DEFAULT 'en route', -- (en route, arrived, completed)
+    status VARCHAR(30) DEFAULT 'en requesting', -- (requesting, en route, arrived, completed)
     mechanic_lat DECIMAL(9,6),
     mechanic_long DECIMAL(9,6),
     customer_lat DECIMAL(9,6),
     customer_long DECIMAL(9,6),
+    problem_description TEXT,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -130,8 +134,6 @@ CREATE TABLE IF NOT EXISTS product_sales (
     sale_date TIMESTAMP DEFAULT NOW()
 );
 
-
-
 -- =========================
 -- RESCUE PAYMENTS TABLE
 -- =========================
@@ -146,37 +148,21 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
     paid_at TIMESTAMP DEFAULT NOW()
 );
 
-
-
-
-
--- ETO BAGO FOR AUTOMATIC POPULATE MECHANICS_USERS TABLE
--- INSERT INTO mechanics_users (user_id)
--- SELECT u.user_id
--- FROM users u
--- LEFT JOIN mechanics_users m ON u.user_id = m.user_id
--- WHERE u.role = 'mechanic' AND m.user_id IS NULL;
-
-
-
-
-
--- data for services table
+-- =========================
+-- DATA FOR SERVICES TABLE
+-- =========================
 INSERT INTO services (name, description, price, image_url)
 VALUES
 ('CVT CLEANING SERVICE PROMO', 'cvt cleaning for a renewed and maintained cvt engine. 115cc to 160cc', 200, '/uploads/services/cvt_cleaning_service.png'),
-
 ('PMS PACKAGE PROMO', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement', 800, '/uploads/services/pms_package_service.png'),
-
 ('MAGNETO CLEANING PROMO', 'magneto repaint, stator cleaning, change coolant radiator, magneto oil seal replacement', 700, '/uploads/services/magneto_cleaning_service.png'),
 ('DEEP CLEANING PROMO', 'Bring back your motorcycle to its old new edge through our deep cleaning service', 1300, '/uploads/services/deep_cleaning_service.png'),
-
 ('SCOOTER PROMO ADV & PCX', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement', 1200, '/uploads/services/scooter_promo_adv_pcx_service.png'),
-
 ('UNDERBONE PROMO', 'fuel injector cleaning, throttle body cleaning, change oil, fuel filter replacement, ECU diagnose, fault code renewal, TPS/ISC calibration, airbox cleaning, engine wash, cvt cleaning, change gear oil, spark plug replacement, front and rear break cleaning, sprocket set cleaning', 800, '/uploads/services/underbone_service.png');
 
-
--- data for products table
+-- =========================
+-- DATA FOR PRODUCTS TABLE
+-- =========================
 INSERT INTO products (productname, description, price, availability, category, image_url, quantity)
 VALUES
 ('SUNRACING CVT KIT', 'High-performance CVT kit designed for optimal belt grip and smoother acceleration. Ideal for 125cc–160cc scooters.', 4500.00, TRUE, 'CVT', '/uploads/products/sunracing-cvt.jpg', 12),
@@ -189,3 +175,35 @@ VALUES
 ('KENOCHI PERFORMANCE PIPE', 'Stainless steel exhaust pipe with tuned backpressure for improved torque and sound. Fits most underbones.', 2800.00, TRUE, 'Exhaust', '/uploads/products/kenochi-pipe.jpg', 14),
 ('JVT V3 RACING PIPE', 'Third-gen JVT pipe with ceramic coating and race-tuned flow. Delivers crisp throttle response.', 3500.00, TRUE, 'Exhaust', '/uploads/products/jvtv3-pipe.jpg', 7),
 ('JVT CVT UPGRADE KIT', 'Complete CVT upgrade kit with torque spring, sliders, and reinforced clutch bell. Ideal for drag setups.', 4900.00, TRUE, 'CVT', '/uploads/products/jvt-cvt.jpg', 11);
+
+-- =========================
+-- DATA FOR MECHANICS (SAFE INSERT)
+-- =========================
+-- Insert mechanics into users table
+-- Insert mechanics into users table
+INSERT INTO users (role, firstname, lastname, email, password, phone, address)
+VALUES 
+('mechanic', 'Juan', 'Dela Cruz', 'juan@example.com', 'password123', '09171234567', '123 Main St, Manila'),
+('mechanic', 'Maria', 'Santos', 'maria@example.com', 'password123', '09179876543', '456 Rizal St, Quezon City'),
+('mechanic', 'Pedro', 'Reyes', 'pedro@example.com', 'password123', '09172345678', '789 Mabini St, Manila'),
+('mechanic', 'Ana', 'Lopez', 'ana@example.com', 'password123', '09173456789', '321 Bonifacio St, Makati'),
+('mechanic', 'Ramon', 'Garcia', 'ramon@example.com', 'password123', '09174567890', '654 España Blvd, Manila');
+
+
+-- Insert into mechanics_users ONLY if not exists
+INSERT INTO mechanics_users (user_id, specialty, availability)
+SELECT u.user_id,
+       CASE 
+         WHEN u.firstname = 'Juan' THEN 'Engine Repair'
+         WHEN u.firstname = 'Maria' THEN 'Tire Replacement'
+         WHEN u.firstname = 'Pedro' THEN 'Oil Change'
+         WHEN u.firstname = 'Ana' THEN 'Brake System'
+         WHEN u.firstname = 'Ramon' THEN 'Battery & Electrical'
+       END,
+       'available'
+FROM users u
+LEFT JOIN mechanics_users m ON u.user_id = m.user_id
+WHERE u.role = 'mechanic'
+  AND m.user_id IS NULL;
+
+

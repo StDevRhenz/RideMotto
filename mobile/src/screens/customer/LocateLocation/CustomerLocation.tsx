@@ -10,7 +10,7 @@ import {
   BackHandler,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { PROVIDER_DEFAULT, PROVIDER_GOOGLE, Marker } from 'react-native-maps';
+import MapView, { PROVIDER_DEFAULT, PROVIDER_GOOGLE, Marker, Polyline } from 'react-native-maps';
 import * as Location from "expo-location";
 
 import BackButton from "../../../../assets/icons/backButton.svg";
@@ -20,7 +20,10 @@ import LogoRider from "../../../../assets/logo/logoRider.svg";
 import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
+import { useCompanyLocation } from "./LocationHook";
+import { requestAssistanceService } from "../../../services/trackingService";
+import { useAuthStore } from '../../../store/useAuthStore';
+import { useSocket } from "./useSocket";
 // Get API key for Google map and Direction(optional)
 // location = Longtitude and Latitude of the user
 
@@ -68,102 +71,179 @@ const CustomerLocation = () => {
   const [userLocation, setUserLocation] = useState<{latitude: number; longitude: number} | null>(null);
   const mapRef = useRef<MapView | null>(null);
   const [hasAnimated, setHasAnimated] = useState(false);
+  const [mechanicLocation, setMechanicLocation] = useState(null);
+  const user = useAuthStore(state => state.user);
+  
+  // const setUser = useAuthStore(state => state.setUser);
+  //customize hook
+  const { location, loading, error } = useCompanyLocation();
+  const [routeCoords, setRouteCoords] = useState<{ latitude: number; longitude: number }[]>([]);
+  const { socket, isConnected, connectSocket, disconnectSocket } = useSocket();
+
+  // hardCoded ung Initial Region
+  const mapInitialRegion = {
+    latitude: 14.5995,
+    longitude: 120.9842,
+    latitudeDelta: 0.01,
+    longitudeDelta: 0.01,
+  };
+
 
   useFocusEffect(
     useCallback(() => {
-      const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-        });
-        return true;
-      });
+      connectSocket(); // kapag pumunta sa screen, connect
 
-      return () => backHandler.remove();
-    }, [navigation])
+      return () => {
+        disconnectSocket(); // kapag umalis sa screen, disconnect
+        console.log("Socket disconnected");
+      };
+    }, [])
   );
 
+  // UNIFIED DYNAMIC TRACKING
   useEffect(() => {
-  const getUserLocation = async () => {
-    let { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
-      setHasPermission(false);
+    let locationWatcher: Location.LocationSubscription | null = null;
+
+    const simulanAngPagtukoyNgLokasyon = async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+
+      if (status !== "granted") {
+        setHasPermission(false);
+        return;
+      }
+
+      setHasPermission(true);
+
+      locationWatcher = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.High,
+          timeInterval: 5000,
+          distanceInterval: 1,
+        },
+        (bagonglocation) => {
+          const bagongCoords = {
+            latitude: bagonglocation.coords.latitude,
+            longitude: bagonglocation.coords.longitude,
+          };
+
+          setUserLocation(bagongCoords);
+
+          // ------------------------------------
+          // DEFAULT ROUTE: USER → COMPANY only
+          // (mechanic NOT used unless pin button clicked)
+          // ------------------------------------
+          if (location && !mechanicLocation) {
+            setRouteCoords([
+              bagongCoords,
+              {
+                latitude: location.location_latitude,
+                longitude: location.location_longitude,
+              }
+            ]);
+          }
+
+          // ------------------------------------
+          // IF mechanic exists (after pin click)
+          // USER → MECHANIC becomes PRIORITY
+          // ------------------------------------
+          if (mechanicLocation) {
+            setRouteCoords([
+              bagongCoords,
+              mechanicLocation
+            ]);
+          }
+
+          // INITIAL CAMERA ANIMATION (only once)
+          if (!hasAnimated && mapRef.current) {
+            mapRef.current.animateToRegion(
+              {
+                latitude: bagongCoords.latitude,
+                longitude: bagongCoords.longitude,
+                latitudeDelta: 0.002,
+                longitudeDelta: 0.002,
+              },
+              1000
+            );
+            setHasAnimated(true);
+          }
+          // REAL-TIME FOLLOW - Animation for getting the user Loc realtime
+          // else if (mapRef.current) {
+          //   mapRef.current.animateToRegion({
+          //     latitude: bagongCoords.latitude,
+          //     longitude: bagongCoords.longitude,
+          //     latitudeDelta: 0.002,
+          //     longitudeDelta: 0.002,
+          //   });
+          // }
+        }
+      );
+    };
+
+    simulanAngPagtukoyNgLokasyon();
+
+    return () => {
+      if (locationWatcher) locationWatcher.remove();
+    };
+  }, [location, mechanicLocation]);
+
+  const handlePinLocation = async () => {
+    if (!userLocation) {
+      alert("User location not available yet!");
       return;
     }
 
-    let location = await Location.getCurrentPositionAsync({});
-    console.log("User location:", location.coords);
-    setUserLocation({
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
-    });
-  };
+    try {
+      console.log(`${user?.user_id}`);
 
-  getUserLocation();
-  }, []);
-
-  //latitudeDelta/longitudeDelta for zoom level; duration for speed
-  useEffect(() => {
-    if (userLocation && mapRef.current && !hasAnimated) {
-      const targetRegion = {
-        latitude: userLocation.latitude,
-        longitude: userLocation.longitude,
-        latitudeDelta: 0.002, // smaller delta = closer zoom
-        longitudeDelta: 0.002,
-      };
-      // Animate to the user's position smoothly in ~1s
-      mapRef.current.animateToRegion(targetRegion, 1000);
-      setHasAnimated(true);
+      const requestData = {
+        customer_id: Number(user?.user_id),
+        customer_lat: userLocation.latitude,
+        customer_long: userLocation.longitude,
+        problem_description: "Need roadside assistance", // static muna
+      }
+      
+      const res = await requestAssistanceService(requestData);
+      
+      
+    } catch (error: any) {
+      
     }
-  }, [userLocation, hasAnimated]);
 
-const toggleBottomInfo = () => {
-  if (!showInfo) {
-    setShowAssistance(true);
-    fadeAnim.setValue(0);
+    
+    // let target;
 
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: true,
-    }).start(() => {
-      setTimeout(() => {
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 500,
-          useNativeDriver: true,
-        }).start(() => {
-          setShowAssistance(false);
+    // // PRIORITY: user → mechanic
+    // if (mechanicLocation) {
+    //   target = mechanicLocation;
+    // }
+    // // fallback: user → company
+    // else if (location) {
+    //   target = {
+    //     latitude: location.location_latitude,
+    //     longitude: location.location_longitude,
+    //   };
+    // } else {
+    //   alert("No mechanic or company target found!");
+    //   return;
+    // }
 
-          setShowInfo(true);
-          Animated.timing(slideAnim, {
-            toValue: 0,
-            duration: 400,
-            useNativeDriver: true,
-          }).start();
-        });
-      }, 2000);
-    });
+    // // Update Polyline
+    // setRouteCoords([
+    //   userLocation,
+    //   target
+    // ]);
 
-  } else {
-    Animated.timing(slideAnim, {
-      toValue: 300,
-      duration: 400,
-      useNativeDriver: true,
-    }).start(() => setShowInfo(false));
-  }
-};
-
-const nextButton = () => {
-  navigation.navigate("CustomerServiceStatus");
-}
-
-const initialRegion = {
-  latitude: 14.5995,
-  longitude: 120.9842,
-  latitudeDelta: 0.01,
-  longitudeDelta: 0.01,
-};
+    // // Fit map to both points
+    // if (mapRef.current) {
+    //   mapRef.current.fitToCoordinates(
+    //     [userLocation, target],
+    //     {
+    //       edgePadding: { top: 50, right: 50, bottom: 50, left: 50 },
+    //       animated: true,
+    //     }
+    //   );
+    // }
+  };
 
   return (
   <SafeAreaView style={styles.container}>
@@ -172,9 +252,28 @@ const initialRegion = {
       ref={mapRef}
       style={{ flex: 1 }}
       showsUserLocation={true}
+      initialRegion={mapInitialRegion}
+    >
+      {location && (
+        <Marker
+          coordinate={{
+            latitude: location.location_latitude,
+            longitude: location.location_longitude,
+          }}
+          title={location.company_name}
+          description={location.location_name}
+        />
+      )}
 
-      initialRegion={initialRegion}
-      />
+      {userLocation && routeCoords.length > 0 && (
+        <Polyline
+          coordinates={routeCoords}
+          strokeColor="red"
+          strokeWidth={2}
+        />
+      )}
+
+    </MapView>
         
 
     {/*Back Button */}
@@ -183,9 +282,11 @@ const initialRegion = {
     </TouchableOpacity>
 
     {/* Pin Button */}
-    <TouchableOpacity style={styles.pinLocation} onPress={toggleBottomInfo}>
+    <TouchableOpacity style={styles.pinLocation} onPress={handlePinLocation}>
       <Text style={styles.pinText}>Pin this Location</Text>
     </TouchableOpacity>
+
+
 
     {/* Bottom Sliding Info */}
     {showInfo && (
@@ -207,7 +308,7 @@ const initialRegion = {
         </View>
 
         {/* Cancel Emergency Button */}
-        <TouchableOpacity style={styles.cancelButton} onPress={toggleBottomInfo}>
+        <TouchableOpacity style={styles.cancelButton} onPress={handlePinLocation}>
           <Text style={styles.cancelText}>Cancel Emergency</Text>
         </TouchableOpacity>
 
