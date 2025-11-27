@@ -216,6 +216,7 @@ const CustomerHistory = () => {
                   styles.cardStatus,
                   item.status === 'Pending' && { backgroundColor: 'orange', color: 'white' },
                   item.status === 'Confirmed' && { backgroundColor: '#9b7cf3', color: 'white' },
+                  item.status === 'Ongoing' && { backgroundColor: '#9b7cf3', color: 'white' },
                   item.status === 'Completed' && { backgroundColor: 'green', color: 'white' },
                   item.status === 'Missed' && { backgroundColor: 'red', color: 'white' },
                   item.status === 'Cancelled' && { backgroundColor: 'lightgray', color: 'gray' },

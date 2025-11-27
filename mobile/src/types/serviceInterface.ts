@@ -218,6 +218,8 @@ export interface Appointment {
     status: string;
     created_at: string;
     updated_at: string;
+    customer_firstname?: string;
+    customer_lastname?: string;
 
 }
 export interface IGetAllAppointmentsResponse{

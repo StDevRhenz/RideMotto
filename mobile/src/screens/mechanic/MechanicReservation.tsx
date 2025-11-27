@@ -1,158 +1,228 @@
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
-import React from 'react'
-import { useState, useEffect } from 'react';
-//For Screen Navigation (Important)
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  ActivityIndicator,
+  Modal,
+  Image
+} from 'react-native';
+import React, { useState, useEffect } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp} from '@react-navigation/native-stack';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAllAppointments } from '../../services/workingservice.Service';
-import { IGetAllAppointmentsRequest } from '../../types/serviceInterface';
+import { Appointment } from '../../types/serviceInterface';
 
 const MechanicReservation = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [modalVisible, setModalVisible] = useState<boolean>(false);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string>("");
-    
+  const [error, setError] = useState<string>('');
+  const [modalVisible, setModalVisible] = useState<boolean>(false);
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
+
   const formatTimeToAMPM = (time24: string) => {
-    const [hourStr, minuteStr] = time24.split(":");
+    const [hourStr, minuteStr] = time24.split(':');
     let hour = parseInt(hourStr, 10);
     const minute = minuteStr;
-    const ampm = hour >= 12 ? "PM" : "AM";
+    const ampm = hour >= 12 ? 'PM' : 'AM';
     hour = hour % 12 || 12;
     return `${hour}:${minute} ${ampm}`;
   };
 
   const formatDate = (raw: string) => {
-    return new Date(raw).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
+    return new Date(raw).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
     });
   };
-  const filteredAppointments = {
-    "All": [{appointment_id: "1", customer_id: "2", mechanic_id: "1", service_id: "1", schedule_date: "2025-11-25", schedule_time: "14:37:00", status: "Pending"}],
-    "Ongoing": [{appointment_id: "1", customer_id: "2", mechanic_id: "1", service_id: "1", schedule_date: "2025-11-25", schedule_time: "14:37:00", status: "Confirmed"}],
-    "Week": [{appointment_id: "1", customer_id: "2", mechanic_id: "1", service_id: "1", schedule_date: "2025-11-25", schedule_time: "14:37:00", status: "Pending"}],
-    "Month": [{appointment_id: "1", customer_id: "2", mechanic_id: "1", service_id: "1", schedule_date: "2025-11-25", schedule_time: "14:37:00", status: "Pending"}],
-  }
-  const debug = async () => {
 
-    try {
+  // Fetch appointments on mount
+  useEffect(() => {
+    const fetchAppointments = async () => {
+      setLoading(true);
+      try {
+        const response = await getAllAppointments();
+        if (response.appointment) {
+          setAppointments(response.appointment);
+        } else {
+          setAppointments([]);
+          setError(response.error || 'No appointments found');
+        }
+      } catch (err: any) {
+        console.log('Fetch error:', err);
+        setError(err.message || 'Failed to fetch appointments');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAppointments();
+  }, []);
 
-      const Appointments = await getAllAppointments();
-      
-      console.log(Appointments);
+  // Filtering + sorting logic
+  const getFilteredAppointments = () => {
+    const today = new Date();
 
-    } catch (error) {
-      console.log("Debug Error:", error); 
-    }
+    const filtered = appointments.filter((item) => {
+      const apptDate = new Date(item.schedule_date);
 
-    console.log("Debug Button Pressed");
-  }
+      //  Only keep confirmed or ongoing appointments
+      if (item.status !== 'Confirmed' && item.status !== 'Ongoing') return false;
 
+      if (filterStatus === 'Today') {
+        return apptDate.toDateString() === today.toDateString();
+      }
+      if (filterStatus === 'Week') {
+        const weekAhead = new Date();
+        weekAhead.setDate(today.getDate() + 7);
+        return apptDate >= today && apptDate <= weekAhead;
+      }
+      if (filterStatus === 'Month') {
+        return (
+          apptDate.getMonth() === today.getMonth() &&
+          apptDate.getFullYear() === today.getFullYear()
+        );
+      }
+      return true; // "All"
+    });
+
+    //  Sort by soonest date/time first
+    return filtered.sort(
+      (a, b) => new Date(a.schedule_date).getTime() - new Date(b.schedule_date).getTime()
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView style={styles.content}>
         <Text style={styles.header}>Pending Jobs</Text>
+
+        {/* Filter Buttons */}
         <View style={styles.filterContainer}>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    style={styles.filterScroll}
-                    contentContainerStyle={styles.filterScrollContent}
-                  >
-                    {["All", "Ongoing", "Today", "Week", "Month",].map((status) => (
-                      <TouchableOpacity
-                        key={status}
-                        activeOpacity={0.8}
-                        style={[
-                          styles.filterButton,
-                          filterStatus === status && styles.filterButtonActive
-                        ]}
-                        onPress={() => setFilterStatus(status)}
-                      >
-                        <Text
-                          style={[
-                            styles.filterText,
-                            filterStatus === status && styles.filterTextActive
-                          ]}
-                        >
-                          {status}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </View>
-          {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
-          
-          {error !== "" && <Text style={styles.errorText}>{error}</Text>}
-          
-          {Object.values(filteredAppointments).flat().map((item, index) => (
-                    <TouchableOpacity
-                      key={index}
-                      style={styles.card}
-                      //onPress={() => openModal(item)}
-                    >
-                      <View style={styles.cardHeader}>
-                        <View>
-                          <Text style={styles.cardTitle}>{item.appointment_id}</Text>
-                          {/* <Text>
-                            Mechanic Name:{" "}
-                            {item.mechanic_firstname && item.mechanic_lastname
-                              ? `${item.mechanic_firstname} ${item.mechanic_lastname}`
-                              : "Any mechanic"}
-                          </Text> */}
-                          <Text style={styles.cardDate}>{formatDate(item.schedule_date)}</Text>
-                        </View>
-                        {/* <Text style={styles.cardAmount}>{item.amount}</Text> */}
-                        <Text
-                          style={[
-                            styles.cardStatus,
-                            item.status === 'Confirmed' && { backgroundColor: 'orange', color: 'white' },
-                            item.status === 'Pending' && { backgroundColor: '#9b7cf3', color: 'white' },
-                            item.status === 'Month' && { color: 'gray', backgroundColor: '#eee', paddingHorizontal: 6, borderRadius: 4 },
-                            { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' }
-                          ]}
-                        >
-                          {item.status}
-                        </Text>
-                      </View>
-          
-                      {item.status === 'Pending' && (
-                        // <TouchableOpacity
-                        //   style={styles.cancelButton}
-                        //   // onPress={() => handleCancelRequest(item.appointment_id)}
-                        // >
-                        //   <Text style={styles.cancelButtonText}>Request Cancel</Text>
-                        // </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.scheduledButton}
-                          // onPress={() => cancelBooking(item)}
-                        >
-                          <Text style={styles.cancelButtonText}>Request Cancel →</Text>
-                        </TouchableOpacity>
-                      )}
-          
-          
-                    </TouchableOpacity>
-                  ))}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
+            contentContainerStyle={styles.filterScrollContent}
+          >
+            {['All', 'Today', 'Week', 'Month'].map((status) => (
+              <TouchableOpacity
+                key={status}
+                activeOpacity={0.8}
+                style={[
+                  styles.filterButton,
+                  filterStatus === status && styles.filterButtonActive
+                ]}
+                onPress={() => setFilterStatus(status)}
+              >
+                <Text
+                  style={[
+                    styles.filterText,
+                    filterStatus === status && styles.filterTextActive
+                  ]}
+                >
+                  {status}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
 
+        {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
+        {error !== '' && <Text style={styles.errorText}>{error}</Text>}
 
-                  <TouchableOpacity style={styles.scheduledButton}
-                  onPress={debug}
-                  >
-                    <Text>tite</Text>
-                  </TouchableOpacity>
+        {/* Appointment Cards */}
+        {getFilteredAppointments().map((item, index) => (
+          <TouchableOpacity
+            key={index}
+            style={styles.card}
+            onPress={() => {
+              setSelectedAppointment(item);
+              setModalVisible(true);
+            }}
+          >
+            <View style={styles.cardHeader}>
+              <View>
+                <Text style={styles.cardTitle}>{item.service_name}</Text>
+                <Text style={styles.cardDate}>
+                  {formatDate(item.schedule_date)} {formatTimeToAMPM(item.schedule_time)}
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.cardStatus,
+                  item.status === 'Ongoing' && { backgroundColor: 'orange', color: 'white' },
+                  item.status === 'Confirmed' && { backgroundColor: '#9b7cf3', color: 'white' },
+                  { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }
+                ]}
+              >
+                {item.status}
+              </Text>
+            </View>
+            {/* <TouchableOpacity style={styles.scheduledButton}>
+              <Text style={styles.cancelButtonText}>Show Details →</Text>
+            </TouchableOpacity> */}
+          </TouchableOpacity>
+        ))}
       </ScrollView>
-    </SafeAreaView>
-  )
-}
 
-export default MechanicReservation
+      {/* ================== APPOINTMENT DETAILS MODAL ================== */}
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContainer, { maxHeight: '80%' }]}>
+            <Text style={styles.modalTitle}>Appointment Details</Text>
+
+            <ScrollView
+              contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 15 }}
+              showsVerticalScrollIndicator={true}
+            >
+              {selectedAppointment && (
+                <>
+                  <Text style={styles.modalLabel}>Customer:</Text>
+                  <Text style={styles.modalValue}>
+                    {selectedAppointment.customer_firstname} {selectedAppointment.customer_lastname}
+                  </Text>
+
+                  <Text style={styles.modalLabel}>Service:</Text>
+                  <Text style={styles.modalValue}>{selectedAppointment.service_name}</Text>
+
+                  <Text style={styles.modalLabel}>Schedule:</Text>
+                  <Text style={styles.modalValue}>
+                    {formatDate(selectedAppointment.schedule_date)}{'   '}
+                    {formatTimeToAMPM(selectedAppointment.schedule_time)}
+                  </Text>
+
+                  <Text style={styles.modalLabel}>Status:</Text>
+                  <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
+                </>
+              )}
+            </ScrollView>
+
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalCloseText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+};
+
+export default MechanicReservation;
+
 
 const styles = StyleSheet.create({
   container: {
@@ -325,5 +395,48 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: '#9b7cf3',
+  },
+  // ================== APPOINTMENT DETAILS MODAL ==================
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContainer: {
+    width: '85%',
+    backgroundColor: 'white',
+    padding: 20,
+    borderRadius: 12,
+    elevation: 6,
+  },
+  modalTitle: {
+    fontSize: 20,
+    color: "#2F398A",
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  modalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 10,
+  },
+  modalValue: {
+    fontSize: 16,
+    marginBottom: 5,
+  },
+  modalCloseButton: {
+    marginTop: 20,
+    backgroundColor: '#fb923c',
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  modalCloseText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 16,
   },
 });
