@@ -79,6 +79,8 @@ const CustomerLocation = () => {
   const { location, loading, error } = useCompanyLocation();
   const [routeCoords, setRouteCoords] = useState<{ latitude: number; longitude: number }[]>([]);
   const { socket, isConnected, connectSocket, disconnectSocket } = useSocket();
+  const [isWaitingForMechanic, setIsWaitingForMechanic] = useState(false);
+  const [assignedMechanic, setAssignedMechanic] = useState(null);
 
   // hardCoded ung Initial Region
   const mapInitialRegion = {
@@ -89,16 +91,41 @@ const CustomerLocation = () => {
   };
 
 
+  //Back Button handler
   useFocusEffect(
     useCallback(() => {
-      connectSocket(); // kapag pumunta sa screen, connect
+      const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+        });
+        disconnectSocket();
+        backHandler.remove();
+        return true;
+      });
 
-      return () => {
-        disconnectSocket(); // kapag umalis sa screen, disconnect
-        console.log("Socket disconnected");
-      };
-    }, [])
+      return () => backHandler.remove();
+    }, [navigation])
   );
+
+  // const backButton = async () => {
+  //   disconnectSocket();
+  //   navigation.goBack();
+  // }
+
+
+
+
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     // connectSocket(); // kapag pumunta sa screen, connect
+
+  //     return () => {
+  //       disconnectSocket(); // kapag umalis sa screen, disconnect
+  //       console.log("Socket disconnected");
+  //     };
+  //   }, [])
+  // );
 
   // UNIFIED DYNAMIC TRACKING
   useEffect(() => {
@@ -113,6 +140,7 @@ const CustomerLocation = () => {
       }
 
       setHasPermission(true);
+      connectSocket()
 
       locationWatcher = await Location.watchPositionAsync(
         {
@@ -127,6 +155,8 @@ const CustomerLocation = () => {
           };
 
           setUserLocation(bagongCoords);
+          //kumukuha ng location ng userx
+          console.log(bagongCoords);
 
           // ------------------------------------
           // DEFAULT ROUTE: USER → COMPANY only
@@ -166,6 +196,8 @@ const CustomerLocation = () => {
             );
             setHasAnimated(true);
           }
+
+          
           // REAL-TIME FOLLOW - Animation for getting the user Loc realtime
           // else if (mapRef.current) {
           //   mapRef.current.animateToRegion({
@@ -185,6 +217,9 @@ const CustomerLocation = () => {
       if (locationWatcher) locationWatcher.remove();
     };
   }, [location, mechanicLocation]);
+  
+  
+
 
   const handlePinLocation = async () => {
     if (!userLocation) {
@@ -193,7 +228,8 @@ const CustomerLocation = () => {
     }
 
     try {
-      console.log(`${user?.user_id}`);
+
+      // console.log(`Ang current user ay si: ${user?.firstname}, ${user?.firstname}`);
 
       const requestData = {
         customer_id: Number(user?.user_id),
@@ -201,8 +237,12 @@ const CustomerLocation = () => {
         customer_long: userLocation.longitude,
         problem_description: "Need roadside assistance", // static muna
       }
+
+      setIsWaitingForMechanic(true); 
       
-      const res = await requestAssistanceService(requestData);
+      // const res = await requestAssistanceService(requestData);
+
+      setAssignedMechanic(null);  
       
       
     } catch (error: any) {
@@ -210,40 +250,11 @@ const CustomerLocation = () => {
     }
 
     
-    // let target;
-
-    // // PRIORITY: user → mechanic
-    // if (mechanicLocation) {
-    //   target = mechanicLocation;
-    // }
-    // // fallback: user → company
-    // else if (location) {
-    //   target = {
-    //     latitude: location.location_latitude,
-    //     longitude: location.location_longitude,
-    //   };
-    // } else {
-    //   alert("No mechanic or company target found!");
-    //   return;
-    // }
-
-    // // Update Polyline
-    // setRouteCoords([
-    //   userLocation,
-    //   target
-    // ]);
-
-    // // Fit map to both points
-    // if (mapRef.current) {
-    //   mapRef.current.fitToCoordinates(
-    //     [userLocation, target],
-    //     {
-    //       edgePadding: { top: 50, right: 50, bottom: 50, left: 50 },
-    //       animated: true,
-    //     }
-    //   );
-    // }
   };
+
+
+
+  
 
   return (
   <SafeAreaView style={styles.container}>
@@ -277,9 +288,9 @@ const CustomerLocation = () => {
         
 
     {/*Back Button */}
-    <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+    {/* <TouchableOpacity style={styles.backButton} onPress={backButton}>
       <BackButton width={40} height={30} />
-    </TouchableOpacity>
+    </TouchableOpacity> */}
 
     {/* Pin Button */}
     <TouchableOpacity style={styles.pinLocation} onPress={handlePinLocation}>
@@ -287,8 +298,18 @@ const CustomerLocation = () => {
     </TouchableOpacity>
 
 
+    {isWaitingForMechanic && (
+      <View style={styles.waitingOverlay}>
+        <View style={styles.waitingCard}>
+          <Text style={styles.waitingTitle}>Finding a Mechanic...</Text>
+          <Text style={styles.waitingText}>
+            Please wait while mechanics nearby are checking your request.
+          </Text>
+        </View>
+      </View>
+    )}
 
-    {/* Bottom Sliding Info */}
+    {/* Eto ung data for shown mechanic matchmakinmg */}
     {showInfo && (
       <Animated.View style={[styles.bottomInfo, { transform: [{ translateY: slideAnim }] }]}>
         <Text style={styles.infoTitle}>Help is on the road — sit tight!</Text>
@@ -535,5 +556,38 @@ const styles = StyleSheet.create({
     backgroundColor: "#DFE2FF",
     marginBottom: 10,
   },
+
+
+waitingOverlay: {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: 0,
+  backgroundColor: "rgba(0,0,0,0.5)",
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: 20,
+},
+waitingCard: {
+  backgroundColor: "white",
+  padding: 20,
+  borderRadius: 10,
+  width: "80%",
+  shadowColor: "#000",
+  shadowOpacity: 0.3,
+  shadowRadius: 10,
+  elevation: 10,
+},
+waitingTitle: {
+  fontSize: 20,
+  fontWeight: "bold",
+  marginBottom: 10,
+  textAlign: "center",
+},
+waitingText: {
+  textAlign: "center",
+},
+
 
 });

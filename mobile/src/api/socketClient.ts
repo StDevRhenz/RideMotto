@@ -13,7 +13,7 @@ export const initSocket = () => {
   socket = SocketIOClient(SOCKET_URL, {
     transports: ["websocket"],
     reconnection: true,
-    query: { clientId } // send to server
+    query: { clientId }
   });
 
   socket.on("connect", () => {

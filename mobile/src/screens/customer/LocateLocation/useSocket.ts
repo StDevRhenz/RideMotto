@@ -23,7 +23,7 @@ export const useSocket = () => {
       socket.disconnect();
       setIsConnected(false);
     }
-  };
+  };  
 
   return { socket, isConnected, connectSocket, disconnectSocket };
 };

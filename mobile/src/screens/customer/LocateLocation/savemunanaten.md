@@ -73,6 +73,48 @@
 
 
 
+
+    // let target;
+
+    // // PRIORITY: user → mechanic
+    // if (mechanicLocation) {
+    //   target = mechanicLocation;
+    // }
+    // // fallback: user → company
+    // else if (location) {
+    //   target = {
+    //     latitude: location.location_latitude,
+    //     longitude: location.location_longitude,
+    //   };
+    // } else {
+    //   alert("No mechanic or company target found!");
+    //   return;
+    // }
+
+    // // Update Polyline
+    // setRouteCoords([
+    //   userLocation,
+    //   target
+    // ]);
+
+    // // Fit map to both points
+    // if (mapRef.current) {
+    //   mapRef.current.fitToCoordinates(
+    //     [userLocation, target],
+    //     {
+    //       edgePadding: { top: 50, right: 50, bottom: 50, left: 50 },
+    //       animated: true,
+    //     }
+    //   );
+    // }
+
+
+
+
+
+
+
+
   const nextButton = () => {
     navigation.navigate("CustomerServiceStatus");
   }
