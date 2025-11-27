@@ -7,3 +7,12 @@ export const getAllAppointments = async () => {
   });
   return result;
 };
+
+export const updateAppointment = async (appointment_id: number, status: string) => {
+  const result = await apiFetch('/appointment/updateAppointment', {
+    method: 'POST',
+    body: JSON.stringify({ appointment_id, status }),
+    headers: { 'Content-Type': 'application/json' },
+  });
+  return result;
+};
