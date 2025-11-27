@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   },
   productImage: {
     width: '100%',
-    height: 100,
+    height: 140,
     borderRadius: 8,
     marginBottom: 8,
     resizeMode: 'cover',
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   productName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: '#111827',
     marginBottom: 4,
