@@ -40,7 +40,7 @@ const ViewUsers: React.FC = () => {
       key={`role-${key}`}
       onChange={async (e) => {
         const newRole = e.target.value;
-        console.log(`🔄 Changing role for user ${user.user_id} from ${user.role} → ${newRole}`);
+        console.log(`🔄 Attempting to update role for user ${user.user_id}: ${user.role} → ${newRole}`);
 
         setUsers((prev) =>
           prev.map((u) =>
@@ -49,17 +49,10 @@ const ViewUsers: React.FC = () => {
         );
 
         try {
-          await updateUserRole(user.user_id, newRole);
-          console.log(`✅ Role updated successfully for user ${user.user_id}`);
+          const result = await updateUserRole(user.user_id, newRole);
+          console.log(`✅ updateUserRole response for user ${user.user_id}:`, result);
         } catch (err) {
           console.error(`❌ Failed to update role for user ${user.user_id}:`, err);
-          alert('Error updating role');
-
-          setUsers((prev) =>
-            prev.map((u) =>
-              u.user_id === user.user_id ? { ...u, role: user.role } : u
-            )
-          );
         }
       }}
     >

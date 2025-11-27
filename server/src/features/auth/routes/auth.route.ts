@@ -52,4 +52,6 @@ router.post("/getUserInformation", getUserInformation);
 //magdagdag ka mamaya ng admin for secure langs
 router.post("/getAllUsersAccount", getAllUsersAccount);
 
+router.post("/updateUserRole", updateUser);
+
 export default router;
