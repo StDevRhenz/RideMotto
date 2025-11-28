@@ -16,10 +16,16 @@ import { useRoute, RouteProp } from '@react-navigation/native';
 import Check from "../../../../assets/icons/check.svg";
 import LogoRider from "../../../../assets/logo/logoRider.svg";
 import Rectangle from "../../../../assets/icons/topRec.png";
+import { useAuthStore } from '../../../store/useAuthStore';
+
+
 
 const CustomerServiceStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'CustomerServiceStatus'>>();
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
+
   console.log(route.params);
   // Accessing the parameters passed from CustomerLocation
   const { tracking_id, payment_method, payment_status, mechanic_name, rescue_fee } = route.params;
@@ -83,8 +89,8 @@ const CustomerServiceStatus = () => {
           <View style={styles.rowSpace}>
             <View style={styles.rowCenter}>
               <View style={{ marginLeft: 8 }}>
-                <Text style={styles.cardSubtitle}>Tracking ID</Text>
-                <Text style={styles.userinfo}>{tracking_id}</Text>
+                <Text style={styles.cardSubtitle}>Customer Name</Text>
+                <Text style={styles.userinfo}>{user?.userName}</Text>
               </View>
             </View>
           </View>
@@ -97,7 +103,7 @@ const CustomerServiceStatus = () => {
           <View style={styles.rowCenter}>
             <View style={{ marginLeft: 8 }}>
               <Text style={styles.cardSubtitle}>Rescue Fee</Text>
-              <Text style={styles.userinfo}>{rescue_fee}</Text>
+              <Text style={styles.userinfo}>₱{rescue_fee}</Text>
             </View>
           </View>
         </View>

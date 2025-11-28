@@ -156,25 +156,50 @@ const MechanicHome = () => {
   };
 
   const handleSubmitPayment = () => {
-    setShowPaymentModal(false);
-    finishJob(
-      {
-    paymentMethod,
-    paymentStatus,
-    rescueFee,
+    // Validate rescue fee based on payment status
+    if (paymentStatus === 'paid') {
+      if (!rescueFee || rescueFee.trim() === '' || parseFloat(rescueFee) <= 0) {
+        Alert.alert("Error", "Please enter a valid rescue fee for paid status");
+        return;
       }
-    );
+    }
+
+    // If unpaid, default to "0" if empty
+    const finalRescueFee = paymentStatus === 'unpaid' && (!rescueFee || rescueFee.trim() === '') 
+      ? '0' 
+      : rescueFee;
+
+    console.log("💰 Submitting payment:", {
+      paymentMethod,
+      paymentStatus,
+      rescueFee: finalRescueFee,
+    });
+
+    setShowPaymentModal(false);
+    
+    finishJob({
+      paymentMethod,
+      paymentStatus,
+      rescueFee: finalRescueFee,
+    });
     
     Animated.timing(slideAnim, {
       toValue: 300,
       duration: 400,
       useNativeDriver: true,
     }).start();
-    Alert.alert("Service Completed", "Job completed!\nMethod: " + paymentMethod + "\nStatus: " + paymentStatus + "\nRescue Fee: " + rescueFee);
-    // Reset form
-    setPaymentMethod('cash');
-    setPaymentStatus('unpaid');
-    setRescueFee('');
+    
+    Alert.alert(
+      "Service Completed", 
+      `Job completed!\nMethod: ${paymentMethod}\nStatus: ${paymentStatus}\nRescue Fee: ₱${finalRescueFee}`
+    );
+    
+    // Reset form AFTER showing alert
+    setTimeout(() => {
+      setPaymentMethod('cash');
+      setPaymentStatus('unpaid');
+      setRescueFee('');
+    }, 500);
   };
 
   const initialRegion = {

@@ -41,7 +41,7 @@ const CustomerLocation = () => {
   } = useCustomerSocket();
 
   const [showInfo, setShowInfo] = useState(false);
-  const trackingId = completionData?.trackingId;
+
 
   // Show info panel when mechanic is assigned
   useEffect(() => {
@@ -70,7 +70,7 @@ const CustomerLocation = () => {
             onPress: () => {
               console.log("nikgga:", completionData.paymentMethod)
               navigation.navigate("CustomerServiceStatus", { 
-                tracking_id: trackingId,
+                tracking_id: completionData.trackingId,
                 payment_method: completionData.paymentMethod,
                 payment_status: completionData.paymentStatus,
                 mechanic_name: completionData.mechanicName,
