@@ -19,7 +19,16 @@ export type RootStackParams = {
   CustomerTab: undefined;
   CustomerTabs: { screen?: keyof CustomerTabParamList }; 
   CustomerLocation: undefined;
-  CustomerServiceStatus: undefined;
+
+  CustomerServiceStatus: {
+    tracking_id: string | number;
+    payment_method?: string;
+    payment_status?: string;
+    rescue_fee?: string;
+    mechanic_name?: string;
+    // shop_name?: string;
+  };
+
   CustomerService: undefined;
   CustomerBooking: { service: Service
     // , mechanics: IMechanic[] 

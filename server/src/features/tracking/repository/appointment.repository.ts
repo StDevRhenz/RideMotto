@@ -20,7 +20,7 @@ export async function requestAssistanceToDb(data: AssistanceRequest) {
       data.customer_lat,
       data.customer_long,
       data.problem_description || "",
-      "pending"
+      "requesting" // Changed from "pending" to "requesting"
     ];
 
     const result = await client.query(insertQuery, values);
@@ -36,19 +36,8 @@ export async function requestAssistanceToDb(data: AssistanceRequest) {
     const mechResult = await client.query(mechQuery);
     const mechanic = mechResult.rows[0];
 
-    if (mechanic) {
-      // Update tracking with mechanic_id
-      const updateQuery = `
-        UPDATE tracking
-        SET mechanic_id = $1, status = 'en requesting'
-        WHERE tracking_id = $2
-        RETURNING *
-      `;
-      const updateValues = [mechanic.user_id, tracking.tracking_id];
-      const updatedTracking = await client.query(updateQuery, updateValues);
-      await client.query("COMMIT");
-      return updatedTracking.rows[0];
-    }
+    // Don't auto-assign mechanic anymore - let mechanic accept via socket
+    // Status stays as "requesting" until mechanic accepts
 
     await client.query("COMMIT");
     return tracking;
@@ -58,5 +47,13 @@ export async function requestAssistanceToDb(data: AssistanceRequest) {
     throw err;
   } finally {
     client.release();
+  }
+}
+
+export async function getPaymentTrackingbyIdRepository() {
+  try {
+    
+  } catch (error) {
+    
   }
 }

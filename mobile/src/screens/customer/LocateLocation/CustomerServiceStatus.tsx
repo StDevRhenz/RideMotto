@@ -1,6 +1,6 @@
 // #2 eto na ung part if Service Completed or Failed
 
-import React, {useCallback} from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import {
   StyleSheet,
   Text,
@@ -9,20 +9,20 @@ import {
   Image,
   BackHandler,
 } from "react-native";
-
-// For Screen Navigation (Important)
 import { RootStackParams } from '../../../navigation/navigation.type';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
+import { useRoute, RouteProp } from '@react-navigation/native';
 import Check from "../../../../assets/icons/check.svg";
 import LogoRider from "../../../../assets/logo/logoRider.svg";
-import Clock from "../../../../assets/icons/clock.svg";
-import Location from "../../../../assets/icons/location.svg";
 import Rectangle from "../../../../assets/icons/topRec.png";
 
 const CustomerServiceStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const route = useRoute<RouteProp<RootStackParams, 'CustomerServiceStatus'>>();
+  console.log(route.params);
+  // Accessing the parameters passed from CustomerLocation
+  const { tracking_id, payment_method, payment_status, mechanic_name, rescue_fee } = route.params;
 
   useFocusEffect(
     useCallback(() => {
@@ -37,7 +37,6 @@ const CustomerServiceStatus = () => {
       return () => backHandler.remove();
     }, [navigation])
   );
-
 
   const serviceCompleted = () => {
     navigation.reset({
@@ -57,7 +56,7 @@ const CustomerServiceStatus = () => {
 
       <View style={styles.container}>
         <View style={styles.cardCenter}>
-          <Check width={120} height={120} style={{ marginBottom: 20 }} />
+          <Check width={100} height={60} style={{ marginBottom: 20 }} />
           <View style={[styles.rowCenter, { marginBottom: 15 }]}>
             <Text style={styles.cardTitle}>Service Completed</Text>
           </View>
@@ -71,30 +70,34 @@ const CustomerServiceStatus = () => {
           <View style={styles.rowCenter}>
             <LogoRider width={50} height={50} />
             <View style={styles.mechanicDetails}>
-              <Text style={styles.cardTitle}>Lorena Sanchez</Text>
+              <Text style={styles.cardTitle}>{mechanic_name}</Text>
               <Text style={styles.cardSubtitle}>617 MotorParts & Accessories</Text>
-              <Text style={styles.cardSubtitle}>09123456789</Text>
+              {/* Add more mechanic details if needed */}
             </View>
           </View>
         </View>
 
-        {/* Location & Duration */}
+        {/* Service Summary */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Service Summary</Text>
           <View style={styles.rowSpace}>
             <View style={styles.rowCenter}>
-              <Clock width={25} height={25} />
               <View style={{ marginLeft: 8 }}>
-                <Text style={styles.cardSubtitle}>Duration</Text>
-                <Text style={styles.userinfo}>45 Minutes</Text>
+                <Text style={styles.cardSubtitle}>Tracking ID</Text>
+                <Text style={styles.userinfo}>{tracking_id}</Text>
               </View>
             </View>
           </View>
           <View style={styles.rowCenter}>
-            <Location width={25} height={25} />
             <View style={{ marginLeft: 8 }}>
-              <Text style={styles.cardSubtitle}>Location</Text>
-              <Text style={styles.userinfo}>Bahay ko, Taguig City</Text>
+              <Text style={styles.cardSubtitle}>Payment Method</Text>
+              <Text style={styles.userinfo}>{payment_method}</Text>
+            </View>
+          </View>
+          <View style={styles.rowCenter}>
+            <View style={{ marginLeft: 8 }}>
+              <Text style={styles.cardSubtitle}>Rescue Fee</Text>
+              <Text style={styles.userinfo}>{rescue_fee}</Text>
             </View>
           </View>
         </View>

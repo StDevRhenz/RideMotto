@@ -1,23 +1,19 @@
 import app from "./app";
 import { connectDB } from "./config/db";
+import { initializeSocket } from "./config/socketConfig";
 import { config } from "dotenv";
-import http from "http";
-import { initSocketServer } from "./config/socketServer";
+import { createServer } from "http";
 
 config();
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
 
 async function startServer() {
   try {
     await connectDB();
+    const httpServer = createServer(app);
+    initializeSocket(httpServer);
 
-    // Create HTTP server for Express + Socket.IO
-    const server = http.createServer(app);
-
-    // Initialize Socket.IO with the HTTP server
-    const io = initSocketServer(server);
-
-    server.listen(PORT, () => {
+    httpServer.listen(PORT, () => {
       console.log(`Server running at http://localhost:${PORT} ✔`);
     });
   } catch (error) {

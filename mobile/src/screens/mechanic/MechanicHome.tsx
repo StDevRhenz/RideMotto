@@ -1,224 +1,328 @@
-// #1 eto start maghahanapan na ung dalawa or tatlong user => Staff || mechanic => Customer
-
-import React, { useState, useRef, useCallback, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   StyleSheet,
   Text,
   TouchableOpacity,
   Animated,
   View,
-  BackHandler,
+  Alert,
+  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { PROVIDER_DEFAULT, PROVIDER_GOOGLE, Marker } from 'react-native-maps';
+import MapView, { PROVIDER_GOOGLE, Marker, Polyline } from 'react-native-maps';
 import * as Location from "expo-location";
-
-import BackButton from "../../../assets/icons/backButton.svg";
+import { useMechanicSocket } from "./hooks/useMechanicSocket";
 import LogoRider from "../../../assets/logo/logoRider.svg";
-
-// For Screen Navigation (Important)
 import { RootStackParams } from '../../navigation/navigation.type';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-
-// Get API key for Google map and Direction(optional)
-// location = Longtitude and Latitude of the user
-
-// for getting the user's current location
-// import * as Location from "expo-location";
-
-// export async function requestUserLocation() {
-//   const { status } = await Location.requestForegroundPermissionsAsync();
-
-//   if (status !== "granted") {
-//     throw new Error("Permission to access location was denied");
-//   }
-
-//   const current = await Location.getCurrentPositionAsync({
-//     accuracy: Location.Accuracy.High,
-//   });
-
-//   return current;
-// }
-
-
-//using socket.io or websocket
-// request
-// {
-//   userid
-//   longtitude
-//   latitude
-// }
-
-// response
-// {
-//   status
-// }
-
-// 10 km in diameter
-// radius for half diameter of a circle
 
 const MechanicHome = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [showInfo, setShowInfo] = useState(false);
   const slideAnim = useRef(new Animated.Value(300)).current;
-  const [showAssistance, setShowAssistance] = useState(false);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const [hasPermission, setHasPermission] = useState(false);
   const [userLocation, setUserLocation] = useState<{latitude: number; longitude: number} | null>(null);
   const mapRef = useRef<MapView | null>(null);
   const [hasAnimated, setHasAnimated] = useState(false);
+  const [routeCoords, setRouteCoords] = useState<{ latitude: number; longitude: number }[]>([]);
+  const [showInfo, setShowInfo] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [paymentStatus, setPaymentStatus] = useState('unpaid');
+  const [rescueFee, setRescueFee] = useState('');
+
+  const {
+    isSocketReady,
+    customerRequests,
+    activeCustomer,
+    customerLocation,
+    isOnTheWay,
+    acceptRequest,
+    finishJob,
+    sendLocation,
+    updateStatusArrived,
+  } = useMechanicSocket();
 
   useEffect(() => {
-  const getUserLocation = async () => {
-    let { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
-      setHasPermission(false);
+    if (activeCustomer) {
+      setShowInfo(true);
+      Animated.timing(slideAnim, {
+        toValue: 0,
+        duration: 400,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      setShowInfo(false);
+    }
+  }, [activeCustomer]);
+
+  useEffect(() => {
+    const getUserLocation = async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission Denied", "Location permission is required");
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({});
+      setUserLocation({
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      });
+      console.log("📍 Initial mechanic location:", location.coords);
+    };
+
+    getUserLocation();
+  }, []);
+
+  useEffect(() => {
+    if (activeCustomer && userLocation) {
+      setRouteCoords([
+        { latitude: userLocation.latitude, longitude: userLocation.longitude },
+        { latitude: activeCustomer.lat, longitude: activeCustomer.lng }
+      ]);
+    } else {
+      setRouteCoords([]);
+    }
+  }, [activeCustomer, userLocation]);
+
+  useEffect(() => {
+    let locationWatcher: Location.LocationSubscription | null = null;
+
+    const startLocationTracking = async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") return;
+
+      locationWatcher = await Location.watchPositionAsync(
+        {
+          accuracy: Location.Accuracy.High,
+          timeInterval: 5000,
+          distanceInterval: 1,
+        },
+        (locationUpdate) => {
+          const coords = {
+            latitude: locationUpdate.coords.latitude,
+            longitude: locationUpdate.coords.longitude,
+          };
+
+          setUserLocation(coords);
+
+          if (isOnTheWay && isSocketReady) {
+            sendLocation(coords.latitude, coords.longitude);
+          }
+
+          if (!hasAnimated && mapRef.current) {
+            mapRef.current.animateToRegion(
+              {
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+                latitudeDelta: 0.002,
+                longitudeDelta: 0.002,
+              },
+              1000
+            );
+            setHasAnimated(true);
+          }
+        }
+      );
+    };
+
+    startLocationTracking();
+
+    return () => {
+      if (locationWatcher) locationWatcher.remove();
+    };
+  }, [isOnTheWay, isSocketReady, hasAnimated]);
+
+  const handleAcceptRequest = (customer: any) => {
+    if (!isSocketReady) {
+      Alert.alert("Connection Error", "Socket not ready. Please try again.");
       return;
     }
 
-    let location = await Location.getCurrentPositionAsync({});
-    console.log("User location:", location.coords);
-    setUserLocation({
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
-    });
+    try {
+      acceptRequest(customer);
+    } catch (error) {
+      console.error("❌ Error accepting job:", error);
+      Alert.alert("Error", "Failed to accept job. Please try again.");
+    }
   };
 
-  getUserLocation();
-  }, []);
-
-  //latitudeDelta/longitudeDelta for zoom level; duration for speed
-  useEffect(() => {
-    if (userLocation && mapRef.current && !hasAnimated) {
-      const targetRegion = {
-        latitude: userLocation.latitude,
-        longitude: userLocation.longitude,
-        latitudeDelta: 0.002, // smaller delta = closer zoom
-        longitudeDelta: 0.002,
-      };
-      // Animate to the user's position smoothly in ~1s
-      mapRef.current.animateToRegion(targetRegion, 1000);
-      setHasAnimated(true);
+  const handleFinishJob = () => {
+    if (!isSocketReady) {
+      Alert.alert("Connection Error", "Socket not ready.");
+      return;
     }
-  }, [userLocation, hasAnimated]);
+    setShowPaymentModal(true);
+  };
 
-const toggleBottomInfo = () => {
-  if (!showInfo) {
-    setShowAssistance(true);
-    fadeAnim.setValue(0);
-
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: true,
-    }).start(() => {
-      setTimeout(() => {
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 500,
-          useNativeDriver: true,
-        }).start(() => {
-          setShowAssistance(false);
-
-          setShowInfo(true);
-          Animated.timing(slideAnim, {
-            toValue: 0,
-            duration: 400,
-            useNativeDriver: true,
-          }).start();
-        });
-      }, 2000);
-    });
-
-  } else {
+  const handleSubmitPayment = () => {
+    setShowPaymentModal(false);
+    finishJob(
+      {
+    paymentMethod,
+    paymentStatus,
+    rescueFee,
+      }
+    );
+    
     Animated.timing(slideAnim, {
       toValue: 300,
       duration: 400,
       useNativeDriver: true,
-    }).start(() => setShowInfo(false));
-  }
-};
+    }).start();
+    Alert.alert("Service Completed", "Job completed!\nMethod: " + paymentMethod + "\nStatus: " + paymentStatus + "\nRescue Fee: " + rescueFee);
+    // Reset form
+    setPaymentMethod('cash');
+    setPaymentStatus('unpaid');
+    setRescueFee('');
+  };
 
-const nextButton = () => {
-  navigation.navigate("CustomerServiceStatus");
-}
-
-const initialRegion = {
-  latitude: 14.5995,
-  longitude: 120.9842,
-  latitudeDelta: 0.01,
-  longitudeDelta: 0.01,
-};
+  const initialRegion = {
+    latitude: 14.5995,
+    longitude: 120.9842,
+    latitudeDelta: 0.01,
+    longitudeDelta: 0.01,
+  };
 
   return (
-  <SafeAreaView style={styles.container}>
-    <MapView
-      provider={PROVIDER_GOOGLE}
-      ref={mapRef}
-      style={{ flex: 1 }}
-      showsUserLocation={true}
+    <SafeAreaView style={styles.container}>
+      {!isSocketReady && (
+        <View style={styles.connectionBanner}>
+          <Text style={styles.connectionText}>⚠️ Connecting to server...</Text>
+        </View>
+      )}
 
-      initialRegion={initialRegion}
-      />
-        
+      <MapView
+        provider={PROVIDER_GOOGLE}
+        ref={mapRef}
+        style={{ flex: 1 }}
+        showsUserLocation={true}
+        initialRegion={initialRegion}
+      >
+        {customerLocation && (
+          <Marker
+            coordinate={customerLocation}
+            title={activeCustomer?.problem || "Customer Location"}
+            pinColor="red"
+          />
+        )}
 
-    {/*Back Button */}
-    {/* <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-      <BackButton width={40} height={30} />
-    </TouchableOpacity> */}
+        {routeCoords.length > 0 && (
+          <Polyline
+            coordinates={routeCoords}
+            strokeColor="red"
+            strokeWidth={3}
+          />
+        )}
+      </MapView>
 
-    {/* Pin Button */}
-    {/* <TouchableOpacity style={styles.pinLocation} onPress={toggleBottomInfo}>
-      <Text style={styles.pinText}>Pin this Location</Text>
-    </TouchableOpacity> */}
+      {customerRequests.length > 0 && !showInfo && (
+        <View style={styles.requestsContainer}>
+          {customerRequests.map((req, idx) => (
+            <View key={req.customerId || idx} style={styles.requestCard}>
+              <View style={styles.requestInfo}>
+                <Text style={styles.requestTitle}>New Request #{idx + 1}</Text>
+                <Text style={styles.requestDetails}>{req.problem}</Text>
+                <Text style={styles.requestDistance}>
+                  📍 {req.distance?.toFixed(2) || "N/A"} km away
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.acceptButton, !isSocketReady && styles.disabledButton]}
+                onPress={() => handleAcceptRequest(req)}
+                disabled={!isSocketReady}
+              >
+                <Text style={styles.acceptText}>Accept</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
 
-    {/* Bottom Sliding Info */}
-    {showInfo && (
-      <Animated.View style={[styles.bottomInfo, { transform: [{ translateY: slideAnim }] }]}>
-        <Text style={styles.infoTitle}>Help is on the road — sit tight!</Text>
-        <Text style={styles.infoSubtitle}>
-          Almost there! Your mechanic is just around the corner.
-        </Text>
-
-        <View style={styles.horizontalLine} />
-
-        <View style={styles.mechanicRow}>
-          <View style={styles.mechanicDetails}>
-            <Text style={styles.mechanicName}>Lorena Sanchez</Text>
-            <Text style={styles.mechanicShop}>617 MotorParts & Accessories</Text>
-            <Text style={styles.mechanicPhone}>09123456789</Text>
+      {showInfo && activeCustomer && (
+        <Animated.View style={[styles.bottomInfo, { transform: [{ translateY: slideAnim }] }]}>
+          <View style={styles.mechanicRow}>
+            <LogoRider style={styles.logo} />
+            <View style={styles.mechanicDetails}>
+              <Text style={styles.mechanicName}>{activeCustomer.problem}</Text>
+              <Text style={styles.mechanicShop}>
+                📍 {activeCustomer.lat.toFixed(4)}, {activeCustomer.lng.toFixed(4)}
+              </Text>
+            </View>
           </View>
-          <LogoRider style={styles.logo} />
+
+          <TouchableOpacity style={styles.cancelButton} onPress={updateStatusArrived}>
+            <Text style={styles.cancelText}>Mark as Arrived</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.cancelButton} onPress={handleFinishJob}>
+            <Text style={styles.cancelText}>Finish Job</Text>
+          </TouchableOpacity>
+        </Animated.View>
+      )}
+
+      {showPaymentModal && (
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Payment Details</Text>
+            
+            <Text style={styles.modalLabel}>Payment Method</Text>
+            <View style={styles.rowBtns}>
+              <TouchableOpacity
+                style={[styles.selectBtn, paymentMethod === 'cash' && styles.selectedBtn]}
+                onPress={() => setPaymentMethod('cash')}
+              >
+                <Text style={[styles.selectBtnText, paymentMethod === 'cash' && styles.selectedBtnText]}>Cash</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.selectBtn, paymentMethod === 'gcash' && styles.selectedBtn]}
+                onPress={() => setPaymentMethod('gcash')}
+              >
+                <Text style={[styles.selectBtnText, paymentMethod === 'gcash' && styles.selectedBtnText]}>GCash</Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.modalLabel}>Payment Status</Text>
+            <View style={styles.rowBtns}>
+              <TouchableOpacity
+                style={[styles.selectBtn, paymentStatus === 'paid' && styles.selectedBtn]}
+                onPress={() => setPaymentStatus('paid')}
+              >
+                <Text style={[styles.selectBtnText, paymentStatus === 'paid' && styles.selectedBtnText]}>Paid</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.selectBtn, paymentStatus === 'unpaid' && styles.selectedBtn]}
+                onPress={() => setPaymentStatus('unpaid')}
+              >
+                <Text style={[styles.selectBtnText, paymentStatus === 'unpaid' && styles.selectedBtnText]}>Unpaid</Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.modalLabel}>Rescue Fee</Text>
+            <View style={styles.inputRow}>
+              <Text style={styles.pesoSign}>₱</Text>
+              <TextInput
+                style={styles.inputField}
+                value={rescueFee}
+                onChangeText={setRescueFee}
+                placeholder="0.00"
+                keyboardType="numeric"
+                returnKeyType="done"
+                maxLength={10}
+              />
+            </View>
+
+            <View style={styles.rowBtns}>
+              <TouchableOpacity style={[styles.selectBtn, { flex: 1, backgroundColor: '#2F398A' }]} onPress={handleSubmitPayment}>
+                <Text style={[styles.selectBtnText, { color: '#fff' }]}>Submit</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.selectBtn, { flex: 1, backgroundColor: '#ccc' }]} onPress={() => setShowPaymentModal(false)}>
+                <Text style={[styles.selectBtnText, { color: '#333' }]}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </View>
-
-        {/* Cancel Emergency Button */}
-        <TouchableOpacity style={styles.cancelButton} onPress={toggleBottomInfo}>
-          <Text style={styles.cancelText}>Cancel Emergency</Text>
-        </TouchableOpacity>
-
-        {/* for testing button next status */}
-        {/* <TouchableOpacity style={styles.nextButton} onPress={nextButton}>
-          <Text style={styles.cancelText}>Next (testing Status Only)</Text>
-        </TouchableOpacity> */}
-      </Animated.View>
-    )}
-
-    {/* Assistance Overlay */}
-    {showAssistance && (
-      <Animated.View style={[styles.assistanceOverlay, { opacity: fadeAnim }]}>
-        <View style={styles.assistanceCard}>
-          <Text style={styles.assistanceTitle}>Assistance Secured</Text>
-          <LogoRider style={styles.assistanceLogo} />
-          <Text style={styles.assistanceMechanicName}>Lorena Sanchez</Text>
-          <Text style={styles.assistanceMechanicShop}>617 MotorParts & Accessories</Text>
-          {/* <Text style={styles.assistanceMechanicPhone}>09123456789</Text> */}
-        </View>
-      </Animated.View>
-    )}
-
-  </SafeAreaView>
-
+      )}
+    </SafeAreaView>
   );
 };
 
@@ -227,56 +331,91 @@ export default MechanicHome;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#fff",
-    // justifyContent: "flex-start",
-    // alignItems: "center",
   },
 
-  // Back Button
-  backButton: {
+  connectionBanner: {
     position: "absolute",
-    top: 50,
-    left: 20,
-    backgroundColor: "#fff",
-    width: 45,
-    height: 45,
-    borderRadius: 25,
-    justifyContent: "center",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#FFA500",
+    padding: 10,
+    zIndex: 1000,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 3,
   },
 
-  // Pin Button
-  pinLocation: {
+  connectionText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+
+  requestsContainer: {
     position: "absolute",
-    bottom: 40,
+    bottom: 20,
     left: 20,
     right: 20,
-    backgroundColor: "#2F398A",
-    paddingVertical: 14,
+    maxHeight: 300,
+  },
+
+  requestCard: {
+    backgroundColor: "#fff",
+    padding: 15,
     borderRadius: 12,
+    marginBottom: 70,
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.25,
     shadowRadius: 3,
-    elevation: 4,
+    elevation: 5,
   },
-  pinText: {
+
+  requestInfo: {
+    flex: 1,
+  },
+
+  requestTitle: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#2F398A",
+    marginBottom: 4,
+  },
+
+  requestDetails: {
+    fontSize: 12,
+    color: "#555",
+    marginBottom: 4,
+  },
+
+  requestDistance: {
+    fontSize: 12,
+    color: "#666",
+    fontWeight: "500",
+  },
+
+  acceptButton: {
+    backgroundColor: "#2F398A",
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginLeft: 10,
+  },
+
+  disabledButton: {
+    backgroundColor: "#ccc",
+  },
+
+  acceptText: {
     color: "#fff",
-    fontSize: 16,
+    fontSize: 12,
     fontWeight: "bold",
   },
 
-  // Bottom Info
   bottomInfo: {
     position: "absolute",
-    bottom: 0,
+    bottom: '8%',
     left: 0,
     right: 0,
     backgroundColor: "#2F398A",
@@ -286,139 +425,154 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
 
-  infoTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    textAlign: "center",
-    marginBottom: 10,
-    color: "#FFFFFF",
-  },
-  infoSubtitle: {
-    fontSize: 14,
-    textAlign: "center",
-    color: "#FFFFFF",
-    marginBottom: 12,
-  },
-
   mechanicRow: {
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 20,
   },
+
   logo: {
     width: 55,
     height: 55,
     marginRight: 10,
   },
+
   mechanicDetails: {
     flex: 1,
   },
+
   mechanicName: {
     fontSize: 16,
     fontWeight: "bold",
     color: "#FFB856",
   },
+
   mechanicShop: {
     fontSize: 14,
     color: "#FFFFFF",
     paddingBottom: 2,
-  },
-  mechanicPhone: {
-    fontSize: 14,
-    color: "#FFFFFF",
-    marginTop: 2,
+    marginTop: 4,
   },
 
-  //For Modal
-  assistanceOverlay: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "rgba(0,0,0,0.8)", 
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-  },
-
-  assistanceCard: {
-    backgroundColor: "#fff", 
-    borderRadius: 20,
-    padding: 25,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
-  },
-
-  assistanceTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#2F398A",
-    marginBottom: 10,
-    textAlign: "center",
-  },
-
-  assistanceLogo: {
-    width: 60,
-    height: 60,
-    marginBottom: 15,
-  },
-
-  assistanceMechanicName: {
-    fontSize: 16,
-    fontWeight: "bold",
-    color: "#2F398A",
-    marginBottom: 4,
-    textAlign: "center",
-  },
-
-  assistanceMechanicShop: {
-    fontSize: 14,
-    color: "#2F398A",
-    marginBottom: 2,
-    textAlign: "center",
-  },
-
-  assistanceMechanicPhone: {
-    fontSize: 14,
-    color: "#333",
-    textAlign: "center",
-  },
-
-  // Cancel Button
   cancelButton: {
     marginTop: 10,
-    backgroundColor: "#b63232ff",
+    backgroundColor: "#FF6B6B",
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: "center",
     justifyContent: "center",
   },
+
   cancelText: {
     color: "#fff",
     fontSize: 15,
     fontWeight: "600",
   },
 
-
-  nextButton:{
-    marginTop: 10,
-    backgroundColor: "#56ff01ff",
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
+  modalOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 999,
   },
 
-  horizontalLine: {
-    width: "100%",
-    height: 1,
-    backgroundColor: "#DFE2FF",
-    marginBottom: 10,
+  modalContent: {
+    width: '85%',
+    backgroundColor: '#fff',
+    borderRadius: 14,
+    padding: 24,
+    alignItems: 'stretch',
+    elevation: 10,
   },
 
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 16,
+    color: '#2F398A',
+    textAlign: 'center',
+  },
+
+  modalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginTop: 12,
+    marginBottom: 6,
+    color: '#333',
+  },
+
+  rowBtns: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+
+  selectBtn: {
+    flex: 1,
+    backgroundColor: '#f3f4f6',
+    borderRadius: 8,
+    paddingVertical: 10,
+    marginHorizontal: 4,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+
+  selectedBtn: {
+    backgroundColor: '#2F398A',
+    borderColor: '#2F398A',
+  },
+
+  selectedBtnText: {
+    color: '#fff',
+  },
+
+  selectBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2F398A',
+  },
+
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    backgroundColor: '#f3f4f6',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+
+  pesoSign: {
+    fontSize: 18,
+    color: '#2F398A',
+    marginRight: 4,
+  },
+
+  inputField: {
+    flex: 1,
+    fontSize: 16,
+    color: '#333',
+    backgroundColor: 'transparent',
+    paddingVertical: 0,
+  },
+
+  inputBtn: {
+    marginLeft: 8,
+    backgroundColor: '#e5e7eb',
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+
+  inputBtnText: {
+    fontSize: 13,
+    color: '#2F398A',
+    fontWeight: '600',
+  },
 });

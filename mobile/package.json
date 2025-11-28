@@ -50,7 +50,6 @@
   },
   "devDependencies": {
     "@types/react": "~19.1.0",
-    "@types/socket.io-client": "^1.4.36",
     "babel-preset-expo": "^54.0.3",
     "prettier": "^3.6.2",
     "react-native-svg-transformer": "^1.5.1",

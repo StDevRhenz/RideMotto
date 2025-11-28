@@ -149,6 +149,32 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
 );
 
 -- =========================
+-- SOCKET SESSIONS TABLE (for Socket.IO)
+-- =========================
+CREATE TABLE IF NOT EXISTS socket_sessions (
+    session_id SERIAL PRIMARY KEY,
+    user_id INT REFERENCES users(user_id),
+    socket_id VARCHAR(255) UNIQUE NOT NULL,
+    role VARCHAR(20) NOT NULL, -- ('customer', 'mechanic')
+    lat DECIMAL(10, 8),
+    lng DECIMAL(11, 8),
+    connected_at TIMESTAMP DEFAULT NOW(),
+    last_activity TIMESTAMP DEFAULT NOW()
+);
+
+-- =========================
+-- SOCKET EVENTS LOG TABLE (for Socket.IO debugging/monitoring)
+-- =========================
+CREATE TABLE IF NOT EXISTS socket_events_log (
+    event_id SERIAL PRIMARY KEY,
+    socket_id VARCHAR(255),
+    user_id INT REFERENCES users(user_id),
+    event_name VARCHAR(100) NOT NULL,
+    event_data JSONB,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- =========================
 -- DATA FOR SERVICES TABLE
 -- =========================
 INSERT INTO services (name, description, price, image_url)

@@ -16,10 +16,18 @@ import { getServices } from '../../services/workingservice.Service';
 import IP_ADDRESS from "../../api/IpAddress";
 import { useAuthStore } from '../../store/useAuthStore';
 import { getAllUserInfoRequests } from '../../services/authService';
+// import { useCustomerSocket } from './useCustomerSocket';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerHome = () => {
+    // // Listen for tracking_status_update
+    // useCustomerSocket((data) => {
+    //   // You can update UI or state here based on status
+    //   // Example: show a toast, update a status bar, or trigger a refresh
+    //   console.log('📡 tracking_status_update:', data);
+    //   // Optionally, you can call onRefresh() or set a status state
+    // });
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const user = useAuthStore(state => state.user);
   const setUser = useAuthStore(state => state.setUser);

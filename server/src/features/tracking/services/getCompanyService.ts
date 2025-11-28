@@ -1,4 +1,6 @@
+import e from "express";
 import { companyLocation } from "../tracking.interface";
+import { getPaymentTrackingbyIdRepository } from "../repository/appointment.repository";
 
 export const getCompanyService = async (): Promise<companyLocation> => {
   try {
@@ -21,3 +23,16 @@ export const getCompanyService = async (): Promise<companyLocation> => {
     };
   }
 };
+
+
+export const getPaymentTrackingbyIdService = async () => {
+  try {
+    
+    const getPaymentTrackingUser = await getPaymentTrackingbyIdRepository();
+
+  } catch (error) {
+    
+  }
+
+
+}

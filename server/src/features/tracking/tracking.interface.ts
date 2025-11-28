@@ -32,3 +32,18 @@ export interface AssistanceResponse {
     updated_at: string;
   };
 }
+
+export interface getPaymentTrackingbyIdRequest {
+  tracking_id: number;
+}
+
+export interface getPaymentTrackingbyIdResponse {
+  tracking_id: number;
+  customer_id: number;
+  mechanic_id: number;
+  amount: number;
+  payment_method: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
