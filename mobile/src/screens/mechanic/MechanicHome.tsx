@@ -74,6 +74,22 @@ const MechanicHome = () => {
     getUserLocation();
   }, []);
 
+
+  useEffect(() => {
+    if (userLocation && activeCustomer && isOnTheWay) {
+      setRouteCoords([
+        { 
+          latitude: userLocation.latitude, 
+          longitude: userLocation.longitude 
+        },
+        { 
+          latitude: activeCustomer.lat, 
+          longitude: activeCustomer.lng 
+        }
+      ]);
+    }
+  }, [userLocation, activeCustomer, isOnTheWay]);
+
   useEffect(() => {
     if (activeCustomer && userLocation) {
       setRouteCoords([

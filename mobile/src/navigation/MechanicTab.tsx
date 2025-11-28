@@ -21,8 +21,22 @@ import MechanicProfile from "../screens/mechanic/MechanicProfile";
 import navigationStyle, { MechtabBarColors } from "./navigationStyle";
 
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
-
+import ForgotPassword from "../screens/mechanic/ForgotPassword";
+import Otp from "../screens/auth/Otp";
+import NewPassword from "../screens/auth/NewPassword";
 const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+
+const Profile = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="MechanicProfile" component={MechanicProfile} />
+    <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+    <Stack.Screen name="Otp" component={Otp} />
+    <Stack.Screen name="NewPassword" component={NewPassword} />
+    
+  </Stack.Navigator>
+);
 
 const MechanicTab = () => {
   return (
@@ -66,7 +80,7 @@ const MechanicTab = () => {
       />
 
       <Tab.Screen
-        name="Reservation"
+        name="Appointment"
         component={MechanicReservation}
         options={{
           tabBarIcon: ({ focused, color, size }) =>
@@ -107,15 +121,28 @@ const MechanicTab = () => {
 
       <Tab.Screen
         name="Profile"
-        component={MechanicProfile}
-        options={{
+        component={Profile}
+      options={({ route }) => {
+        const routeName = getFocusedRouteNameFromRoute(route) ?? "";
+        const hideOnScreens = [
+          "ForgotPassword",
+          "Otp",
+          "NewPassword",
+        ];
+
+        if (hideOnScreens.includes(routeName)) {
+          return { tabBarStyle: { display: "none" } };
+        }
+
+        return {
           tabBarIcon: ({ focused, color, size }) =>
             focused ? (
-              <ProfileMechActice  width={size} height={size} fill={color} />
+              <ProfileMechActice width={size} height={size} fill={color} />
             ) : (
               <ProfileInactive width={size} height={size} fill={color} />
             ),
-        }}
+        };
+      }}
       />
 
     </Tab.Navigator>

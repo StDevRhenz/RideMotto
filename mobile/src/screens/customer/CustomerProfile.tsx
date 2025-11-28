@@ -154,23 +154,33 @@ const CustomerProfile = () => {
 
   const handleChangePassword = () => {
     setLoading(true);
-    navigation.navigate('ForgotPassword', {
-      isChangePassword: true,
-      currentEmail: user?.email,
-    });
+    navigation.navigate('ForgotPassword', {isChangePassword: true,currentEmail: user?.email, } )
+    // navigation.navigate('ForgotPassword', {
+    //   isChangePassword: true,
+    //   currentEmail: user?.email,
+    // });
     setTimeout(() => setLoading(false), 500);
   };
 
   const handleLogout = () => {
-    removeUserSession();
-    logoutStore();
-    // For Debugging
-    // const currentUser = useAuthStore.getState().user;
-    // console.log("Ang current user ay: ", currentUser);
-    // navigation.reset({
-    //   index: 0,
-    //   routes: [{ name: 'Login' }],
-    // });
+    Alert.alert(
+      "Log out of your account?",
+      "",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "LOG OUT",
+          style: "destructive",
+          onPress: () => {
+            removeUserSession();
+            logoutStore();
+          }
+        }
+      ]
+    );
   };
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;

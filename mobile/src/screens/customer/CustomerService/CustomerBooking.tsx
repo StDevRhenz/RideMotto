@@ -42,7 +42,7 @@ const CustomerBooking = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const SHIFT_START = 5;   // 6 AM
-  const SHIFT_END = 17;    // 9 PM (exclusive)
+  const SHIFT_END = 23;    // 9 PM (exclusive)
   //refreshing mechnic only
   const [refreshing, setRefreshing] = useState(false);
 

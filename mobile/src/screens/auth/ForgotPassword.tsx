@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
   View,
   TouchableOpacity,
+  BackHandler,
   TextInput,
   Alert,
   ActivityIndicator,
@@ -11,7 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp, useRoute } from '@react-navigation/native';
@@ -58,6 +59,24 @@ const handleSendOTP = async () => {
     setLoading(false);
   }
 };
+
+  // useFocusEffect(
+  //   useCallback(() => {
+  //     const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+  //       navigation.reset({
+  //         index: 0,
+  //         routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+  //       });
+  //       return true;
+  //     });
+
+  //     return () => backHandler.remove();
+  //   }, [navigation])
+  // );
+
+
+
+
 
   return (
     <KeyboardAvoidingView

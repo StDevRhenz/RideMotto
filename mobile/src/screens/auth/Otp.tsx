@@ -17,10 +17,15 @@ import { RootStackParams } from '../../navigation/navigation.type';
 import { forgotPasswordRequest, verifyOTPRequest } from '../../services/authService';
 import { IforgotPasswordRequest, IRegisterRequest, IverifyOTPRequest } from '../../types/authInterface';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RouteProp, useRoute } from '@react-navigation/native';
 
-type Props = NativeStackScreenProps<RootStackParams, 'Otp'>;
-
-const Otp: React.FC<Props> = ({ route, navigation }) => {
+// type Props = NativeStackScreenProps<RootStackParams, 'Otp'>;
+const Otp = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  
+  // route params
+  const route = useRoute<RouteProp<RootStackParams, 'Otp'>>();
   const email = route.params?.email ?? '';
   const [code, setCode] = useState<string[]>(['', '', '', '']);
 

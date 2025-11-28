@@ -10,7 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  RefreshControl,
+  RefreshControl
 } from "react-native";
 import React, { useState, useEffect, useCallback } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
@@ -154,23 +154,33 @@ const CustomerProfile = () => {
 
   const handleChangePassword = () => {
     setLoading(true);
-    navigation.navigate('ForgotPassword', {
-      isChangePassword: true,
-      currentEmail: user?.email,
-    });
+    navigation.navigate('ForgotPassword', {isChangePassword: true,currentEmail: user?.email, } )
+    // navigation.navigate('ForgotPassword', {
+    //   isChangePassword: true,
+    //   currentEmail: user?.email,
+    // });
     setTimeout(() => setLoading(false), 500);
   };
 
   const handleLogout = () => {
-    removeUserSession();
-    logoutStore();
-    // For Debugging
-    // const currentUser = useAuthStore.getState().user;
-    // console.log("Ang current user ay: ", currentUser);
-    // navigation.reset({
-    //   index: 0,
-    //   routes: [{ name: 'Login' }],
-    // });
+    Alert.alert(
+      "Log out of your account?",
+      "",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "LOG OUT",
+          style: "destructive",
+          onPress: () => {
+            removeUserSession();
+            logoutStore();
+          }
+        }
+      ]
+    );
   };
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
@@ -181,7 +191,6 @@ const CustomerProfile = () => {
       style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : 'height'}
     >
-      
       <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
@@ -194,7 +203,7 @@ const CustomerProfile = () => {
         />
       }
       >
-        
+
       <View style={styles.topRight}>
         <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
           {isEditing ? (
@@ -349,7 +358,6 @@ const CustomerProfile = () => {
 
       </ScrollView>
     </KeyboardAvoidingView>
-    
   );
 };
 
