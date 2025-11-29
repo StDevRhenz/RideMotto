@@ -110,7 +110,9 @@ const BookingTables: React.FC = () => {
   const pending = appointments.filter(
     a => a.status === "Pending" || a.status === "Requesting Cancellation"
   );
-  const ongoing = appointments.filter(a => a.status === "Ongoing");
+  const ongoing = appointments.filter(
+  (a) => a.status === 'Ongoing' || a.status === 'Confirmed'
+  );
 
   if (error) return <p className="error-message">{error}</p>;
   if (!appointments || appointments.length === 0) return <p className="loading-message">Loading or no appointments found.</p>;
@@ -179,7 +181,7 @@ const BookingTables: React.FC = () => {
               <td>
                 {statusDropdown(
                   appt,
-                  ["Ongoing", "Cancelled", "Completed"],
+                  ["Ongoing", "Confirmed", "Cancelled", "Completed"],
                   `ongoing-${index}`
                 )}
               </td>

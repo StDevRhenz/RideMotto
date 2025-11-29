@@ -15,7 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getAllAppointments } from '../../services/workingservice.Service';
 import { Appointment } from '../../types/serviceInterface';
-
+import { useAuthStore } from '../../store/useAuthStore';
 const MechanicReservation = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -24,7 +24,8 @@ const MechanicReservation = () => {
   const [error, setError] = useState<string>('');
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
-
+  const user = useAuthStore(state => state.user);
+  
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(':');
     let hour = parseInt(hourStr, 10);
@@ -44,25 +45,36 @@ const MechanicReservation = () => {
 
   // Fetch appointments on mount
   useEffect(() => {
-    const fetchAppointments = async () => {
-      setLoading(true);
-      try {
-        const response = await getAllAppointments();
-        if (response.appointment) {
-          setAppointments(response.appointment);
-        } else {
-          setAppointments([]);
-          setError(response.error || 'No appointments found');
-        }
-      } catch (err: any) {
-        console.log('Fetch error:', err);
-        setError(err.message || 'Failed to fetch appointments');
-      } finally {
-        setLoading(false);
+  const fetchAppointments = async () => {
+    setLoading(true);
+    try {
+      const response = await getAllAppointments();
+      // console.log('Current mechanic ID:', Number(user?.user_id));
+
+      if (response.appointment) {
+        // Filter only appointments assigned to this mechanic
+        const filtered = response.appointment.filter(
+          (appt) => appt.mechanic_id === Number(user?.user_id)
+        );
+
+        console.log('Filtered appointments:', filtered); // ✅ Debug check
+        setAppointments(filtered);
+      } else {
+        setAppointments([]);
+        setError(response.error || 'No appointments found');
       }
-    };
+    } catch (err: any) {
+      console.log('Fetch error:', err);
+      setError(err.message || 'Failed to fetch appointments');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (user?.user_id) {
     fetchAppointments();
-  }, []);
+  }
+}, [user?.user_id]);
 
   // Filtering + sorting logic
   const getFilteredAppointments = () => {
