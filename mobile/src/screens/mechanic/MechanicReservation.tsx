@@ -49,8 +49,22 @@ const MechanicReservation = () => {
   const onRefresh = async () => {
     setRefreshing(true);
 
-    try {
-      const response = await getAllAppointments();
+      try {
+        const response = await getAllAppointments();
+        // console.log('Current mechanic ID:', Number(user?.user_id));
+
+        if (response.appointment) {
+          // Filter only appointments assigned to this mechanic
+          const filtered = response.appointment.filter(
+            (appt) => appt.mechanic_id === Number(user?.user_id)
+          );
+
+          console.log('Filtered appointments:', filtered); // ✅ Debug check
+          setAppointments(filtered);
+        } else {
+          setAppointments([]);
+          setError(response.error || 'No appointments found');
+        }
 
     } catch (error) {
       console.log("Refresh error:", error);
