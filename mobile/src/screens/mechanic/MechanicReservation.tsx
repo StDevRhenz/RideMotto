@@ -6,7 +6,8 @@ import {
   ScrollView,
   ActivityIndicator,
   Modal,
-  Image
+  Image,
+  RefreshControl,
 } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
@@ -25,7 +26,8 @@ const MechanicReservation = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const user = useAuthStore(state => state.user);
-  
+  const [refreshing, setRefreshing] = useState(false);
+
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(':');
     let hour = parseInt(hourStr, 10);
@@ -41,6 +43,20 @@ const MechanicReservation = () => {
       day: 'numeric',
       year: 'numeric'
     });
+  };
+
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    try {
+      const response = await getAllAppointments();
+
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   // Fetch appointments on mount
@@ -111,7 +127,14 @@ const MechanicReservation = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.content}>
+      <ScrollView style={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+      >
         <Text style={styles.header}>Pending Jobs</Text>
 
         {/* Filter Buttons */}

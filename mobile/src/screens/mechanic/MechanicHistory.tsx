@@ -5,7 +5,8 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Modal
+  Modal,
+  RefreshControl,
 } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
@@ -25,7 +26,7 @@ const MechanicHistory = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const user = useAuthStore(state => state.user);
-
+  const [refreshing, setRefreshing] = useState(false);
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(':');
     let hour = parseInt(hourStr, 10);
@@ -71,6 +72,26 @@ const MechanicHistory = () => {
   }
 }, [user?.user_id]);
 
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const response = await getAllAppointments();
+      if (response.appointment) {
+        const filtered = response.appointment.filter(
+          (appt) => appt.mechanic_id === Number(user?.user_id)
+        );
+        setAppointments(filtered);
+      } else {
+        setAppointments([]);
+        setError(response.error || 'No history found');
+      }
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Filtering + sorting logic for history
   const getFilteredHistory = () => {
@@ -124,7 +145,14 @@ const MechanicHistory = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.content}>
+      <ScrollView style={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+      >
         <Text style={styles.header}>Job History</Text>
 
         {/* Filter Buttons */}
