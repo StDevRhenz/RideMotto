@@ -58,3 +58,7 @@ Future Testing Dependencies(Hindi pa na lalagay sa packagejson)
 https://www.youtube.com/watch?v=0yScewOhjmU
 npm install typescript ts-node @types/node --save-dev
 npm install jest ts-jest @types/jest --save-dev
+
+
+
+Dapat sa Admin side or staff ung pag edit ng specialization

@@ -82,6 +82,7 @@ export interface IUpdateUserRequest {
     phone?: string;
     address?: string;
     image_url?: string;
+    specialty?: string; // optional mechanic specialty update
 }
 
 export interface IUpdateUserResponse {

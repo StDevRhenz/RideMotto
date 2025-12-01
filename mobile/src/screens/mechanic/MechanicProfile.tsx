@@ -334,6 +334,10 @@ const CustomerProfile = () => {
               <Text style={styles.detailTitle}>Address:</Text>
               <Text style={styles.detailValue}>{user.address || "Not Provided"}</Text>
             </View>
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Specialization:</Text>
+              <Text style={styles.detailValue}>{user.specialty || "Not Provided"}</Text>
+            </View>
 
             <View style={styles.horizontalLine} />
 

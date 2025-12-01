@@ -93,5 +93,6 @@ export const getUserInfoService = async (user_id: number) => {
     phone: user.phone ?? "",
     address: user.address ?? "",
     image_url: user.image_url ?? "",
+    specialty: (user as any).specialty ?? undefined,
   };
 };

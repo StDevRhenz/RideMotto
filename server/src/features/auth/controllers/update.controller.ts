@@ -7,7 +7,7 @@ export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: 
     const file = req.file;
     const image_url = file ? `/uploads/profiles/${file.filename}` : req.body.image_url;
 
-    const { user_id, firstname, lastname, email, phone, address, password } = req.body;
+    const { user_id, firstname, lastname, email, phone, address, password, role, specialty } = req.body;
 
     const result = await updateUserService(user_id, {
       user_id,
@@ -18,6 +18,8 @@ export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: 
       address,
       password,
       image_url,
+      role,
+      specialty,
     });
 
     if(result.message === "User not found.") {
