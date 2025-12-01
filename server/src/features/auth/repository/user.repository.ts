@@ -117,17 +117,17 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
     `, [user_id]);
 
     // Product Sales
-    const productSales = await pool.query(`
-      SELECT 
-        ps.sale_id AS id,
-        CONCAT('Bought ', p.productname, ' x', ps.quantity) AS title,
-        ps.sale_date AS date,
-        ps.total_price AS amount,
-        ps.payment_status AS status
-      FROM product_sales ps
-      JOIN products p ON ps.product_id = p.product_id
-      WHERE ps.customer_id = $1
-    `, [user_id]);
+    // const productSales = await pool.query(`
+    //   SELECT 
+    //     ps.sale_id AS id,
+    //     CONCAT('Bought ', p.productname, ' x', ps.quantity) AS title,
+    //     ps.sale_date AS date,
+    //     ps.total_price AS amount,
+    //     ps.payment_status AS status
+    //   FROM product_sales ps
+    //   JOIN products p ON ps.product_id = p.product_id
+    //   WHERE ps.customer_id = $1
+    // `, [user_id]);
 
     // Rescue Payments
     const rescuePayments = await pool.query(`
@@ -144,7 +144,7 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
 
     const history = [
       ...appointments.rows,
-      ...productSales.rows,
+      // ...productSales.rows,
       ...rescuePayments.rows
     ];
 

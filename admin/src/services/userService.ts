@@ -14,3 +14,19 @@ export const updateUserRole = async (userId: number, newRole: string) => {
     headers: { 'Content-Type': 'application/json' }
   });
 };
+
+export const createUser = async (data: {
+  firstname: string;
+  lastname: string;
+  email: string;
+  password: string;
+  role: string;
+  phone?: string;
+  address?: string;
+}) => {
+  return await apiFetch('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(data),
+    headers: { 'Content-Type': 'application/json' }
+  });
+};

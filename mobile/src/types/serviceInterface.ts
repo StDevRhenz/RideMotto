@@ -3,6 +3,7 @@ export interface Service {
   name: string
   description?: string
   price?: number
+  availability?: boolean
   image_url?: string
   created_at?: string
 }

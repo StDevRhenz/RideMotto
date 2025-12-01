@@ -3,13 +3,15 @@ import cors from "cors";
 import routes from "./routes";
 
 import morgan from "morgan";
-import helmet from "helmet";
+// import helmet from "helmet";
 import path from "path";
 
 const app = express();
 
 // Security headers
-app.use(helmet());
+// app.use(helmet({
+//   crossOriginResourcePolicy: { policy: "cross-origin" }
+// }));
 
 // Logging
 app.use(morgan("dev"));

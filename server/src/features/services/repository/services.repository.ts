@@ -76,17 +76,18 @@ export const selectServicesFromDb = async (): Promise<ISelectServiceResponse> =>
 // Update a service
 export const updateServiceInDb = async (service_id: number, updatedData: Partial<Service>): Promise<Service | null> => {
     try {
-        const { name, description, price, image_url } = updatedData;
+        const { name, description, price, availability, image_url } = updatedData;
 
         const result = await pool.query(
             `UPDATE services 
              SET name = COALESCE($1, name),
                  description = COALESCE($2, description),
                  price = COALESCE($3, price),
-                 image_url = COALESCE($4, image_url)
-             WHERE service_id = $5
+                 availability = COALESCE($4, availability),
+                 image_url = COALESCE($5, image_url)
+             WHERE service_id = $6
              RETURNING *`,
-            [name, description, price, image_url, service_id]
+            [name, description, price, availability, image_url, service_id]
         );
 
         return result.rows[0] || null;

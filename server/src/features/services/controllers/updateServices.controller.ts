@@ -3,9 +3,9 @@ import { updateService } from "../services/update.services";
 
 export const updateServicesController = async (req: Request, res: Response) => {
     try {
-        const { service_id, name, description, price, image_url } = req.body;
+        const { service_id, name, description, price, availability, image_url } = req.body;
 
-        const result = await updateService(service_id, name, description, price, image_url);
+        const result = await updateService(service_id, name, description, price, availability, image_url);
 
         if (result.error) {
             return res.status(400).json(result);

@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 -- =========================
--- MECHANICS_USERS TABLE
+-- MECHANICS_USERS TABLE // oprtional details for mechanics
 -- =========================
 CREATE TABLE IF NOT EXISTS mechanics_users (
     mechanic_id SERIAL PRIMARY KEY,
@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS services (
     name VARCHAR(100) NOT NULL,
     description TEXT,
     price NUMERIC(10,2),
+    availability BOOLEAN DEFAULT TRUE,
     image_url TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
@@ -209,11 +210,11 @@ VALUES
 -- Insert mechanics into users table
 INSERT INTO users (role, firstname, lastname, email, password, phone, address)
 VALUES 
-('mechanic', 'Juan', 'Dela Cruz', 'juan@example.com', 'password123', '09171234567', '123 Main St, Manila'),
-('mechanic', 'Maria', 'Santos', 'maria@example.com', 'password123', '09179876543', '456 Rizal St, Quezon City'),
-('mechanic', 'Pedro', 'Reyes', 'pedro@example.com', 'password123', '09172345678', '789 Mabini St, Manila'),
-('mechanic', 'Ana', 'Lopez', 'ana@example.com', 'password123', '09173456789', '321 Bonifacio St, Makati'),
-('mechanic', 'Ramon', 'Garcia', 'ramon@example.com', 'password123', '09174567890', '654 España Blvd, Manila');
+('mechanic', 'Juan', 'Dela Cruz', 'juan@example.com', 'password123', '09171234567', '123 Main St, Manila');
+-- ('mechanic', 'Maria', 'Santos', 'maria@example.com', 'password123', '09179876543', '456 Rizal St, Quezon City'),
+-- ('mechanic', 'Pedro', 'Reyes', 'pedro@example.com', 'password123', '09172345678', '789 Mabini St, Manila'),
+-- ('mechanic', 'Ana', 'Lopez', 'ana@example.com', 'password123', '09173456789', '321 Bonifacio St, Makati'),
+-- ('mechanic', 'Ramon', 'Garcia', 'ramon@example.com', 'password123', '09174567890', '654 España Blvd, Manila');
 
 
 -- Insert into mechanics_users ONLY if not exists
@@ -221,10 +222,10 @@ INSERT INTO mechanics_users (user_id, specialty, availability)
 SELECT u.user_id,
        CASE 
          WHEN u.firstname = 'Juan' THEN 'Engine Repair'
-         WHEN u.firstname = 'Maria' THEN 'Tire Replacement'
-         WHEN u.firstname = 'Pedro' THEN 'Oil Change'
-         WHEN u.firstname = 'Ana' THEN 'Brake System'
-         WHEN u.firstname = 'Ramon' THEN 'Battery & Electrical'
+        --  WHEN u.firstname = 'Maria' THEN 'Tire Replacement'
+        --  WHEN u.firstname = 'Pedro' THEN 'Oil Change'
+        --  WHEN u.firstname = 'Ana' THEN 'Brake System'
+        --  WHEN u.firstname = 'Ramon' THEN 'Battery & Electrical'
        END,
        'available'
 FROM users u
