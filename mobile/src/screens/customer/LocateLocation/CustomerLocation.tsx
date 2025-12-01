@@ -9,7 +9,7 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import MapView, { PROVIDER_GOOGLE, Marker, Polyline } from 'react-native-maps';
+import MapView, { PROVIDER_GOOGLE, Marker, Polyline, Circle } from 'react-native-maps';
 import * as Location from "expo-location";
 import { useCustomerSocket } from "./hooks/useCustomerSocket";
 import LogoRider from "../../../../assets/logo/logoRider.svg";
@@ -20,6 +20,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCompanyLocation } from "./LocationHook";
 
 const CustomerLocation = () => {
+  const SERVICE_RADIUS_METERS = 200;
+
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const slideAnim = useRef(new Animated.Value(300)).current;
   const [userLocation, setUserLocation] = useState<{latitude: number; longitude: number} | null>(null);
@@ -41,7 +43,31 @@ const CustomerLocation = () => {
   } = useCustomerSocket();
 
   const [showInfo, setShowInfo] = useState(false);
+  const [isWithinServiceArea, setIsWithinServiceArea] = useState(true);
 
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // Earth radius in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat/2) * Math.sin(dLat/2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon/2) * Math.sin(dLon/2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+    return R * c;
+  };
+
+  useEffect(() => {
+    if (userLocation && location) {
+      const distance = calculateDistance(
+        userLocation.latitude,
+        userLocation.longitude,
+        location.location_latitude,
+        location.location_longitude
+      );
+      setIsWithinServiceArea(distance <= SERVICE_RADIUS_METERS / 1000);
+    }
+  }, [userLocation, location]);
 
   // Show info panel when mechanic is assigned
   useEffect(() => {
@@ -181,17 +207,42 @@ const CustomerLocation = () => {
       return;
     }
 
+    if (!isWithinServiceArea) {
+      Alert.alert(
+        "Out of Service Area",
+        `Sorry, you are outside our ${SERVICE_RADIUS_METERS}m service radius. Please move closer to request assistance.`,
+        [{ text: "OK" }]
+      );
+      return;
+    }
+
     if (!isSocketReady) {
       Alert.alert("Connection Error", "Not connected to server. Please try again.");
       return;
     }
 
-    try {
-      requestAssistance(userLocation.latitude, userLocation.longitude);
-    } catch (error) {
-      console.error("❌ Error sending request:", error);
-      Alert.alert("Error", "Failed to send request. Please try again.");
-    }
+    // Confirmation alert before sending request
+    Alert.alert(
+      "Request Mechanic Assistance",
+      "Are you sure you want to request a mechanic to your current location?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "Confirm",
+          onPress: () => {
+            try {
+              requestAssistance(userLocation.latitude, userLocation.longitude);
+            } catch (error) {
+              console.error("❌ Error sending request:", error);
+              Alert.alert("Error", "Failed to send request. Please try again.");
+            }
+          }
+        }
+      ]
+    );
   };
 
   // Cancel request
@@ -219,8 +270,8 @@ const CustomerLocation = () => {
   const mapInitialRegion = {
     latitude: 14.5995,
     longitude: 120.9842,
-    latitudeDelta: 0.01,
-    longitudeDelta: 0.01,
+    latitudeDelta: 0.1,
+    longitudeDelta: 0.1,
   };
   
   return (
@@ -251,6 +302,20 @@ const CustomerLocation = () => {
           />
         )}
 
+        {/* 5km Service Area Circle */}
+        {location && (
+          <Circle
+            center={{
+              latitude: location.location_latitude,
+              longitude: location.location_longitude,
+            }}
+            radius={SERVICE_RADIUS_METERS}
+            strokeColor="#FF0000" // Red border for visibility
+            strokeWidth={3}
+            fillColor="rgba(255, 0, 0, 0.15)" // Light red fill
+          />
+        )}
+
         {/* Mechanic Marker */}
         {mechanicLocation && (
           <Marker
@@ -273,12 +338,19 @@ const CustomerLocation = () => {
       {/* Pin Button */}
       {!showInfo && !isWaitingForMechanic && (
         <TouchableOpacity 
-          style={[styles.pinLocation, !isSocketReady && styles.disabledButton]} 
+          style={[
+            styles.pinLocation, 
+            !isSocketReady && styles.disabledButton
+          ]} 
           onPress={handlePinLocation}
           disabled={!isSocketReady}
         >
           <Text style={styles.pinText}>
-            {isSocketReady ? "Pin this Location" : "Connecting..."}
+            {!isSocketReady 
+              ? "Connecting..." 
+              : !isWithinServiceArea 
+              ? `Outside Service Area (${SERVICE_RADIUS_METERS}m)` 
+              : "Pin this Location"}
           </Text>
         </TouchableOpacity>
       )}
