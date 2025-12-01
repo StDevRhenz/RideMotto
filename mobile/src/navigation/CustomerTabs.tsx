@@ -21,7 +21,7 @@ import CustomerPending from "../screens/customer/CustomerPending";
 //Profile
 import ForgotPassword from "../screens/customer/ForgotPassword";
 import Otp from "../screens/auth/Otp";
-import NewPassword from "../screens/auth/NewPassword";
+import NewPassword from "../screens/customer/NewPassword";
 
 
 // Payment Steps

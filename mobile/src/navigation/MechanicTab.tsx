@@ -23,7 +23,7 @@ import navigationStyle, { MechtabBarColors } from "./navigationStyle";
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 import ForgotPassword from "../screens/mechanic/ForgotPassword";
 import Otp from "../screens/auth/Otp";
-import NewPassword from "../screens/auth/NewPassword";
+import NewPassword from "../screens/mechanic/NewPassword";
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 

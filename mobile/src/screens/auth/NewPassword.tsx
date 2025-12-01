@@ -87,27 +87,33 @@ const NewPassword = () => {
       };
 
       const res = await resetPasswordRequest(payload);
+      Alert.alert('Password Updated', 'You can now log in with your new password.');
+      // Alert.alert('Success', 'Your password has been updated. Please log in again.');
+      // if (res.user) {
+      //   const convertToString = {
+      //     ...res.user,
+      //     user_id: res.user.user_id?.toString(),
+      //   };
 
-      if (res.user) {
-        const convertToString = {
-          ...res.user,
-          user_id: res.user.user_id?.toString(),
-        };
-
-        setUser(convertToString);
-        await saveUserSession(convertToString);
+      //   setUser(convertToString);
+      //   await saveUserSession(convertToString);
         
+      //   navigation.reset({
+      //     index: 0,
+      //     routes: [
+      //       {
+      //         name: res.user.role === 'mechanic'
+      //           ? 'MechanicTab'
+      //           : 'CustomerTabs',
+      //       },
+      //     ],
+      //   });
+      // }
+
         navigation.reset({
           index: 0,
-          routes: [
-            {
-              name: res.user.role === 'mechanic'
-                ? 'MechanicTab'
-                : 'CustomerTabs',
-            },
-          ],
+          routes: [{ name: 'Login' }],
         });
-      }
       return true;
     } catch (err: any) {
       let msg = 'Check your internet connection.';
