@@ -82,6 +82,7 @@ export interface IUpdateUserRequest {
     phone?: string;
     address?: string;
     image_url?: string;
+    specialty?: string; // optional mechanic specialty update
 }
 
 export interface IUpdateUserResponse {
@@ -131,6 +132,29 @@ export interface IrefreshTokenRequest {
 }
 export interface IrefreshTokenResponse {
   accessToken: string;
+  user: {
+      user_id: number;
+      firstname: string;
+      lastname: string;
+      userName?: string;
+      email: string;
+      role: 'customer' | 'mechanic' | 'admin' | 'staff';
+      image_url?: string;
+      phone?: string;
+      address?: string;
+      specialty?: string;
+      token: string;
+      refreshToken: string;
+  };
+  error?: string;
+}
+
+export interface getUserRequest{
+  user_id: number;
+}
+
+export interface getUserResponse{
+  message: string;
   user: {
       user_id: number;
       firstname: string;

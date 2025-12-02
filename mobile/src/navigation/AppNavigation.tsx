@@ -101,8 +101,11 @@ export default function AppNavigator() {
       {/* Auth Screens */}
       {!user ? (
         <>
-          <Stack.Screen name="Login" component={Login} />
-          <Stack.Screen name="Registration" component={Registration} />
+        <Stack.Screen name="Login" component={Login} />
+        <Stack.Screen name="Registration" component={Registration} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+        <Stack.Screen name="Otp" component={Otp} />
+        <Stack.Screen name="NewPassword" component={NewPassword} />
         </>
       ) : (
         <>
@@ -115,9 +118,9 @@ export default function AppNavigator() {
         </>
       )}
 
-      <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+      {/* <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
       <Stack.Screen name="Otp" component={Otp} />
-      <Stack.Screen name="NewPassword" component={NewPassword} />
+      <Stack.Screen name="NewPassword" component={NewPassword} /> */}
       
     </Stack.Navigator>
   </NavigationContainer>

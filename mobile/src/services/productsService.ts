@@ -9,7 +9,7 @@ export const getProducts = async (): Promise<ISelectProductResponse> => {
         const response = await apiFetch('/products/getAllProduct', {
             method: 'GET',
         });
-        console.log('Get Products response from backend:', response);
+        // console.log('Get Products response from backend:', response);
         return response;
 
     } catch (error) {

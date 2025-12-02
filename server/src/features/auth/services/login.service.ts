@@ -1,7 +1,7 @@
-import { findUserByEmail } from "../repository/user.repository";
+import { findUserByEmail, getUserById } from "../repository/user.repository";
 import { generateToken, generateRefreshToken } from "../utils/jwt.util";
 import { comparePasswords } from "../utils/bcrypt.util";
-import { ILoginRequest, ILoginResponse } from "../auth.interface";
+import { getUserRequest, ILoginRequest, ILoginResponse } from "../auth.interface";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -72,4 +72,27 @@ export const login = async (userData: ILoginRequest ): Promise<ILoginResponse> =
     },
   };
   
+};
+
+
+
+export const getUserInfoService = async (user_id: number) => {
+  if (!user_id) throw new Error("User ID is required");
+
+  const user = await getUserById(user_id);
+
+  if (!user) return null;
+
+  return {
+    user_id: user.user_id,
+    firstname: user.firstname,
+    lastname: user.lastname,
+    userName: `${user.firstname} ${user.lastname}`.trim(),
+    email: user.email,
+    role: user.role,
+    phone: user.phone ?? "",
+    address: user.address ?? "",
+    image_url: user.image_url ?? "",
+    specialty: (user as any).specialty ?? undefined,
+  };
 };

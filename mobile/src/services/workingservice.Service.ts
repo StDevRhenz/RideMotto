@@ -7,8 +7,16 @@ import { ISelectServiceResponse,
   IGetAppointmentUserResponseWrapper,
   IRequestCancellationRequest,
   IRequestCancellationResponse,
-  IMechanic
+  IMechanic,
+  Service,
+  // IGetAllAppointmentsRequest,
+  IGetAllAppointmentsResponse
 } from '../types/serviceInterface';
+
+// Helper function to filter available services only
+const filterAvailableServices = (services?: Service[]): Service[] => {
+  return services?.filter(service => service.availability !== false) || [];
+};
 
 export const getServices = async (): Promise<ISelectServiceResponse> => {
   try {
@@ -18,7 +26,7 @@ export const getServices = async (): Promise<ISelectServiceResponse> => {
     
     return {
       message: response.message,
-      services: response.services,
+      services: filterAvailableServices(response.services), // Filter available services
       mechanics: response.mechanics
     };
   } catch (error) {
@@ -137,3 +145,16 @@ export const cancelAppointment = async (appointmentCancellationPayload: IRequest
     return { message: error.message || "Network error" };
   }
 };
+
+//mechanic get all appointments assigned to them
+
+export const getAllAppointments = async (): Promise<IGetAllAppointmentsResponse> => {
+      try{
+      const response = await apiFetch('/appointment/getAllAppointments', {
+        method: 'POST',
+      });
+      return response;
+      }catch(error:any){
+        return {message: error.message || "Network error"};
+      }
+}

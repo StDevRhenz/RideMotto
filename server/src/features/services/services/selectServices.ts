@@ -4,8 +4,7 @@ import { ISelectServiceResponse, IMechanic, Service } from "../services.interfac
 export const selectServices = async (): Promise<ISelectServiceResponse> => {
     try {
         const result = await selectServicesFromDb();
-
-        // Ensure services and mechanics are always arrays
+        //nagrereturn ng same Service and Imechanic interface galing services.interface.ts
         const services: Service[] = result.services ?? [];
         const mechanics: IMechanic[] = result.mechanics ?? [];
 
@@ -19,7 +18,6 @@ export const selectServices = async (): Promise<ISelectServiceResponse> => {
 
         console.log("Selected services and mechanics:", { services, mechanics });
 
-        // Return the result
         return {
             message: "Success",
             services,

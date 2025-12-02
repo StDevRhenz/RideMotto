@@ -1,8 +1,8 @@
-import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList, Dimensions, Modal } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, Image, ScrollView, View, FlatList, Dimensions, Modal, RefreshControl } from 'react-native';
 import React, { useEffect, useState, useRef } from 'react';
 
 // For Screen Navigation (Important)
-import { Animated } from 'react-native';
+// import { Animated } from 'react-native';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,16 +10,27 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import pinloc from '../../../assets/images/pinloc.png';
 import header from '../../../assets/images/header.jpg';
-import { getUserSession } from "../../utils/authStorage";
+// import { getUserSession } from "../../utils/authStorage";
 import { getProducts } from '../../services/productsService';
 import { getServices } from '../../services/workingservice.Service';
-import IP_ADDRESS from "../../api/IpAddress"; 
+import IP_ADDRESS from "../../api/IpAddress";
+import { useAuthStore } from '../../store/useAuthStore';
+import { getAllUserInfoRequests } from '../../services/authService';
+// import { useCustomerSocket } from './useCustomerSocket';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
 const CustomerHome = () => {
+    // // Listen for tracking_status_update
+    // useCustomerSocket((data) => {
+    //   // You can update UI or state here based on status
+    //   // Example: show a toast, update a status bar, or trigger a refresh
+    //   console.log('📡 tracking_status_update:', data);
+    //   // Optionally, you can call onRefresh() or set a status state
+    // });
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const [user, setUser] = useState<Record<string, string> | null>(null);
+  const user = useAuthStore(state => state.user);
+  const setUser = useAuthStore(state => state.setUser);
   const [products, setProducts] = useState<any[]>([]);
   const [bookServiceItems, setBookServiceItems] = useState<any[]>([]);
 
@@ -29,26 +40,66 @@ const CustomerHome = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
+  const [refreshing, setRefreshing] = useState(false);
+
+  const sortProductsByAvailability = (productsList: any[]) => {
+    if (!productsList || productsList.length === 0) return [];
+    return productsList.sort((a, b) => {
+      if (!a || !b) return 0;
+      const aAvailable = a.availability === true || a.availability === 'true' || a.availability === 1;
+      const bAvailable = b.availability === true || b.availability === 'true' || b.availability === 1;
+      return bAvailable ? 1 : -1;
+    });
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    try {
+      const user = useAuthStore.getState().user;
+      if (!user) throw new Error("User not found");
+
+      const productRes = await getProducts();
+      const sortedProducts = sortProductsByAvailability(productRes.products || []);
+      setProducts(sortedProducts);
+
+      const servicesRes = await getServices();
+      const firstFour = (servicesRes.services || []).slice(0, 4);
+      setBookServiceItems(firstFour);
+
+      const result = await getAllUserInfoRequests({ user_id: Number(user.user_id) });
+      if (result?.user) {
+        setUser({
+          ...result.user,
+          token: user.token,
+          refreshToken: user.refreshToken,
+        });
+      }
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchUser = async () => {
-      const session = await getUserSession();
-      console.log("Logged-in user data:", session);
-      setUser(session);
-    };
-    fetchUser();
+    const user = useAuthStore.getState().user;
+    console.log("Logged-in user data from Zustand:", user);
+    if (user) setUser(user);
   }, []);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         const res = await getProducts();
-        console.log("Products from backend:", res);
-        setProducts(res.products || []);
+        console.log("Products from backend:", res.products);
+        const sortedProducts = sortProductsByAvailability(res.products || []);
+        setProducts(sortedProducts);
       } catch (error: any) {
         console.log("FAILED", error.message || error);
         setProducts([]);
       }
-    }
+    };
     fetchProducts();
   }, []);
 
@@ -56,7 +107,7 @@ const CustomerHome = () => {
     const fetchServices = async () => {
       try {
         const res = await getServices();
-        console.log('Services from backend:', res);
+        // console.log('Services from backend:', res);
         const firstFour = (res.services || []).slice(0, 4);
         setBookServiceItems(firstFour);
       } catch (error: any) {
@@ -80,11 +131,22 @@ const CustomerHome = () => {
     return () => clearInterval(interval);
   }, [bookServiceItems]);
 
+  const isProductAvailable = (product: any) => {
+    if (!product) return false;
+    return product.availability === true || product.availability === 'true' || product.availability === 1;
+  };
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
+      <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        }
       >
         <View style={styles.heroSection}>
           <Image source={header} style={styles.backgroundImage} />
@@ -162,29 +224,59 @@ const CustomerHome = () => {
                   <Text style={{ color: '#777', fontSize: 14 }}>No available products</Text>
                 </View>
               )}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.gridItem}
-                  onPress={() => {
-                    setSelectedProduct(item);
-                    setModalVisible(true);
-                  }}
-                >
-                  {item.image_url ? (
-                    <Image
-                      source={{ uri: `${BASE_URL}${item.image_url}` }} 
-                      style={styles.productImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={[styles.productImage, { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }]}>
-                      <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.productName}>{item.productname}</Text>
-                  <Text style={styles.productPrice}>{item.quantity}</Text>
-                </TouchableOpacity>
-              )}
+              renderItem={({ item }) => {
+                const available = isProductAvailable(item);
+                return (
+                  <TouchableOpacity
+                    style={[
+                      styles.gridItem,
+                      !available && styles.gridItemUnavailable
+                    ]}
+                    onPress={() => {
+                      setSelectedProduct(item);
+                      setModalVisible(true);
+                    }}
+                    // comment ko muna baka kailanganin
+                    // disabled={!available}
+                  >
+                    {item.image_url ? (
+                      <Image
+                        source={{ uri: `${BASE_URL}${item.image_url}` }} 
+                        style={[
+                          styles.productImage,
+                          !available && styles.productImageUnavailable
+                        ]}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={[
+                        styles.productImage,
+                        { backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' },
+                        !available && styles.productImageUnavailable
+                      ]}>
+                        <Text style={{ color: '#666', fontSize: 12, textAlign: 'center' }}>{item.name}</Text>
+                      </View>
+                    )}
+                    <Text style={[
+                      styles.productName,
+                      !available && styles.productNameUnavailable
+                    ]}>
+                      {item.productname}
+                    </Text>
+                    <Text style={[
+                      styles.productPrice,
+                      !available && styles.productPriceUnavailable
+                    ]}>
+                      {item.quantity}
+                    </Text>
+                    {!available && (
+                      <View style={styles.unavailableBadge}>
+                        <Text style={styles.unavailableText}>Out of Stock</Text>
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              }}
             />
           </View>
         </View>  
@@ -217,7 +309,7 @@ const CustomerHome = () => {
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Description: </Text>{selectedProduct?.description}</Text>
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Price: </Text>{selectedProduct?.price}</Text>
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Quantity: </Text>{selectedProduct?.quantity}</Text>
-            <Text style={styles.modalField}><Text style={styles.modalLabel}>Availability: </Text>{selectedProduct?.availability}</Text>
+            <Text style={styles.modalField}><Text style={styles.modalLabel}>Availability: </Text>{isProductAvailable(selectedProduct) ? "Available" : "Out of Stock"}</Text>
             <Text style={styles.modalField}><Text style={styles.modalLabel}>Category: </Text>{selectedProduct?.category}</Text>
 
             <TouchableOpacity
@@ -363,23 +455,50 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 12,
   },
+  gridItemUnavailable: {
+    opacity: 0.6,
+    backgroundColor: '#f3f4f6',
+  },
   productImage: {
     width: '100%',
-    height: 100,
+    height: 140,
     borderRadius: 8,
     marginBottom: 8,
     resizeMode: 'cover',
   },
+  productImageUnavailable: {
+    opacity: 0.7,
+  },
   productName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     color: '#111827',
     marginBottom: 4,
+  },
+  productNameUnavailable: {
+    color: '#9ca3af',
   },
   productPrice: {
     fontSize: 12,
     fontWeight: '500',
     color: '#fb923c',
+  },
+  productPriceUnavailable: {
+    color: '#d1d5db',
+  },
+  unavailableBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#ef4444',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  unavailableText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#fff',
   },
   modalOverlay: {
     flex: 1,
@@ -398,7 +517,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 6,
-    alignItems: 'center',            // center all children
+    alignItems: 'center',
   },
   modalProductImage: {
     width: 140,

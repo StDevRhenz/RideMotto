@@ -29,6 +29,19 @@ export async function createUser(userData: IRegisterRequest): Promise<IRegisterR
   const userResult = await pool.query(userInsertQuery, userValues);
   const newUser = userResult.rows[0];
 
+  if (role === 'mechanic') {
+    try {
+      await pool.query(
+        `INSERT INTO mechanics_users (user_id, specialty)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [newUser.user_id, specialty || null]
+      );
+    } catch (err) {
+      console.error('Failed to insert mechanics_users row:', err);
+    }
+  }
+
   return {
     user: {
         user_id: newUser.user_id,
@@ -39,9 +52,9 @@ export async function createUser(userData: IRegisterRequest): Promise<IRegisterR
         phone: newUser.phone,
         address: newUser.address,
         image_url: newUser.image_url,
-        specialty: specialty, //for the future registration of mechanics in admin side
-      token: "", // temporary (you can assign later in register)
-      refreshToken: "" // same here
+        specialty: specialty, 
+      token: "",
+      refreshToken: ""
     },
     message: "User created successfully",
   };
@@ -57,22 +70,35 @@ export const updateUser = async (userId: number, updates: IUpdateUserRequest) =>
   const newAddress = updates.address || undefined;
   const newEmail = updates.email || undefined;
   const newImageUrl = updates.image_url || undefined;
+  const newRole = updates.role || undefined;
 
   const result = await pool.query(
     `UPDATE users
      SET firstname = COALESCE($1, firstname),
-         lastname = COALESCE($2, lastname),
-         phone = COALESCE($3, phone),
-         address = COALESCE($4, address),
-         password = COALESCE($5, password),
-         email = COALESCE($6, email),
-         image_url = COALESCE($7, image_url)
-     WHERE user_id = $8
+       lastname = COALESCE($2, lastname),
+       phone = COALESCE($3, phone),
+       address = COALESCE($4, address),
+       password = COALESCE($5, password),
+       email = COALESCE($6, email),
+       image_url = COALESCE($7, image_url),
+       role = COALESCE($8, role)
+     WHERE user_id = $9
      RETURNING *`,
-    [newfirstName, newlastName, newPhone, newAddress, newPassword, newEmail, newImageUrl, userId]
+    [newfirstName, newlastName, newPhone, newAddress, newPassword, newEmail, newImageUrl, newRole, userId]
   );
 
   return result.rows[0];
+};
+
+// Upsert mechanic specialty
+export const upsertMechanicSpecialty = async (userId: number, specialty: string | undefined) => {
+  if (!specialty) return;
+  await pool.query(
+    `INSERT INTO mechanics_users (user_id, specialty)
+     VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET specialty = EXCLUDED.specialty`,
+    [userId, specialty]
+  );
 };
 
 // Update OTP and expiry
@@ -117,17 +143,17 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
     `, [user_id]);
 
     // Product Sales
-    const productSales = await pool.query(`
-      SELECT 
-        ps.sale_id AS id,
-        CONCAT('Bought ', p.productname, ' x', ps.quantity) AS title,
-        ps.sale_date AS date,
-        ps.total_price AS amount,
-        ps.payment_status AS status
-      FROM product_sales ps
-      JOIN products p ON ps.product_id = p.product_id
-      WHERE ps.customer_id = $1
-    `, [user_id]);
+    // const productSales = await pool.query(`
+    //   SELECT 
+    //     ps.sale_id AS id,
+    //     CONCAT('Bought ', p.productname, ' x', ps.quantity) AS title,
+    //     ps.sale_date AS date,
+    //     ps.total_price AS amount,
+    //     ps.payment_status AS status
+    //   FROM product_sales ps
+    //   JOIN products p ON ps.product_id = p.product_id
+    //   WHERE ps.customer_id = $1
+    // `, [user_id]);
 
     // Rescue Payments
     const rescuePayments = await pool.query(`
@@ -144,7 +170,7 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
 
     const history = [
       ...appointments.rows,
-      ...productSales.rows,
+      // ...productSales.rows,
       ...rescuePayments.rows
     ];
 
@@ -155,4 +181,36 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
     console.error("Error in getHistory:", error);
     return { success: false, error: "Failed to fetch history" };
   }
+};
+
+
+export const getUserById = async (user_id: number) => {
+  const user = await pool.query(
+    `SELECT u.*, m.specialty
+     FROM users u
+     LEFT JOIN mechanics_users m ON m.user_id = u.user_id
+     WHERE u.user_id = $1`,
+    [user_id]
+  );
+  return user.rows[0] || null;
+};
+
+
+export const getAllUserAccounts = async (): Promise<IUser[]> => {
+  const users = await pool.query(
+    `SELECT 
+       u.user_id, 
+       u.firstname, 
+       u.lastname, 
+       u.email, 
+       u.role, 
+       u.phone, 
+       u.address, 
+       u.image_url, 
+       u.created_at,
+       m.specialty
+     FROM users u
+     LEFT JOIN mechanics_users m ON m.user_id = u.user_id`
+  );
+  return users.rows || [];
 };

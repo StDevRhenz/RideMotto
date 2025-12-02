@@ -1,6 +1,8 @@
 import { Request, Response } from "express";
 import { selectServices } from "../services/selectServices";
 
+
+//Ginamit din ng Customer and admin sa pagkuha ng services
 export const selectServiceController = async (req: Request, res: Response) => {
     try {
         const result = await selectServices();

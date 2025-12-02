@@ -1,0 +1,76 @@
+import { Link, useLocation } from "react-router-dom";
+import Logo from '../assets/logo.svg';
+
+const Sidebar: React.FC = () => {
+  const location = useLocation();
+
+  const getStyle = (path: string) => {
+    return location.pathname === path ? "bold" : "normal";
+  };
+
+  return (
+    <nav
+      style={{
+        width: 300,
+        height: "100vh",
+        padding: 20,
+        backgroundColor: "#fff",
+        boxShadow: "2px 0 10px rgba(0,0,0,0.1)",
+        borderRight: "1px solid #e0e0e0",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <Link to="/" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20, textDecoration: 'none' }}>
+        {/* aayusin pa SVG */}
+        <img
+          src={Logo}
+          alt="Logo"
+          style={{ width: 50, height: 50 }}
+        />
+        <h1 style={{ margin: 0, color: "#2F398A" }}>RIDEMOTO</h1>
+      </Link>
+
+      <h3 style={{ color: "#828181", marginBottom: 5 }}>Admin Dashboard</h3>
+      <hr style={{ border: "1px solid #e0e0e0", marginBottom: 20 }} />
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        
+        <Link to="/" 
+        style={{ fontWeight: getStyle("/")}}>
+          Dashboard
+        </Link>
+
+        <Link to="/users" 
+        style={{ fontWeight: getStyle("/users")}}>Users</Link>
+        
+        <Link to="/bookings" 
+        style={{ fontWeight: getStyle("/bookings") }}>Bookings</Link>
+
+        <Link to="/gps" 
+        style={{ fontWeight: getStyle("/gps") }}>GPS Tracking</Link>
+
+        <Link to="/products" 
+        style={{ fontWeight: getStyle("/products") }}>Products</Link>
+
+        <Link to="/services" 
+        style={{ fontWeight: getStyle("/services") }}>Services</Link>
+
+        
+      </div>
+
+      <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
+        <hr style={{ border: "1px solid #e0e0e0", margin: "20px 0 10px 0" }} />
+        <Link 
+          to="/logout" 
+          style={{fontWeight: "bold", textDecoration: "none" }}
+        >
+          Logout
+        </Link>
+      </div>
+
+    </nav>
+  );
+};
+
+export default Sidebar;

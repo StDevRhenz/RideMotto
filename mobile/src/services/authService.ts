@@ -13,7 +13,8 @@ import {
   IrefreshTokenRequest,
   refreshTokenResponse,
   UpdateUserRequest,
-  UpdateUserResponse
+  UpdateUserResponse,
+  getUserRequest
 } from '../types/authInterface';
 
 export const loginRequest = async (data: ILoginRequest): Promise<LoginResponse> => {
@@ -158,4 +159,18 @@ export const updateUserRequest = async (data: UpdateUserRequest): Promise<Update
 };
 
 
-
+//get all User information
+export const getAllUserInfoRequests = async (data: getUserRequest ) => {
+  try {
+    const response = await apiFetch('/auth/getUserInformation', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    console.log('Login response from backend:', response);
+    return response;
+    
+  } catch (error) {
+    console.error('Refresh Token API error:', error);
+    throw error;
+  }
+}

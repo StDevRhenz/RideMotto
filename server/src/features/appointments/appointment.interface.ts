@@ -95,3 +95,47 @@ export interface IUpdateAppointmentResponse{
     message?: string;
 
 }
+
+export interface IGetAllAppointmentsRequest{
+    appointment_id: number;
+}
+
+export interface IAppointmentResponse {
+  message: string;
+  data: IGetAppointmentUserResponse[];
+  error?: string;
+}
+
+
+
+
+
+
+
+//mechanic lang for get all information 
+export interface Appointment {
+    appointment_id: number;
+    customer_id: number;
+    service_id: number;
+    service_name: string;
+    service_description?: string;
+    service_price?: number;
+    service_image_url?: string;
+    mechanic_id?: number | null;
+    mechanic_firstname?: string;
+    mechanic_lastname?: string;
+    schedule_date: string;
+    schedule_time: string;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    customer_firstname?: string;
+    customer_lastname?: string;
+
+}
+export interface IGetAllAppointmentsResponse{
+    appointment?: Appointment[];
+    message?: string;
+    error?: string;
+}
+

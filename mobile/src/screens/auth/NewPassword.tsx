@@ -20,13 +20,19 @@ import { IresetPasswordRequest } from '../../types/authInterface';
 import { resetPasswordRequest } from '../../services/authService';
 
 
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RouteProp, useRoute } from '@react-navigation/native';
+
 import { saveUserSession } from '../../utils/authStorage';
 import { useAuthStore } from '../../store/useAuthStore';
 
-type Props = NativeStackScreenProps<RootStackParams, 'NewPassword'>;
+// type Props = NativeStackScreenProps<RootStackParams, 'NewPassword'>;
 
-const NewPassword: React.FC<Props> = ({ route, navigation }) => {
+const NewPassword = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
+  const route = useRoute<RouteProp<RootStackParams, 'NewPassword'>>();
   const emailParam = route.params?.email ?? '';
+
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -81,27 +87,33 @@ const NewPassword: React.FC<Props> = ({ route, navigation }) => {
       };
 
       const res = await resetPasswordRequest(payload);
+      Alert.alert('Password Updated', 'You can now log in with your new password.');
+      // Alert.alert('Success', 'Your password has been updated. Please log in again.');
+      // if (res.user) {
+      //   const convertToString = {
+      //     ...res.user,
+      //     user_id: res.user.user_id?.toString(),
+      //   };
 
-      if (res.user) {
-        const convertToString = {
-          ...res.user,
-          user_id: res.user.user_id?.toString(),
-        };
-
-        setUser(convertToString);
-        await saveUserSession(convertToString);
+      //   setUser(convertToString);
+      //   await saveUserSession(convertToString);
         
+      //   navigation.reset({
+      //     index: 0,
+      //     routes: [
+      //       {
+      //         name: res.user.role === 'mechanic'
+      //           ? 'MechanicTab'
+      //           : 'CustomerTabs',
+      //       },
+      //     ],
+      //   });
+      // }
+
         navigation.reset({
           index: 0,
-          routes: [
-            {
-              name: res.user.role === 'mechanic'
-                ? 'MechanicTab'
-                : 'CustomerTabs',
-            },
-          ],
+          routes: [{ name: 'Login' }],
         });
-      }
       return true;
     } catch (err: any) {
       let msg = 'Check your internet connection.';

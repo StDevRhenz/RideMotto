@@ -26,6 +26,7 @@ export const verifyJWT = (req: Request, res: Response, next: NextFunction) => {
 
     return res.json({ valid: true, user: decoded });
   } catch (error) {
-    return res.status(403).json({ valid: false, message: "Invalid or expired token" });
+    //nadaan sa naduga hays, instead of 403, 200 para ung status is always 200 hindi mag error
+    return res.status(200).json({ valid: false, message: "Invalid or expired token" });
   }
 };

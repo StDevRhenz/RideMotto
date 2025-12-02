@@ -1,0 +1,42 @@
+//Inventory sa View
+
+import { apiFetch } from '../config/api';
+
+export const getAllProduct = async () => {
+    const result = await apiFetch('/products/getAllProduct', {
+        method: 'GET',
+    });
+    return result;
+}
+
+export const createProduct = async (data: {
+    productname: string;
+    description: string;
+    price: number | string;
+    category: string;
+    availability?: boolean;
+    image_url?: string;
+}) => {
+    const result = await apiFetch('/products/createProduct', {
+        method: 'POST',
+        body: JSON.stringify(data),
+    });
+    return result;
+}
+
+export const updateProduct = async (data: {
+    user_id: number;
+    product_id: number;
+    availability?: boolean;
+    productname?: string;
+    description?: string;
+    price?: number | string;
+    category?: string;
+    image_url?: string;
+}) => {
+    const result = await apiFetch('/products/updateProduct', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+    });
+    return result;
+}

@@ -1,5 +1,9 @@
 import { Service, IMechanic, IGetAppointmentUserResponse } from "../types/serviceInterface";
-
+type CustomerTabParamList = {
+  Home: undefined;
+  History: undefined;
+  Profile: undefined;
+};
 export type RootStackParams = {
   // Auth Stack
   Login: undefined;
@@ -10,12 +14,21 @@ export type RootStackParams = {
   };
   Otp: { email: string };
   NewPassword: { email: string };
-
+  
   // Customer Tabs + Children
   CustomerTab: undefined;
-  CustomerTabs: undefined;
+  CustomerTabs: { screen?: keyof CustomerTabParamList }; 
   CustomerLocation: undefined;
-  CustomerServiceStatus: undefined;
+
+  CustomerServiceStatus: {
+    tracking_id: string | number;
+    payment_method?: string;
+    payment_status?: string;
+    rescue_fee?: string;
+    mechanic_name?: string;
+    // shop_name?: string;
+  };
+
   CustomerService: undefined;
   CustomerBooking: { service: Service
     // , mechanics: IMechanic[] 
@@ -48,7 +61,7 @@ export type RootStackParams = {
   CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };
   CustomerPending: { appointment: IGetAppointmentUserResponse };
   CustomerHistory: undefined;
-  CustomerViewSchedule: undefined;
+  // CustomerViewSchedule: undefined;
   
   // Mechanic Tabs
   MechanicTab: undefined;

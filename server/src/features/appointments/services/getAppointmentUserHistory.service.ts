@@ -1,11 +1,12 @@
-import { IGetAppointmentUserRequest, IGetAppointmentUserResponse } from "../appointment.interface";
-import { getAllAppointmentByCustomerId } from "../repository/appointment.repository";
+import { IGetAppointmentUserRequest, 
+  IGetAppointmentUserResponse, 
+  IGetAllAppointmentsResponse,
+  Appointment,
+  IAppointmentResponse,
+ } from "../appointment.interface";
+import { getAllAppointmentByCustomerId, getAllAppointmentsRepository } from "../repository/appointment.repository";
 
-interface IAppointmentResponse {
-  message: string;
-  data: IGetAppointmentUserResponse[];
-  error?: string;
-}
+
 
 export const getAppointmentUserHistoryService = async ({
   customer_id,
@@ -29,6 +30,27 @@ export const getAppointmentUserHistoryService = async ({
     return { message: "Appointments retrieved", data: appointments };
   } catch (error: any) {
     return { message: "Error retrieving appointments", error: error.message, data: [] };
+  }
+};
+
+
+export const getAllAppointmentsService = async (): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const appointments: Appointment[] = await getAllAppointmentsRepository();
+
+    if (!appointments || appointments.length === 0) {
+      return { message: "No appointments found", appointment: [] };
+    }
+
+    const sortedAppointmentsDate = appointments.sort(
+      (a, b) => new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime()
+    );
+
+    console.log("Sorted appointments: ", sortedAppointmentsDate);
+
+    return { message: "Appointments retrieved", appointment: sortedAppointmentsDate };
+  } catch (error: any) {
+    return { message: "Error retrieving appointments", error: error.message };
   }
 };
 

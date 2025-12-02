@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity, Alert, Image, ScrollView, ActivityIndicator, Modal, RefreshControl } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
@@ -6,6 +6,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CommonActions } from '@react-navigation/native';
 import { IGetAppointmentUserResponse, Service } from '../../types/serviceInterface';
+import { getRescueHistoryService } from '../../services/trackingService';
+import { RescueHistoryRecord } from '../../types/tracking.interface';
 import { getAppointmentDetails } from '../../services/workingservice.Service';
 import { useAuthStore } from '../../store/useAuthStore';
 import IP_ADDRESS from "../../api/IpAddress"; 
@@ -17,11 +19,14 @@ const CustomerHistory = () => {
   const user = useAuthStore(state => state.user);
 
   const [appointments, setAppointments] = useState<IGetAppointmentUserResponse[]>([]);
+  const [rescueHistory, setRescueHistory] = useState<RescueHistoryRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
+  const [loadingRescue, setLoadingRescue] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [selectedAppointment, setSelectedAppointment] = useState<IGetAppointmentUserResponse | null>(null);
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('All');
+  const [refreshing, setRefreshing] = useState(false);
 
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(":");
@@ -31,6 +36,7 @@ const CustomerHistory = () => {
     hour = hour % 12 || 12;
     return `${hour}:${minute} ${ampm}`;
   };
+  
 
   const formatDate = (raw: string) => {
     return new Date(raw).toLocaleDateString("en-US", {
@@ -49,6 +55,35 @@ const CustomerHistory = () => {
     setModalVisible(true);
   };
 
+  const onRefresh = async () => {
+    if (!user?.user_id) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const [apptRes, rescueRes] = await Promise.all([
+        getAppointmentDetails(Number(user.user_id)),
+        getRescueHistoryService(Number(user.user_id))
+      ]);
+
+      if (apptRes.error) {
+        setError(apptRes.error);
+        setAppointments([]);
+      } else {
+        setAppointments(apptRes.data || []);
+      }
+
+      if (rescueRes.success) {
+        setRescueHistory(rescueRes.data || []);
+      }
+
+      setLoading(false);
+    } catch (error) {
+      setLoading(false);
+    }
+  }
+
   const fetchHistory = async () => {
     if (!user?.user_id) return;
 
@@ -56,17 +91,29 @@ const CustomerHistory = () => {
     setError("");
 
     try {
-      const res = await getAppointmentDetails(Number(user.user_id));
-
-      if (res.error) {
-        setError(res.error);
+      const appointmentsRes = await getAppointmentDetails(Number(user.user_id));
+      if (appointmentsRes.error) {
+        setError(appointmentsRes.error);
         setAppointments([]);
       } else {
-        setAppointments(res.data || []);
+        setAppointments(appointmentsRes.data || []);
       }
     } catch (err: any) {
       setError("Something went wrong.");
       setAppointments([]);
+    }
+
+    // Fetch rescue history separately (do not block appointments)
+    setLoadingRescue(true);
+    try {
+      const rescueRes = await getRescueHistoryService(Number(user.user_id));
+      if (rescueRes.success) {
+        setRescueHistory(rescueRes.data || []);
+      }
+    } catch (e) {
+      // silent fail
+    } finally {
+      setLoadingRescue(false);
     }
 
     setLoading(false);
@@ -111,14 +158,24 @@ const CustomerHistory = () => {
     );
   };
 
-  const handleViewSched = () => {
-    navigation.navigate('CustomerViewSchedule');
+  const handleViewSched = (appointment: IGetAppointmentUserResponse) => {
+    setSelectedAppointment(appointment);
+    setModalVisible(true);
   }
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}
+      showsHorizontalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+      >
         <Text style={styles.header}>History Activities</Text>
+        <Text style={styles.subHeader}>Service Appointments</Text>
         <View style={styles.filterContainer}>
           <ScrollView
             horizontal
@@ -126,7 +183,7 @@ const CustomerHistory = () => {
             style={styles.filterScroll}
             contentContainerStyle={styles.filterScrollContent}
           >
-            {["All", "Pending", "Confirmed", "Completed", "Cancelled", "Requesting Cancellation", "Missed"].map((status) => (
+            {["All", "Pending", "Confirmed", "Completed", "Cancelled", "Requesting Cancellation", "Missed", ...(rescueHistory.length > 0 ? ["Rescue Transaction"] : [])].map((status) => (
               <TouchableOpacity
                 key={status}
                 activeOpacity={0.8}
@@ -153,13 +210,13 @@ const CustomerHistory = () => {
 
         {error !== "" && <Text style={styles.errorText}>{error}</Text>}
 
-        {!loading && appointments.length === 0 && error === "" && (
+        {!loading && appointments.length === 0 && error === "" && filterStatus !== 'Rescue Transaction' && (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>No History</Text>
           </View>
         )}
 
-        {filteredAppointments.map((item, index) => (
+        {filterStatus !== 'Rescue Transaction' && filteredAppointments.map((item, index) => (
           <TouchableOpacity
             key={index}
             style={styles.card}
@@ -182,6 +239,7 @@ const CustomerHistory = () => {
                   styles.cardStatus,
                   item.status === 'Pending' && { backgroundColor: 'orange', color: 'white' },
                   item.status === 'Confirmed' && { backgroundColor: '#9b7cf3', color: 'white' },
+                  item.status === 'Ongoing' && { backgroundColor: '#9b7cf3', color: 'white' },
                   item.status === 'Completed' && { backgroundColor: 'green', color: 'white' },
                   item.status === 'Missed' && { backgroundColor: 'red', color: 'white' },
                   item.status === 'Cancelled' && { backgroundColor: 'lightgray', color: 'gray' },
@@ -211,7 +269,7 @@ const CustomerHistory = () => {
             {item.status === 'Confirmed' && (
               <TouchableOpacity
                 style={styles.scheduledButton}
-                onPress={() => handleViewSched()}
+                onPress={() => handleViewSched(item)}
               >
                 <Text style={styles.scheduledText}>View Schedule →</Text>
               </TouchableOpacity>
@@ -267,6 +325,46 @@ const CustomerHistory = () => {
 
           </TouchableOpacity>
         ))}
+
+        {/* Rescue / Live Tracking Transactions */}
+        {filterStatus === 'Rescue Transaction' && (
+          <>
+            <Text style={[styles.header, { marginTop: 10 }]}>Rescue Transactions</Text>
+            {/* <Text style={styles.subHeader}>Completed Live Tracking Sessions</Text> */}
+
+            {loadingRescue && <ActivityIndicator size="small" style={{ marginVertical: 10 }} />}
+
+            {!loadingRescue && rescueHistory.length === 0 && (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}>No rescue transactions</Text>
+              </View>
+            )}
+
+            {rescueHistory.map((rescue) => (
+              <View key={rescue.tracking_id} style={styles.card}>
+                <View style={styles.cardHeader}>
+                  <View>
+                    {/* <Text style={styles.cardTitle}>Rescue #{rescue.tracking_id}</Text> */}
+                    <Text style={styles.cardDate}>{formatDate(rescue.updated_at)}</Text>
+                  </View>
+                  <Text style={[styles.cardStatus, { backgroundColor: '#2563eb', color: 'white', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }]}>Completed</Text>
+                </View>
+
+                <Text style={{ fontSize: 12, marginTop: 4 }}>
+                  Mechanic: {rescue.mechanic_firstname && rescue.mechanic_lastname ? `${rescue.mechanic_firstname} ${rescue.mechanic_lastname}` : 'N/A'}
+                </Text>
+                {rescue.mechanic_specialty && (
+                  <Text style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>Specialty: {rescue.mechanic_specialty}</Text>
+                )}
+                <Text style={{ fontSize: 12, marginTop: 6 }}>Problem: {rescue.problem_description || 'No description'}</Text>
+                <Text style={{ fontSize: 12, marginTop: 6 }}>Rescue Fee: ₱ {rescue.rescue_fee ?? 0}</Text>
+                <Text style={{ fontSize: 11, marginTop: 4, color: rescue.payment_status === 'paid' ? 'green' : '#ef4444' }}>
+                  Payment Status: {rescue.payment_status || 'unpaid'}
+                </Text>
+              </View>
+            ))}
+          </>
+        )}
 
         <Text style={styles.footer}></Text>
       </ScrollView>
@@ -371,6 +469,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#312e81',
     marginBottom: 16,
+  },
+  subHeader: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#6b7280',
+    marginBottom: 8,
+    marginTop: -8,
   },
   footer: {
     fontSize: 18,

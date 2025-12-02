@@ -11,15 +11,15 @@ export const updateProductServices = async (product_id: number, product: IUpdate
 
   try {
 
-    const user = await findUserById(product.user_id);
+    // const user = await findUserById(product.user_id);
 
-    if (!user) {
-      return { message: "User not found", error: "Authorization error" };
-    }
+    // if (!user) {
+    //   return { message: "User not found", error: "Authorization error" };
+    // }
 
-    if (!user.role || (user.role !== "admin" && user.role !== "staff")) {
-      return { message: "User not authorized", error: "Authorization error" };
-    }
+    // if (!user.role || (user.role !== "admin" && user.role !== "staff")) {
+    //   return { message: "User not authorized", error: "Authorization error" };
+    // }
 
 
 

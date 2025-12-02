@@ -16,7 +16,13 @@ import CustomerBooking from "../screens/customer/CustomerService/CustomerBooking
 //Screens inside History
 import CustomerCheckingStatus from "../screens/customer/CustomerCheckingStatus"
 import CustomerPending from "../screens/customer/CustomerPending";
-import CustomerViewSchedule from "../screens/customer/CustomerViewSchedule";
+// import CustomerViewSchedule from "../screens/customer/CustomerViewSchedule";
+
+//Profile
+import ForgotPassword from "../screens/customer/ForgotPassword";
+import Otp from "../screens/auth/Otp";
+import NewPassword from "../screens/customer/NewPassword";
+
 
 // Payment Steps
 import CustomerBookingConfirmation from "../screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingConfirmation";
@@ -52,14 +58,24 @@ const HomeStack = () => (
 const History = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="CustomerHistory" component={CustomerHistory} />
-    <Stack.Screen name="CustomerLocation" component={CustomerHistory} />
+    <Stack.Screen name="CustomerLocation" component={CustomerLocation} />
     <Stack.Screen name="CustomerCheckingStatus" component={CustomerCheckingStatus} />
     <Stack.Screen name="CustomerPending" component={CustomerPending} />
-    <Stack.Screen name="CustomerViewSchedule" component={CustomerViewSchedule} />
+    {/* <Stack.Screen name="CustomerViewSchedule" component={CustomerViewSchedule} /> */}
     
   </Stack.Navigator>
 );
 
+
+const Profile = () => (
+  <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Screen name="CustomerProfile" component={CustomerProfile} />
+    <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+    <Stack.Screen name="Otp" component={Otp} />
+    <Stack.Screen name="NewPassword" component={NewPassword} />
+    
+  </Stack.Navigator>
+);
 import { getFocusedRouteNameFromRoute } from "@react-navigation/native";
 
 
@@ -135,14 +151,27 @@ const CustomerTabs = () => (
 
     <Tab.Screen
       name="Profile"
-      component={CustomerProfile}
-      options={{
-        tabBarIcon: ({ focused, color, size }) =>
-          focused ? (
-            <ProfileActive width={size} height={size} fill={color} />
-          ) : (
-            <ProfileInactive width={size} height={size} fill={color} />
-          ),
+      component={Profile}
+      options={({ route }) => {
+        const routeName = getFocusedRouteNameFromRoute(route) ?? "";
+        const hideOnScreens = [
+          "ForgotPassword",
+          "Otp",
+          "NewPassword",
+        ];
+
+        if (hideOnScreens.includes(routeName)) {
+          return { tabBarStyle: { display: "none" } };
+        }
+
+        return {
+          tabBarIcon: ({ focused, color, size }) =>
+            focused ? (
+              <ProfileActive width={size} height={size} fill={color} />
+            ) : (
+              <ProfileInactive width={size} height={size} fill={color} />
+            ),
+        };
       }}
     />
 

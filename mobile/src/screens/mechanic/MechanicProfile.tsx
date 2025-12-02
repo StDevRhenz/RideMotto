@@ -8,21 +8,30 @@ import {
   TextInput,
   Image,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  ScrollView,
+  RefreshControl
 } from "react-native";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { RootStackParams } from "../../navigation/navigation.type";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { removeUserSession, getUserSession } from "../../utils/authStorage";
 import Cancel from "../../../assets/icons/cancel.svg";
 import Edit from "../../../assets/icons/edit.svg";
 import Rhenz from '../../../assets/images/rhenz.jpeg';
 import Logout from '../../../assets/icons/logout.svg'
-import { updateUserRequest } from "../../services/authService";
+import { refreshTokenRequest, updateUserRequest, verifyTokenRequest } from "../../services/authService";
 import { useAuthStore } from '../../store/useAuthStore';
+import IP_ADDRESS from "../../api/IpAddress";
+import { getAllUserInfoRequests } from "../../services/authService";
 
-const MechanicProfile = () => {
+import * as ImagePicker from 'expo-image-picker';
+
+const BASE_URL = `${IP_ADDRESS}`;
+
+
+const CustomerProfile = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [loading, setLoading] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -30,6 +39,8 @@ const MechanicProfile = () => {
   const user = useAuthStore(state => state.user);
   const setUser = useAuthStore(state => state.setUser);
   const logoutStore = useAuthStore(state => state.logout);
+  const [refreshing, setRefreshing] = useState(false);
+
   const [editData, setEditData] = useState({
     user_id: "",
     firstname: "",
@@ -41,6 +52,39 @@ const MechanicProfile = () => {
     confirmPassword: "",
     password: "",
   });
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {      
+      await fetchUserInfo();
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false); 
+    }
+  };
+
+  const fetchUserInfo = async () => {
+    try {
+      const currentUser = useAuthStore.getState().user;
+      if (!currentUser?.user_id) return logoutStore();
+
+      const result = await getAllUserInfoRequests({ user_id: Number(currentUser.user_id) });
+
+      // console.log("Hello maniga", result.user)
+      if (result?.user) {
+        setUser({
+          ...result.user,
+          token: currentUser.token,
+          refreshToken: currentUser.refreshToken,
+        });
+      }
+
+    } catch (error) {
+      console.log("Fetch user info error:", error);
+      logoutStore();
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -57,6 +101,33 @@ const MechanicProfile = () => {
       });
     }
   }, [user]);
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsEditing(false);
+    }, [])
+  );
+
+  const pickImage = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) return Alert.alert("Permission required!");
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.7,
+      });
+
+      if (result.canceled) return;
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) return;
+
+      setEditData({ ...editData, image_url: asset.uri });
+    } catch (err) {
+      Alert.alert("Error", "Failed to pick image.");
+    }
+  };
 
   const handleSave = async () => {
     setLoading(true);
@@ -83,48 +154,94 @@ const MechanicProfile = () => {
 
   const handleChangePassword = () => {
     setLoading(true);
-    navigation.navigate('ForgotPassword', {
-      isChangePassword: true,
-      currentEmail: user?.email,
-    });
+    navigation.navigate('ForgotPassword', {isChangePassword: true,currentEmail: user?.email, } )
+    // navigation.navigate('ForgotPassword', {
+    //   isChangePassword: true,
+    //   currentEmail: user?.email,
+    // });
     setTimeout(() => setLoading(false), 500);
   };
 
   const handleLogout = () => {
-    removeUserSession(); //remove talaga
-    logoutStore(); //Remove for Global State
-    // For Debugging
-    // const currentUser = useAuthStore.getState().user;
-    // console.log("Ang current user ay: ", currentUser);
-    // navigation.reset({
-    //   index: 0,
-    //   routes: [{ name: 'Login' }],
-    // });
+    Alert.alert(
+      "Log out of your account?",
+      "",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "LOG OUT",
+          style: "destructive",
+          onPress: () => {
+            removeUserSession();
+            logoutStore();
+          }
+        }
+      ]
+    );
   };
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
   return (
+
     <KeyboardAvoidingView 
       style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior={Platform.OS === "ios" ? "padding" : 'height'}
     >
+      <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
+      //for Rerfresh of Home
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+        />
+      }
+      >
+
       <View style={styles.topRight}>
         <TouchableOpacity onPress={() => setIsEditing(prev => !prev)}>
           {isEditing ? (
             <Cancel width={28} height={28} fill="#ef4444" />
           ) : (
-            <Edit width={28} height={28} fill="#3b82f6" />
+            <Edit width={28} height={28}/>
           )}
         </TouchableOpacity>
       </View>
 
       <View style={styles.avatarContainer}>
-        <Image
-          source={user.image_url ? { uri: user.image_url } : Rhenz}
-          style={styles.avatar}
-        />
+        {isEditing ? (
+          <TouchableOpacity onPress={pickImage}>
+            <Image
+              source={
+                editData.image_url?.startsWith("file://")
+                  ? { uri: editData.image_url }
+                  : editData.image_url
+                  ? { uri: `${BASE_URL}${editData.image_url}` }
+                  : Rhenz
+              }
+              style={styles.avatar}
+            />
+          </TouchableOpacity>
+        ) : (
+          <Image
+            source={
+              editData.image_url?.startsWith("file://")
+                ? { uri: editData.image_url }
+                : editData.image_url
+                ? { uri: `${BASE_URL}${editData.image_url}` }
+                : Rhenz
+            }
+            style={styles.avatar}
+          />
+        )}
       </View>
+
 
       {isEditing ? (
         <>
@@ -150,7 +267,9 @@ const MechanicProfile = () => {
               />
             </View>
           </View>
-
+          {/* Hindi ko alam kung bug ba sya or feature AHAHAHA my backend 
+          is not accepting empty string but the good thing here is hindi papayag si app na walang phone number after update profile, 
+          it needs kapalitan dun sa phone number */}
           <View style={styles.labelContainerFull}>
             <Text style={styles.label}>Contact Number</Text>
             <TextInput
@@ -205,7 +324,7 @@ const MechanicProfile = () => {
 
             <View style={styles.detailBlock}>
               <Text style={styles.detailTitle}>Phone:</Text>
-              <Text style={styles.detailValue}>{user.phone || "N/A"}</Text>
+              <Text style={styles.detailValue}>{user.phone || "Not Provided"}</Text>
             </View>
             <View style={styles.detailBlock}>
               <Text style={styles.detailTitle}>Email:</Text>
@@ -213,7 +332,11 @@ const MechanicProfile = () => {
             </View>
             <View style={styles.detailBlock}>
               <Text style={styles.detailTitle}>Address:</Text>
-              <Text style={styles.detailValue}>{user.address || "N/A"}</Text>
+              <Text style={styles.detailValue}>{user.address || "Not Provided"}</Text>
+            </View>
+            <View style={styles.detailBlock}>
+              <Text style={styles.detailTitle}>Specialization:</Text>
+              <Text style={styles.detailValue}>{user.specialty || "Not Provided"}</Text>
             </View>
 
             <View style={styles.horizontalLine} />
@@ -231,25 +354,22 @@ const MechanicProfile = () => {
                   <Text style={styles.logoutTextFlat}>Logout</Text>
                 </View>
               )}
-            </TouchableOpacity>
-
+            </TouchableOpacity> 
             <View style={styles.horizontalLine} />
           </View>
         </>
       )}
+
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 };
 
-export default MechanicProfile;
+export default CustomerProfile;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: "flex-start",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 60,
     backgroundColor: "#fff",
   },
 
@@ -397,7 +517,14 @@ const styles = StyleSheet.create({
   passwordText: {
     color: "#ACACAC",
     fontSize: 12
-  }
+  },
+
+  scrollContent: {
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 60,
+    paddingBottom: 40,
+  },
 });
 
 

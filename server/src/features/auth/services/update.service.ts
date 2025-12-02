@@ -1,4 +1,4 @@
-import { updateUser } from "../repository/user.repository";
+import { updateUser, upsertMechanicSpecialty } from "../repository/user.repository";
 import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
 import { hashPassword } from "../utils/bcrypt.util";
 import { findUserById, findUserByEmail } from "../repository/user.repository";
@@ -11,7 +11,7 @@ export const updateUserService = async (user_id: number, data: IUpdateUserReques
   }
 
 
-  if (!data.firstname && !data.lastname && !data.email && !data.phone && !data.address && !data.image_url && !data.password) {
+  if (!data.firstname && !data.lastname && !data.email && !data.phone && !data.address && !data.image_url && !data.password && !data.role && !data.specialty) {
     return { message: "No data provided for update." };
   }
 
@@ -47,9 +47,15 @@ export const updateUserService = async (user_id: number, data: IUpdateUserReques
 
   const updatedUser = await updateUser(user_id, data);
 
+  // If specialty provided and user is (or becomes) mechanic, upsert specialty
+  const finalRole = data.role || existingUser.role;
+  if (data.specialty && finalRole === 'mechanic') {
+    await upsertMechanicSpecialty(user_id, data.specialty);
+  }
+
   return {
     message: "User updated successfully!",
-    user: updatedUser,
+    user: { ...updatedUser, specialty: data.specialty || updatedUser.specialty },
   };
 
 

@@ -1,5 +1,5 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform, Modal,} from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform, Modal, RefreshControl} from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { RadioButton } from 'react-native-paper';
 // Navigation
@@ -42,7 +42,12 @@ const CustomerBooking = () => {
   const [modalVisible, setModalVisible] = useState(false);
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const SHIFT_START = 5;   // 6 AM
-  const SHIFT_END = 17;    // 9 PM (exclusive)
+  const SHIFT_END = 23;    // 9 PM (exclusive)
+  //refreshing mechnic only
+  const [refreshing, setRefreshing] = useState(false);
+
+
+
   const { service
     // , mechanics 
   }: { service: any; 
@@ -55,6 +60,7 @@ const CustomerBooking = () => {
       try {
         const mechanicsList = await getMechanics();
         setMechanics(mechanicsList);
+        console.log(`Wala laman ${mechanicsList}`);
       } catch (error: any) {
         console.error('Error fetching mechanics:', error.message || error);
         setMechanics([]);
@@ -65,6 +71,23 @@ const CustomerBooking = () => {
 
     fetchMechanics();
   }, []);
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+
+    try {
+      const mechanicsList = await getMechanics();
+      setMechanics(mechanicsList);
+      console.log(`Wala laman ${mechanicsList}`);
+    } catch (error) {
+      console.log("Refresh error:", error);
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+
+
 
   const formatDate = (date: Date) => {
     const year = date.getFullYear();
@@ -134,13 +157,11 @@ const CustomerBooking = () => {
   if (date) {
     const now = new Date();
 
-    // If selected date is today, prevent past times
     if (selectedDate === formatDate(now) && date < now) {
       alert("You cannot select a time earlier than now.");
       return;
     }
 
-    // Restrict to 6 AM – 9 PM
     const hours = date.getHours();
     if (hours < SHIFT_START || hours >= SHIFT_END) {
       const startLabel = `${SHIFT_START % 12 || 12}:00 ${SHIFT_START >= 12 ? "PM" : "AM"}`;
@@ -170,12 +191,18 @@ const CustomerBooking = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()}>
+      {/* <TouchableOpacity style={styles.backbuttonbackground} onPress={() => navigation.goBack()}>
         <BackButton width={40} height={30} />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        }
       >
         <View style={styles.headersection}>
           {service?.image_url ? (
@@ -294,27 +321,42 @@ const CustomerBooking = () => {
             />
           </View>
           {/* Time Picker */}
-            <Text style={styles.chooseMechanicText}>
-              Schedule Time {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
-            </Text>
+          <Text style={styles.chooseMechanicText}>
+            Schedule Time {errorMsg.time && <Text style={{ color: 'red' }}>*</Text>}
+          </Text>
+
           <View style={styles.timepickercontainer}>
-            
             {Platform.OS === 'ios' ? (
               <DateTimePicker
                 value={time}
                 mode="time"
                 display="spinner"
                 onChange={onChange}
+                // Disable until a date is selected
+                disabled={!selectedDate}
+                style={{ opacity: selectedDate ? 1 : 0.5 }}
               />
             ) : (
               <>
-                <TouchableOpacity style={styles.button} onPress={() => setShow(true)}>
+                <TouchableOpacity
+                  style={[
+                    styles.button,
+                    !selectedDate && { backgroundColor: '#ccc' } // greyed out if no date
+                  ]}
+                  onPress={() => {
+                    if (!selectedDate) {
+                      alert("Please select a date first.");
+                      return;
+                    }
+                    setShow(true);
+                  }}
+                >
                   <Text style={styles.buttonText}>
-                    {selectedTime ? selectedTime.slice(0,5) : "Select Time"}
+                    {selectedTime ? selectedTime : "Select Time"}
                   </Text>
                 </TouchableOpacity>
 
-                {show && (
+                {show && selectedDate && (
                   <DateTimePicker
                     value={time}
                     mode="time"
@@ -325,6 +367,7 @@ const CustomerBooking = () => {
               </>
             )}
           </View>
+
                 <Text style={styles.chooseMechanicText}>
                   Payment Method {errorMsg.payment && <Text style={{ color: 'red', marginTop: 4 }}>*</Text>}
                 </Text>
@@ -452,7 +495,7 @@ const styles = StyleSheet.create({
     height: 40,
     width: 40,
     position: "absolute",
-    top: 20,
+    top: 50,
     left: 20,
     zIndex: 1,
     elevation: 1,
