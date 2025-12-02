@@ -45,3 +45,20 @@ export const getPaymentTrackingbyIdService = async () => {
     
   }
 }
+
+// =========================
+// Rescue History (Completed Tracking) for Customer
+// =========================
+export const getRescueHistoryService = async (customer_id: number) => {
+  try {
+    const response = await apiFetch('/tracking/getUserRescueHistory', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ customer_id })
+    });
+    return response; // { success, message, data }
+  } catch (error) {
+    console.error('Get Rescue History API error:', error);
+    throw error;
+  }
+};

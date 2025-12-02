@@ -47,3 +47,34 @@ export interface getPaymentTrackingbyIdResponse {
   created_at: string;
   updated_at: string;
 }
+
+// =========================
+// Rescue (Completed Tracking) History Interfaces
+// =========================
+export interface RescueHistoryRecord {
+  tracking_id: number;
+  customer_id: number;
+  mechanic_id: number | null;
+  problem_description: string | null;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  rescue_fee: number | null;
+  payment_status: string | null;
+  payment_method: string | null;
+  paid_at: string | null;
+  mechanic_firstname: string | null;
+  mechanic_lastname: string | null;
+  mechanic_phone: string | null;
+  mechanic_specialty: string | null;
+}
+
+export interface GetRescueHistoryRequest {
+  customer_id: number;
+}
+
+export interface GetRescueHistoryResponse {
+  message: string;
+  data: RescueHistoryRecord[];
+  error?: string;
+}

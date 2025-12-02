@@ -20,7 +20,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCompanyLocation } from "./LocationHook";
 
 const CustomerLocation = () => {
-  const SERVICE_RADIUS_METERS = 200;
+  const SERVICE_RADIUS_METERS = 5000;
 
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const slideAnim = useRef(new Animated.Value(300)).current;
