@@ -27,6 +27,9 @@
     "web": {
       "favicon": "./assets/icons/favicon.png",
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      "expo-asset"
+    ]
   }
 }
