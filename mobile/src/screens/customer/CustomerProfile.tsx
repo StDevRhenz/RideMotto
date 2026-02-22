@@ -390,8 +390,19 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
 
-  avatarContainer: { marginBottom: 25, alignItems: "center" },
-  avatar: { width: 100, height: 100, borderRadius: 50 },
+  avatarContainer: { 
+    marginBottom: 25, 
+    alignItems: "center", 
+  },
+  
+  avatar: { 
+    width: 100, 
+    height: 100, 
+    borderRadius: 50, 
+    borderWidth: 2, 
+    borderColor: "#1e293b"  
+  },
+
   avatarPlaceholder: {
     width: 100,
     height: 100,
