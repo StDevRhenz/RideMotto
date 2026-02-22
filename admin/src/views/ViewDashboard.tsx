@@ -12,12 +12,12 @@ const ViewDashboard: React.FC = () => {
   //   } catch (err: any) {
   //     setPing('Error: ' + err.message);
   //   }
-  // };
+  // }; 
 
   return (
     <div style={{ height: '2000px', background: 'linear-gradient(#fff, #ccc)' }}>
       <h1>ViewDashboard</h1>
-      <p>Scroll down to see the behavior...</p>
+      <p>Scroll down ...</p>
       {/* <button type="button" onClick={handlePing}>Ping</button> */}
       {/* <p>{ping}</p> */}
     </div>
