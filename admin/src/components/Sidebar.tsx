@@ -1,5 +1,19 @@
 import { Link, useLocation } from "react-router-dom";
 import Logo from '../assets/logo.svg';
+// import ActiveDashboard from '../assets/Activedashboard.svg';
+// import ActiveBooking from '../assets/SideBar/Inactivebookings.svg';
+// import ActiveProducts from '../assets/SideBar/Inactiveproducts.svg';
+// import ActiveGps from '../assets/SideBar/Inactivegps.svg';
+// import ActiveUsers from '../assets/SideBar/Inactiveusers.svg';
+
+
+
+import InactiveBooking from '../assets/SideBar/Inactivebookings.svg';
+import InactiveProducts from '../assets/SideBar/Inactiveproducts.svg';
+import InactiveGps from '../assets/SideBar/Inactivegps.svg';
+import InactiveUsers from '../assets/SideBar/Inactiveusers.svg';
+
+
 
 const Sidebar: React.FC = () => {
   const location = useLocation();
@@ -22,7 +36,6 @@ const Sidebar: React.FC = () => {
       }}
     >
       <Link to="/" style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20, textDecoration: 'none' }}>
-        {/* aayusin pa SVG */}
         <img
           src={Logo}
           alt="Logo"
@@ -37,24 +50,43 @@ const Sidebar: React.FC = () => {
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         
         <Link to="/" 
-        style={{ fontWeight: getStyle("/")}}>
+        style={{ fontWeight: getStyle("/"), display: "flex", alignItems: "center", gap: 10, marginBottom: 20, textDecoration: 'none' }}>
+          <img src="" alt="dashboard" />
           Dashboard
         </Link>
 
-        <Link to="/users" 
-        style={{ fontWeight: getStyle("/users")}}>Users</Link>
-        
         <Link to="/bookings" 
-        style={{ fontWeight: getStyle("/bookings") }}>Bookings</Link>
+        style={{ fontWeight: getStyle("/bookings") }}>
+          <img src={InactiveBooking} alt="user" />
+          Bookings</Link>
 
-        <Link to="/gps" 
-        style={{ fontWeight: getStyle("/gps") }}>GPS Tracking</Link>
+        <Link to="/users" 
+        style={{ fontWeight: getStyle("/users")}}>
+          <img src={InactiveUsers} alt="user" />
+          Users</Link>
+        
 
         <Link to="/products" 
-        style={{ fontWeight: getStyle("/products") }}>Products</Link>
+        style={{ fontWeight: getStyle("/products") }}>
+          <img src={InactiveProducts} alt="user" />
+          Products
+          
+        </Link>
 
         <Link to="/services" 
-        style={{ fontWeight: getStyle("/services") }}>Services</Link>
+        style={{ fontWeight: getStyle("/services") }}>
+          <img src="" alt="user" />
+          Services
+          
+        </Link>
+
+
+        <Link to="/gps" 
+        style={{ fontWeight: getStyle("/gps") }}>
+          <img src={InactiveGps} alt="user" />
+          GPS Tracking
+          
+        </Link>
 
         
       </div>
