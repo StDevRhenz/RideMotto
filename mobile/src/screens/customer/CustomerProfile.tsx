@@ -145,9 +145,17 @@ const CustomerProfile = () => {
       address: editData.address.trim(),
     };
 
-    // Frontend required validation
-    if (!trimmedData.firstname || !trimmedData.lastname || !trimmedData.email || !trimmedData.phone) {
-      Alert.alert("Incomplete Information", "Please fill in all required fields.");
+
+    const emptyFields = [];
+    if (!trimmedData.firstname) emptyFields.push("First Name");
+    if (!trimmedData.lastname) emptyFields.push("Last Name");
+    if (!trimmedData.email) emptyFields.push("Email");
+
+    if (emptyFields.length > 0) {
+      Alert.alert(
+        "Required Fields",
+        `Please fill in the following required field(s): ${emptyFields.join(", ")}`
+      );
       return;
     }
 
@@ -163,7 +171,7 @@ const CustomerProfile = () => {
         setIsEditing(false);
         Alert.alert("Success", "Profile updated successfully!");
       } else {
-        Alert.alert("Update failed", result.error || "Could not update profile.");
+        Alert.alert("Update failed", result.message);
       }
     } catch (error) {
       Alert.alert("Error", "Check your internet connection.");
