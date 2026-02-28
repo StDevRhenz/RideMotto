@@ -1,3 +1,5 @@
+// Mag addd ng panibagong Customer Services depende sa gusto ng user
+
 //Frontpage ng Book Service #1
 
 import { StyleSheet, Text, TouchableOpacity, Image, View, FlatList, RefreshControl} from 'react-native';
