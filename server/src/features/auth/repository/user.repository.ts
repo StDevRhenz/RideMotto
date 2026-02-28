@@ -67,7 +67,7 @@ export const updateUser = async (userId: number, updates: IUpdateUserRequest) =>
   const newlastName = updates.lastname || undefined;
   const newPhone = updates.phone || undefined;
   const newPassword = updates.password || undefined;
-  const newAddress = updates.address || undefined;
+  const newAddress = updates.address !== undefined ? updates.address : undefined; //optional nlang ang paglagay ng address, kaya dapat ma-update to kahit empty string
   const newEmail = updates.email || undefined;
   const newImageUrl = updates.image_url || undefined;
   const newRole = updates.role || undefined;

@@ -1,13 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
 import Logo from '../assets/logo.svg';
-// import ActiveDashboard from '../assets/Activedashboard.svg';
-// import ActiveBooking from '../assets/SideBar/Inactivebookings.svg';
-// import ActiveProducts from '../assets/SideBar/Inactiveproducts.svg';
-// import ActiveGps from '../assets/SideBar/Inactivegps.svg';
-// import ActiveUsers from '../assets/SideBar/Inactiveusers.svg';
+
+import ActiveDashboard from '../assets/SideBar/Activedashboard.svg';
+import ActiveBooking from '../assets/SideBar/Activebookings.svg';
+import ActiveProducts from '../assets/SideBar/Activeproducts.svg';
+import ActiveGps from '../assets/SideBar/Activegps.svg';
+import ActiveUsers from '../assets/SideBar/Activeusers.svg';
 
 
-
+import InactiveDashboard from '../assets//SideBar/Inactivedashboard.svg';
 import InactiveBooking from '../assets/SideBar/Inactivebookings.svg';
 import InactiveProducts from '../assets/SideBar/Inactiveproducts.svg';
 import InactiveGps from '../assets/SideBar/Inactivegps.svg';
@@ -51,7 +52,7 @@ const Sidebar: React.FC = () => {
         
         <Link to="/" 
         style={{ fontWeight: getStyle("/"), display: "flex", alignItems: "center", gap: 10, marginBottom: 20, textDecoration: 'none' }}>
-          <img src="" alt="dashboard" />
+          <img src={InactiveDashboard} alt="dashboard" />
           Dashboard
         </Link>
 
