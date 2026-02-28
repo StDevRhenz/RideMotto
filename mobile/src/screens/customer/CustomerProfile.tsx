@@ -87,7 +87,7 @@ const CustomerProfile = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (isEditing && user) {
       setEditData({
         user_id: user.user_id ?? "",
         firstname: user.firstname ?? "",
@@ -100,7 +100,7 @@ const CustomerProfile = () => {
         confirmPassword: "",
       });
     }
-  }, [user]);
+  }, [isEditing, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -130,16 +130,36 @@ const CustomerProfile = () => {
   };
 
   const handleSave = async () => {
+    if (!user) {
+      Alert.alert("Error", "User information not available.");
+      return;
+    }
+
+    // Trim inputs
+    const trimmedData = {
+      ...editData,
+      firstname: editData.firstname.trim(),
+      lastname: editData.lastname.trim(),
+      email: editData.email.trim(),
+      phone: editData.phone.trim(),
+      address: editData.address.trim(),
+    };
+
+    // Frontend required validation
+    if (!trimmedData.firstname || !trimmedData.lastname || !trimmedData.email || !trimmedData.phone) {
+      Alert.alert("Incomplete Information", "Please fill in all required fields.");
+      return;
+    }
+
     setLoading(true);
     try {
-      const result = await updateUserRequest(editData);
+      const result = await updateUserRequest(trimmedData);
 
       if (result.user) {
         setUser({
           ...result.user,
           user_id: result.user.user_id?.toString() ?? "",
         });
-        // await saveUserSession(convertToString)
         setIsEditing(false);
         Alert.alert("Success", "Profile updated successfully!");
       } else {
@@ -181,7 +201,7 @@ const CustomerProfile = () => {
         }
       ]
     );
-  };
+  };  
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
