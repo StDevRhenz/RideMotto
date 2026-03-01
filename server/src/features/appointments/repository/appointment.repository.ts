@@ -147,31 +147,58 @@ export const createAppointmentRepository = async (
 export const getAllAppointmentByCustomerId = async (customer_id: number) => {
   try {
     const result = await pool.query(
-      `SELECT a.appointment_id,
-              a.customer_id,
-              a.service_id,
-              s.name AS service_name,
-              s.description AS service_description,
-              s.price AS service_price,
-              s.image_url AS service_image_url,
-              a.mechanic_id,
-              u.firstname AS mechanic_firstname,
-              u.lastname AS mechanic_lastname,
-              a.schedule_date,
-              a.schedule_time,
-              a.status,
-              sp.payment_id,
-              sp.payment_method,
-              sp.payment_status,
-              sp.proof_image_url,
-              a.created_at,
-              a.updated_at
-       FROM appointments a
-       LEFT JOIN services s ON a.service_id = s.service_id
-       LEFT JOIN users u ON a.mechanic_id = u.user_id
-       LEFT JOIN service_payments sp ON a.appointment_id = sp.appointment_id
-       WHERE a.customer_id = $1
-       ORDER BY a.schedule_date DESC`,
+      `SELECT
+        a.appointment_id,
+        a.customer_id,
+        json_agg(
+          json_build_object(
+            'service_id',   aps.service_id,
+            'name',         s.name,
+            'description',  s.description,
+            'price',        aps.price,
+            'image_url',    s.image_url
+          ) ORDER BY aps.appointment_service_id
+        ) AS services,
+        MIN(s.name)         AS service_name,
+        MIN(s.description)  AS service_description,
+        SUM(aps.price)      AS service_price,
+        MIN(s.image_url)    AS service_image_url,
+        a.mechanic_id,
+        u.firstname         AS mechanic_firstname,
+        u.lastname          AS mechanic_lastname,
+        a.schedule_date,
+        a.schedule_time,
+        a.status,
+        sp.payment_id,
+        sp.payment_method,
+        sp.payment_status,
+        sp.proof_image_url,
+        sp.paid_at,
+        a.created_at,
+        a.updated_at
+      FROM appointments a
+      LEFT JOIN appointment_services aps ON a.appointment_id = aps.appointment_id
+      LEFT JOIN services s               ON aps.service_id = s.service_id
+      LEFT JOIN users u                  ON a.mechanic_id = u.user_id
+      LEFT JOIN service_payments sp      ON a.appointment_id = sp.appointment_id
+      WHERE a.customer_id = $1
+      GROUP BY
+        a.appointment_id,
+        a.customer_id,
+        a.mechanic_id,
+        u.firstname,
+        u.lastname,
+        a.schedule_date,
+        a.schedule_time,
+        a.status,
+        sp.payment_id,
+        sp.payment_method,
+        sp.payment_status,
+        sp.proof_image_url,
+        sp.paid_at,
+        a.created_at,
+        a.updated_at
+      ORDER BY a.created_at DESC`,
       [customer_id]
     );
 
@@ -182,7 +209,7 @@ export const getAllAppointmentByCustomerId = async (customer_id: number) => {
 };
 
 
-//paayos nga a
+
 export interface IRequestCancellationRequest {
   appointment_id: number;
 }

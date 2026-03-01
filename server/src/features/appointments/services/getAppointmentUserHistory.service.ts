@@ -20,7 +20,6 @@ export const getAppointmentUserHistoryService = async ({
       return { message: "No appointments found", data: [] };
     }
 
-    // Optional: replace null mechanic names with "Any"
     appointments = appointments.map(a => ({
       ...a,
       mechanic_firstname: a.mechanic_firstname || "Any",
