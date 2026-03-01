@@ -182,7 +182,7 @@ const CustomerService = () => {
                 style={styles.cancelBtn}
                 onPress={() => { setSelectedItems([]); setModalVisible(false); }}
               >
-                <Text style={styles.cancelBtnText}>I-clear & Isara</Text>
+                <Text style={styles.cancelBtnText}>Clear</Text>
               </TouchableOpacity>
 
               <TouchableOpacity

@@ -370,7 +370,7 @@ const CustomerBooking = () => {
         </View>
       </ScrollView>
 
-      {/* Reserve Bar — shows total of all services */}
+      {/* Reserve Bar */}
       <View style={[styles.reservecontainer, { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom }]}>
         <Text style={styles.reservetext}>
           Total: ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
