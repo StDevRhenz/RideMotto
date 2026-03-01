@@ -10,22 +10,68 @@ import {
 
 
 
+// export const createAppointmentRepository = async (
+//   appointment: ICreateAppointmentRequest
+// ): Promise<ICreateAppointmentResponse> => {
+
+//   // Insert into appointments table
+//   const appointmentQuery = `
+//     INSERT INTO appointments 
+//       (customer_id, service_id, mechanic_id, schedule_date, schedule_time, status)
+//     VALUES 
+//       ($1, $2, $3, $4, $5, $6)
+//     RETURNING *;
+//   `;
+
+//   const appointmentValues = [
+//     appointment.customer_id,
+//     appointment.service_id,
+//     appointment.mechanic_id || null,
+//     appointment.schedule_date,
+//     appointment.schedule_time,
+//     appointment.status || "Pending",
+//   ];
+
+//   const appointmentResult = await pool.query(appointmentQuery, appointmentValues);
+//   const createdAppointment = appointmentResult.rows[0];
+
+//   // Insert into service_payments table
+//   const paymentQuery = `
+//     INSERT INTO service_payments
+//       (appointment_id, customer_id, mechanic_id, service_price, payment_method, proof_image_url)
+//     VALUES ($1, $2, $3, $4, $5, $6)
+//     RETURNING *;
+//   `;
+
+//   const servicePriceQuery = `SELECT price FROM services WHERE service_id = $1`;
+//   const priceResult = await pool.query(servicePriceQuery, [appointment.service_id]);
+//   const servicePrice = priceResult.rows[0]?.price || 0;
+
+//   await pool.query(paymentQuery, [
+//     createdAppointment.appointment_id,
+//     appointment.customer_id,
+//     appointment.mechanic_id || null,
+//     servicePrice,
+//     appointment.payment_method || "None",
+//     appointment.proof_image_url || null,
+//   ]);
+
+//   return createdAppointment;
+// };
+
 export const createAppointmentRepository = async (
   appointment: ICreateAppointmentRequest
 ): Promise<ICreateAppointmentResponse> => {
 
-  // Insert into appointments table
   const appointmentQuery = `
     INSERT INTO appointments 
-      (customer_id, service_id, mechanic_id, schedule_date, schedule_time, status)
+      (customer_id, mechanic_id, schedule_date, schedule_time, status)
     VALUES 
-      ($1, $2, $3, $4, $5, $6)
+      ($1, $2, $3, $4, $5)
     RETURNING *;
   `;
-
   const appointmentValues = [
     appointment.customer_id,
-    appointment.service_id,
     appointment.mechanic_id || null,
     appointment.schedule_date,
     appointment.schedule_time,
@@ -35,26 +81,28 @@ export const createAppointmentRepository = async (
   const appointmentResult = await pool.query(appointmentQuery, appointmentValues);
   const createdAppointment = appointmentResult.rows[0];
 
-  // Insert into service_payments table
-  const paymentQuery = `
-    INSERT INTO service_payments
+
+  for (const s of appointment.services) {
+    await pool.query(
+      `INSERT INTO appointment_services (appointment_id, service_id, price) VALUES ($1, $2, $3)`,
+      [createdAppointment.appointment_id, s.service_id, s.price]
+    );
+  }
+
+  const totalPrice = appointment.services.reduce((acc, s) => acc + s.price, 0);
+  await pool.query(
+    `INSERT INTO service_payments
       (appointment_id, customer_id, mechanic_id, service_price, payment_method, proof_image_url)
-    VALUES ($1, $2, $3, $4, $5, $6)
-    RETURNING *;
-  `;
-
-  const servicePriceQuery = `SELECT price FROM services WHERE service_id = $1`;
-  const priceResult = await pool.query(servicePriceQuery, [appointment.service_id]);
-  const servicePrice = priceResult.rows[0]?.price || 0;
-
-  await pool.query(paymentQuery, [
-    createdAppointment.appointment_id,
-    appointment.customer_id,
-    appointment.mechanic_id || null,
-    servicePrice,
-    appointment.payment_method || "None",
-    appointment.proof_image_url || null,
-  ]);
+      VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      createdAppointment.appointment_id,
+      appointment.customer_id,
+      appointment.mechanic_id || null,
+      totalPrice,
+      appointment.payment_method || "None",
+      appointment.proof_image_url || null
+    ]
+  );
 
   return createdAppointment;
 };
@@ -91,6 +139,10 @@ export const createAppointmentRepository = async (
 //     throw error;
 //   }
 // };
+
+
+
+
 
 export const getAllAppointmentByCustomerId = async (customer_id: number) => {
   try {

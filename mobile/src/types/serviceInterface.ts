@@ -84,20 +84,24 @@ export interface IRequestCancellationResponse{
 export interface ICreateAppointmentRequest{
     // appointment_id?: number;
     customer_id: number; 
-    service_id: number;
+    // service_id: number; removed para sa Customize Service booking
+    services:{service_id: number, price: number}[];
+
     mechanic_id?: number;
     schedule_date: string;
     schedule_time: string;
     status?: string;
     payment_method?: string;
     proof_image_url?: string;
+
     // pending?: boolean; // pending, confirmed, completed, cancelled
 }
 
 export interface ICreateAppointmentResponse{
     appointment_id: number;
     customer_id: number; 
-    service_id: number;
+    // service_id: number;
+    services:{service_id: number, price: number}[];
     mechanic_id?: number | null;
     schedule_date: string;
     schedule_time: string;
@@ -107,6 +111,7 @@ export interface ICreateAppointmentResponse{
     message?: string;
 }
 
+
 export interface IGetAppointmentUserRequest{
     customer_id: number;
 }
@@ -114,7 +119,8 @@ export interface IGetAppointmentUserRequest{
 export interface IGetAppointmentUserResponse {
     appointment_id: number;
     customer_id: number;
-    service_id: number;
+    // service_id: number;
+    services: {service_id: number, price: number}[];
     service_name: string;
     service_description?: string;
     service_price?: number;

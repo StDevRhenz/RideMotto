@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     appointment_id SERIAL PRIMARY KEY,
     customer_id INT REFERENCES users(user_id),
     mechanic_id INT REFERENCES users(user_id) NULL,
-    service_id INT REFERENCES services(service_id),
+    -- service_id INT REFERENCES services(service_id),
     schedule_date DATE NOT NULL,
     schedule_time TIME NOT NULL,
     status VARCHAR(30) DEFAULT 'Pending', -- Pending, Confirmed, Completed, Failed, Cancelled
@@ -71,6 +71,18 @@ CREATE TABLE IF NOT EXISTS appointments (
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
+
+-- =========================
+-- APPOINTMENT_SERVICES TABLE (junction table for multiple services)
+-- =========================
+CREATE TABLE IF NOT EXISTS appointment_services (
+    appointment_service_id SERIAL PRIMARY KEY,
+    appointment_id INT REFERENCES appointments(appointment_id) ON DELETE CASCADE,
+    service_id INT REFERENCES services(service_id),
+    price NUMERIC(10,2) NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
 
 -- =========================
 -- SERVICE PAYMENTS TABLE

@@ -30,22 +30,23 @@ export type RootStackParams = {
   };
 
   CustomerService: undefined;
-  CustomerBooking: { service: Service
+  CustomerBooking: { services: Service[];
     // , mechanics: IMechanic[] 
   };
   PaymentTabnavigator: undefined;
   
   CustomerBookingConfirmation: {
-    service: Service;
+    services: Service[];
     selectedMechanic: IMechanic | null;
     selectedDate: string;
     selectedTime: string;
-    price: string | number;
+    price: number;
     paymentMethod: string;
-  };
+  }
   
   CustomerBookingPayment: {
-    service: Service;
+    // service: Service;
+    services: Service[];
     selectedMechanic: IMechanic | null;
     selectedDate: string;
     // price: number | string;
@@ -53,7 +54,7 @@ export type RootStackParams = {
     selectedTime: string;
   };
   CustomerBookingStatus: {
-    service: Service;
+    services: Service[];
     paymentMethod: string;
   };
   CustomerHomeMain: undefined;
