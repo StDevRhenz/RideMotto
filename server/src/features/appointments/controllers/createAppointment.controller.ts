@@ -27,9 +27,9 @@ export const createAppointmentController = async (req: Request, res: Response) =
     const result = await createAppointmentService(appointmentData);
 
 
-    console.log("Balong", result);
-    console.log("BODY:", req.body);
-    console.log("FILE:", req.file);
+    // console.log("Balong", result);
+    // console.log("BODY:", req.body);
+    // console.log("FILE:", req.file);
 
     if (result.error) {
       return res.status(400).json(result);
