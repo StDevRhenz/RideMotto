@@ -1,4 +1,4 @@
-import { Service, IMechanic, IGetAppointmentUserResponse } from "../types/serviceInterface";
+import { Service, IMechanic, IGetAppointmentUserResponse , AppointmentService} from "../types/serviceInterface";
 type CustomerTabParamList = {
   Home: undefined;
   History: undefined;
@@ -59,7 +59,10 @@ export type RootStackParams = {
   };
   CustomerHomeMain: undefined;
   BookingConfirmation: undefined;
-  CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };
+  CustomerCheckingStatus: { 
+    appointment: IGetAppointmentUserResponse 
+    services: AppointmentService[];
+  };
   CustomerPending: { appointment: IGetAppointmentUserResponse };
   CustomerHistory: undefined;
   // CustomerViewSchedule: undefined;

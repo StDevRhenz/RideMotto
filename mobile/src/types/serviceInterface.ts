@@ -75,11 +75,6 @@ export interface IRequestCancellationResponse{
 
 
 
-
-
-
-
-
 //For Book Appointment
 export interface ICreateAppointmentRequest{
     // appointment_id?: number;
@@ -110,6 +105,14 @@ export interface ICreateAppointmentResponse{
     error?: string;
     message?: string;
 }
+
+export interface AppointmentService{
+  service_id: number;
+  name: string;
+  description?: string;
+  price: number;
+  image_url?: string;
+};
 
 
 export interface IGetAppointmentUserRequest{

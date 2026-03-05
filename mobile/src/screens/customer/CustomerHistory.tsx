@@ -10,17 +10,11 @@ import { RescueHistoryRecord } from '../../types/tracking.interface';
 import { getAppointmentDetails } from '../../services/workingservice.Service';
 import { useAuthStore } from '../../store/useAuthStore';
 import IP_ADDRESS from "../../api/IpAddress";
+import { AppointmentService } from '../../types/serviceInterface';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
-// ✅ Extended service type — backend json_agg includes name, description, image_url
-type AppointmentService = {
-  service_id: number;
-  name: string;
-  description?: string;
-  price: number;
-  image_url?: string;
-};
+
 
 const CustomerHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -35,6 +29,7 @@ const CustomerHistory = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [refreshing, setRefreshing] = useState(false);
+  
 
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(":");
@@ -50,12 +45,10 @@ const CustomerHistory = () => {
     });
   };
 
-  // ✅ Get services as the extended type with name field
   const getServices = (item: IGetAppointmentUserResponse): AppointmentService[] => {
     if (Array.isArray(item.services) && item.services.length > 0) {
       return item.services as AppointmentService[];
     }
-    // fallback for old single-service appointments
     return [{
       service_id: 0,
       name: item.service_name,
@@ -74,7 +67,8 @@ const CustomerHistory = () => {
     val.toLocaleString('en-PH', { minimumFractionDigits: 2 });
 
   const cancelBooking = (appointment: IGetAppointmentUserResponse) => {
-    navigation.navigate('CustomerCheckingStatus', { appointment });
+    const svcs = getServices(appointment);
+    navigation.navigate('CustomerCheckingStatus', { appointment, services: svcs });
   };
 
   const openModal = (appointment: IGetAppointmentUserResponse) => {
@@ -215,7 +209,6 @@ const CustomerHistory = () => {
           const svcs = getServices(item);
           const isMultiple = svcs.length > 1;
           const totalPrice = getTotalPrice(item);
-          // ✅ Card title: first service name + "+X more" if multiple
           const cardTitle = isMultiple
             ? `Custom Package`
             : svcs[0]?.name ?? item.service_name;

@@ -86,7 +86,6 @@ export const createAppointment = async (
       headers['Content-Type'] = 'multipart/form-data';
 
     } else {
-      // ✅ ADD THIS BLOCK
       body = JSON.stringify(appointmentData);
       headers['Content-Type'] = 'application/json';
     }

@@ -4,6 +4,8 @@ import {
   ICreateAppointmentRequest,
   ICreateAppointmentResponse,
   IGetAllAppointmentsResponse,
+  IRequestCancellationRequest,
+  IRequestCancellationResponse,
   IUpdateAppointmentRequest,
   IUpdateAppointmentResponse
   } from "../appointment.interface";
@@ -210,30 +212,38 @@ export const getAllAppointmentByCustomerId = async (customer_id: number) => {
 
 
 
-export interface IRequestCancellationRequest {
-  appointment_id: number;
-}
-
-export const requestCancellationRepository = async (
-  IRequestCancellationRequest: IRequestCancellationRequest
-): Promise<ICreateAppointmentResponse> => {
+export const requestCancellationRepository = async (data: IRequestCancellationRequest): Promise<IRequestCancellationResponse> => {
   try {
-    const query = `
-      UPDATE appointments
-      SET status = 'Requesting Cancellation'
+    const checkQuery = `
+      SELECT appointment_id FROM appointments
       WHERE appointment_id = $1
-      RETURNING *;`;
+        AND customer_id = $2
+        AND status NOT IN ('Cancelled', 'Completed', 'Requesting Cancellation');
+    `;
 
-    const values = [IRequestCancellationRequest.appointment_id];
+    const checkResult = await pool.query(checkQuery, [data.appointment_id, data.customer_id]);
 
-    const result = await pool.query(query, values);
+    if (checkResult.rowCount === 0) {
+      return {
+        error: "Appointment not found, already cancelled, or not owned by this customer",
+      };
+    }
 
-    return result.rows[0] as ICreateAppointmentResponse;
+    const updateQuery = `
+      UPDATE appointments
+      SET status = 'Requesting Cancellation', updated_at = NOW()
+      WHERE appointment_id = $1
+      RETURNING *;
+    `;
+
+    const result = await pool.query(updateQuery, [data.appointment_id]);
+
+    return { message: "Cancellation request submitted" };
   } catch (error: any) {
     console.error("Database Error:", error.message);
     throw new Error(`Error cancelling appointment: ${error.message}`);
   }
-}
+};
 
 export const updateAppointmentRepository = async (appointmentData: IUpdateAppointmentRequest): Promise<IUpdateAppointmentResponse> => {
   try {
