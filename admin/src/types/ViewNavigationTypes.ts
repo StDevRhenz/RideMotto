@@ -1,7 +1,7 @@
-export type Screen = 
-    | "ViewDashboard" 
-    | "ViewUsers" 
-    | "ViewBookings" 
-    | "ViewGPSTracking" 
-    | "ViewProducts"
-    | "ViewServices";
+// export type Screen = 
+//     | "ViewDashboard" 
+//     | "ViewUsers" 
+//     | "ViewBookings" 
+//     | "ViewGPSTracking" 
+//     | "ViewProducts"
+//     | "ViewServices";
