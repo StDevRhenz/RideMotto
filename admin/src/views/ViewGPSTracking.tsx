@@ -43,7 +43,6 @@ const ViewGPSTracking: React.FC = () => {
     return (
         <div style={{ padding: '20px' }}>
             <h1>GPS Tracking - under development</h1>
-            <h2>Ganorizzler</h2>
             <div 
                 id="map" 
                 style={{ 
