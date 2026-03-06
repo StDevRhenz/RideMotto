@@ -42,6 +42,7 @@ export interface CancelRequestData {
 export interface FinishJobData {
   customerId: string;
   mechanicId: string | number;
+  trackingId?: number;
   paymentMethod: string;
   paymentStatus: string;
   rescueFee: string;
@@ -52,7 +53,7 @@ export interface UpdateStatusData {
   trackingId?: number;
   customerId: string | number;
   mechanicId: string | number;
-  status: "requesting" | "en route" | "arrived" | "completed";
+  status: "requesting" | "en route" | "arrived" | "Completed";
 }
 
 export interface SocketResponse<T = any> {
@@ -67,6 +68,7 @@ export interface MechanicInfo {
   mechanicName: string;
   shopName: string;
   phone: string;
+  trackingId?: number;
 }
 
 export interface CustomerRequestBroadcast {

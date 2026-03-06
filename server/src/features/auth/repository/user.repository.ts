@@ -139,7 +139,7 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
       JOIN services s ON a.service_id = s.service_id
       JOIN users m ON a.mechanic_id = m.user_id
       LEFT JOIN service_payments sp ON a.appointment_id = sp.appointment_id
-      WHERE a.customer_id = $1 AND a.status = 'completed'
+      WHERE a.customer_id = $1 AND a.status = 'Completed'
     `, [user_id]);
 
     // Product Sales

@@ -18,6 +18,7 @@ export const handleMechanicAccept = async (
         mechanicName: result.data.mechanicName,
         shopName: result.data.shopName,
         phone: result.data.phone,
+        trackingId: result.data.trackingId,
       });
 
       // Also emit status update (en route)

@@ -146,6 +146,7 @@ export const useMechanicSocket = () => {
     socket.emit("finish_job", {
       customerId: activeCustomer?.customerId,
       mechanicId: user?.user_id,
+      trackingId: activeCustomer?.trackingId,
       paymentMethod: paymentData.paymentMethod,
       paymentStatus: paymentData.paymentStatus,
       rescueFee: paymentData.rescueFee,

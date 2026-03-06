@@ -1,6 +1,6 @@
 import { FinishJobData, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
-import { getTrackingByCustomerId, updateTrackingStatus } from "../repository/tracking.repository";
+import { createRescuePayment, getTrackingByCustomerId, updateRescuePayment, updateTrackingStatus } from "../repository/tracking.repository";
 
 export const jobCompletionService = {
   async processCompletion(
@@ -8,7 +8,6 @@ export const jobCompletionService = {
     data: FinishJobData
   ): Promise<SocketResponse> {
     try {
-      // Validate data
       if (!data.customerId || !data.mechanicId) {
         return {
           success: false,
@@ -16,23 +15,27 @@ export const jobCompletionService = {
         };
       }
 
-      console.log(`✅ Mechanic ${data.mechanicId} finished job for customer ${data.customerId}`);
+      // ✅ Gamitin trackingId kung available, otherwise fetch from DB
+      const tracking = data.trackingId
+        ? { tracking_id: Number(data.trackingId) }
+        : await getTrackingByCustomerId(Number(data.customerId));
 
-      // Get tracking record and update status to "completed"
-      const tracking = await getTrackingByCustomerId(Number(data.customerId));
-      
       if (tracking) {
-        await updateTrackingStatus(tracking.tracking_id, "completed");
-        console.log(`✅ Tracking status updated to 'completed' for tracking_id: ${tracking.tracking_id}`);
+        await updateTrackingStatus(tracking.tracking_id, "Completed");
+
+        await updateRescuePayment({
+          tracking_id: tracking.tracking_id,
+          rescue_fee: parseFloat(data.rescueFee) || 0,
+          payment_method: data.paymentMethod || 'cash',
+          payment_status: data.paymentStatus || 'unpaid',
+        });
+
+        console.log(`✅ Job completed for tracking_id: ${tracking.tracking_id}`);
       }
 
-      // Log event
       await logSocketEvent(socketId, Number(data.mechanicId), "finish_job", data);
 
-      return {
-        success: true,
-        message: "Job completed successfully",
-      };
+      return { success: true, message: "Job completed successfully" };
     } catch (error: any) {
       return {
         success: false,

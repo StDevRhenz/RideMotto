@@ -17,7 +17,7 @@ export const statusUpdateService = {
       }
 
       // Validate status value
-      const validStatuses = ["requesting", "en route", "arrived", "completed"];
+      const validStatuses = ["requesting", "en route", "arrived", "Completed"];
       if (!validStatuses.includes(data.status)) {
         return {
           success: false,

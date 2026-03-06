@@ -83,31 +83,30 @@ const CustomerLocation = () => {
     }
   }, [assignedMechanic]);
 
-  // Handle job completion
-  useEffect(() => {
-    if (!assignedMechanic && !isWaitingForMechanic && showInfo) {
-      // Job was completed
-      Alert.alert(
-        "Service Complete",
-        "The mechanic has completed the service. Thank you!",
-        [
-          {
-            text: "OK",
-            onPress: () => {
-              console.log("nikgga:", completionData.paymentMethod)
-              navigation.navigate("CustomerServiceStatus", { 
-                tracking_id: completionData.trackingId,
-                payment_method: completionData.paymentMethod,
-                payment_status: completionData.paymentStatus,
-                mechanic_name: completionData.mechanicName,
-                rescue_fee: completionData.rescueFee,
-              });
-            },
-          },
-        ]
-      );
-    }
-  }, [assignedMechanic, isWaitingForMechanic, showInfo, completionData]);
+// Handle job completion
+useEffect(() => {
+  if (!completionData) return;
+
+  Alert.alert(
+    "Service Complete",
+    "The mechanic has completed the service. Thank you!",
+    [
+      {
+        text: "OK",
+        onPress: () => {
+          console.log("💰 completionData:", JSON.stringify(completionData));
+          navigation.navigate("CustomerServiceStatus", {
+            tracking_id: completionData.trackingId,
+            payment_method: completionData.paymentMethod,
+            payment_status: completionData.paymentStatus,
+            mechanic_name: completionData.mechanicName,
+            rescue_fee: completionData.rescueFee,
+          });
+        },
+      },
+    ]
+  );
+}, [completionData]);
 
   // Back Button handler
   useFocusEffect(

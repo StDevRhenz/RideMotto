@@ -64,6 +64,7 @@ export const mechanicAcceptService = {
         mechanicName: data.mechanicName || `${mechanicInfo.firstname || ""} ${mechanicInfo.lastname || ""}`.trim() || "Mechanic",
         shopName: "RideMotto Shop", // TODO: Add shop_name column to mechanics_users table
         phone: mechanicInfo.phone || "N/A",
+        trackingId: tracking.tracking_id,
       };
 
       return {

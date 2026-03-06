@@ -156,6 +156,37 @@ export async function createRescuePayment(
   }
 }
 
+
+
+export async function updateRescuePayment(data: {
+  tracking_id: number;
+  rescue_fee: number;
+  payment_method: string;
+  payment_status: string;
+}): Promise<any | null> {
+  try {
+    const query = `
+      UPDATE rescue_payments
+      SET rescue_fee = $1,
+          payment_method = $2,
+          payment_status = $3,
+          paid_at = NOW()
+      WHERE tracking_id = $4
+      RETURNING *
+    `;
+    const result = await pool.query(query, [
+      data.rescue_fee,
+      data.payment_method,
+      data.payment_status,
+      data.tracking_id,
+    ]);
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error("Error updating rescue payment:", error);
+    return null;
+  }
+}
+
 /**
  * Update tracking location
  */

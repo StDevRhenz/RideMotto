@@ -61,9 +61,9 @@ export const useCustomerSocket = (
 
     // Listen for mechanic acceptance
     socket.on("mechanic_accepted", (data) => {
-      console.log("✅ Mechanic accepted:", data);
-      setAssignedMechanic(data);
-      setIsWaitingForMechanic(false);
+      console.log("✅ mechanic_accepted data:", JSON.stringify(data));
+      setAssignedMechanic(data);         // existing
+      setIsWaitingForMechanic(false);    // existing
     });
 
     // Listen for mechanic location updates
@@ -75,16 +75,17 @@ export const useCustomerSocket = (
       });
     });
 
-    // Listen for job completion
+
     socket.on("job_completed", (data) => {
-      console.log("✅ Job completed:", data); // Log the entire data object
-      if (data.customerId === user.user_id?.toString()) {
-        console.log("Payment Method:", data.paymentMethod); // Log the payment method
+      console.log("✅ Job completed:", data);
+      if (String(data.customerId) === String(user.user_id)) {
+        console.log("Payment Method:", data.paymentMethod);
         setCompletionData({
           paymentMethod: data.paymentMethod,
           paymentStatus: data.paymentStatus,
           rescueFee: data.rescueFee,
           mechanicName: data.mechanicName,
+          trackingId: data.trackingId,
         });
 
         // Reset state

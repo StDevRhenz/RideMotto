@@ -19,6 +19,8 @@ export const handleJobCompletion = async (
         paymentStatus: data.paymentStatus, // Idagdag ito
         rescueFee: data.rescueFee, // Idagdag ito
         mechanicName: data.mechanicName, // Idagdag ito
+        // trackinId: data.trackingId, // Idagdag ito
+        trackingId: data.trackingId,
         message: "Mechanic has completed the job!",
       });
 
@@ -26,7 +28,7 @@ export const handleJobCompletion = async (
       io.emit("tracking_status_update", {
         customerId: data.customerId,
         mechanicId: data.mechanicId,
-        status: "completed",
+        status: "Completed",
       });
     } else {
       socket.emit("error", { 

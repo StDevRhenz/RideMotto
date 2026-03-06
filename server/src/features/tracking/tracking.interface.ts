@@ -74,8 +74,8 @@ export interface GetRescueHistoryRequest {
 }
 
 export interface GetRescueHistoryResponse {
-  success: boolean;
   message: string;
   data: RescueHistoryRecord[];
   error?: string;
+  success?: boolean;
 }
