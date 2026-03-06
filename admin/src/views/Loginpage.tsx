@@ -4,6 +4,19 @@ const BLUE = '#2F398A'
 const BLUE_DIM = '#232d72'
 const BLUE_FOCUS = 'rgba(47,57,138,0.15)'
 
+const BUBBLES = [
+  { size: 280, x: 8,  y: 10,  duration: 18, delay: 0   },
+  { size: 180, x: 72, y: 65,  duration: 22, delay: 3   },
+  { size: 120, x: 20, y: 75,  duration: 16, delay: 6   },
+  { size: 220, x: 85, y: 5,   duration: 25, delay: 1.5 },
+  { size: 90,  x: 50, y: 85,  duration: 14, delay: 8   },
+  { size: 160, x: 60, y: 40,  duration: 20, delay: 4   },
+  { size: 70,  x: 35, y: 30,  duration: 12, delay: 10  },
+  { size: 200, x: 90, y: 55,  duration: 28, delay: 2   },
+  { size: 100, x: 5,  y: 50,  duration: 17, delay: 7   },
+  { size: 140, x: 45, y: 15,  duration: 23, delay: 5   },
+]
+
 const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -68,10 +81,32 @@ const LoginPage: React.FC = () => {
         @keyframes spin { to { transform: rotate(360deg); } }
         @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
         @keyframes lpFadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes floatA {
+          0%   { transform: translateY(0px) translateX(0px) scale(1); }
+          33%  { transform: translateY(-28px) translateX(14px) scale(1.04); }
+          66%  { transform: translateY(14px) translateX(-10px) scale(0.97); }
+          100% { transform: translateY(0px) translateX(0px) scale(1); }
+        }
+        @keyframes floatB {
+          0%   { transform: translateY(0px) translateX(0px) scale(1); }
+          40%  { transform: translateY(20px) translateX(-18px) scale(1.06); }
+          70%  { transform: translateY(-16px) translateX(12px) scale(0.95); }
+          100% { transform: translateY(0px) translateX(0px) scale(1); }
+        }
+        @keyframes floatC {
+          0%   { transform: translateY(0px) translateX(0px) scale(1); }
+          25%  { transform: translateY(-20px) translateX(-8px) scale(1.03); }
+          75%  { transform: translateY(18px) translateX(16px) scale(0.98); }
+          100% { transform: translateY(0px) translateX(0px) scale(1); }
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { margin: 0; }
         .lp-wrapper { opacity: 0; }
         .lp-wrapper.lp-mounted { animation: lpFadeUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
+        .lp-bubble { position: absolute; border-radius: 50%; pointer-events: none; }
+        .lp-bubble:nth-child(3n+1) { animation-name: floatA; }
+        .lp-bubble:nth-child(3n+2) { animation-name: floatB; }
+        .lp-bubble:nth-child(3n+3) { animation-name: floatC; }
       `}</style>
 
       <div style={{
@@ -86,26 +121,25 @@ const LoginPage: React.FC = () => {
         overflow: 'hidden',
       }}>
 
-        <div style={{
-          position: 'absolute', top: -180, left: -180,
-          width: 520, height: 520, borderRadius: '50%',
-          background: 'rgba(47,57,138,0.06)', pointerEvents: 'none',
-        }} />
-        <div style={{
-          position: 'absolute', bottom: -140, right: -120,
-          width: 420, height: 420, borderRadius: '50%',
-          background: 'rgba(47,57,138,0.05)', pointerEvents: 'none',
-        }} />
-        <div style={{
-          position: 'absolute', top: '55%', right: -60,
-          width: 200, height: 200, borderRadius: '50%',
-          background: 'rgba(47,57,138,0.04)', pointerEvents: 'none',
-        }} />
-        <div style={{
-          position: 'absolute', inset: 0,
-          backgroundImage: 'radial-gradient(circle, rgba(47,57,138,0.08) 1px, transparent 1px)',
-          backgroundSize: '28px 28px', pointerEvents: 'none',
-        }} />
+        {BUBBLES.map((b, i) => (
+          <div
+            key={i}
+            className="lp-bubble"
+            style={{
+              width: b.size,
+              height: b.size,
+              left: `${b.x}%`,
+              top: `${b.y}%`,
+              background: `radial-gradient(circle at 35% 35%, rgba(90,111,214,0.22), rgba(47,57,138,0.10) 60%, rgba(47,57,138,0.03))`,
+              border: '1px solid rgba(47,57,138,0.10)',
+              animationDuration: `${b.duration}s`,
+              animationDelay: `${b.delay}s`,
+              animationTimingFunction: 'ease-in-out',
+              animationIterationCount: 'infinite',
+              transform: 'translateY(0)',
+            }}
+          />
+        ))}
 
         <div ref={wrapperRef} className="lp-wrapper" style={{
           position: 'relative', zIndex: 2,
@@ -113,10 +147,12 @@ const LoginPage: React.FC = () => {
         }}>
 
           <div style={{
-            background: '#ffffff',
+            background: 'rgba(255,255,255,0.85)',
+            backdropFilter: 'blur(20px)',
+            WebkitBackdropFilter: 'blur(20px)',
             borderRadius: 20,
-            border: '1px solid rgba(47,57,138,0.12)',
-            boxShadow: '0 8px 40px rgba(47,57,138,0.12), 0 2px 8px rgba(47,57,138,0.06)',
+            border: '1px solid rgba(47,57,138,0.14)',
+            boxShadow: '0 8px 40px rgba(47,57,138,0.14), 0 2px 8px rgba(47,57,138,0.07)',
             overflow: 'hidden',
           }}>
 
@@ -124,19 +160,17 @@ const LoginPage: React.FC = () => {
 
             <div style={{
               padding: isMobile ? '24px 24px 20px' : '32px 40px 26px',
-              borderBottom: '1px solid #eef0f8',
+              borderBottom: '1px solid rgba(47,57,138,0.08)',
             }}>
               <h1 style={{
                 fontSize: isMobile ? 22 : 26,
                 fontWeight: 700, color: '#111827',
                 letterSpacing: '-0.03em', lineHeight: 1.2, margin: 0,
-              }}>Welcome back</h1>
+              }}>Welcome Back</h1>
               <p style={{
                 marginTop: 6, fontSize: 13,
                 color: '#6b7280', fontWeight: 400, lineHeight: 1.5,
-              }}>
-                Authorized personnel only · All sessions are logged
-              </p>
+              }}>Authorized personnel only</p>
             </div>
 
             <div style={{ padding: isMobile ? '22px 24px 32px' : '28px 40px 40px' }}>
@@ -185,8 +219,8 @@ const LoginPage: React.FC = () => {
                     onFocus={() => setFocusedField('email')}
                     onBlur={() => setFocusedField(null)}
                     onKeyDown={handleKeyDown}
-                    placeholder="admin@email.com"
-                    autoComplete="string"
+                    placeholder="admin@company.com"
+                    autoComplete="email"
                     autoFocus
                     style={inputStyle('email')}
                   />
@@ -298,7 +332,7 @@ const LoginPage: React.FC = () => {
                     <span>Signing in…</span>
                   </>
                 ) : (
-                  'Sign in'
+                  'Sign in to Dashboard'
                 )}
               </button>
 
@@ -307,7 +341,6 @@ const LoginPage: React.FC = () => {
 
           <div style={{
             display: 'flex', justifyContent: 'center',
-            flexWrap: 'wrap' as const, gap: isMobile ? 12 : 20,
             marginTop: 18,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
