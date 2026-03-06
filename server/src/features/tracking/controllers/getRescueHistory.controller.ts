@@ -5,10 +5,8 @@ export async function getRescueHistoryController(req: Request, res: Response): P
   try {
     const { customer_id } = req.body;
     const response = await getRescueHistoryService({ customer_id });
-
-    res.status(200).json({ success: true, ...response });
+    res.status(200).json(response);
   } catch (error: any) {
-    console.error("Error in getRescueHistoryController:", error);
-    res.status(500).json({ success: false, message: "Internal server error", error: error.message, data: [] });
+    res.status(500).json({ success: false, message: "Internal server error", data: [] });
   }
 }

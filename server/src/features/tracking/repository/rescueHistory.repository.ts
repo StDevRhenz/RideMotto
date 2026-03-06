@@ -24,7 +24,7 @@ export async function getRescueHistoryByCustomerId(customerId: number): Promise<
     LEFT JOIN users m ON t.mechanic_id = m.user_id
     LEFT JOIN mechanics_users mu ON t.mechanic_id = mu.user_id
     WHERE t.customer_id = $1
-      AND t.status = 'completed'
+      AND t.status = 'Completed'
     ORDER BY t.updated_at DESC
   `;
 

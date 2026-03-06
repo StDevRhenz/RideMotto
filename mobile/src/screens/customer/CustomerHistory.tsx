@@ -14,8 +14,6 @@ import { AppointmentService } from '../../types/serviceInterface';
 
 const BASE_URL = `${IP_ADDRESS}`;
 
-
-
 const CustomerHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const user = useAuthStore(state => state.user);
@@ -29,7 +27,6 @@ const CustomerHistory = () => {
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [refreshing, setRefreshing] = useState(false);
-  
 
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(":");
@@ -78,7 +75,7 @@ const CustomerHistory = () => {
 
   const onRefresh = async () => {
     if (!user?.user_id) return;
-    setLoading(true);
+    setRefreshing(true);
     setError("");
     try {
       const [apptRes, rescueRes] = await Promise.all([
@@ -91,7 +88,7 @@ const CustomerHistory = () => {
     } catch {
       // silent
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -127,11 +124,8 @@ const CustomerHistory = () => {
   useEffect(() => { fetchHistory(); }, []);
 
   const filteredAppointments = appointments
-    .filter(item => filterStatus === 'All' ? true : item.status === filterStatus)
-    .sort((a, b) => filterStatus === 'All'
-      ? new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      : 0
-    );
+    .filter(item => filterStatus === 'All' ? true : filterStatus === 'Rescue Transaction' ? false : item.status === filterStatus)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   const handleRebook = (item: IGetAppointmentUserResponse) => {
     Alert.alert(
@@ -158,6 +152,9 @@ const CustomerHistory = () => {
     );
   };
 
+  const isRescueTab = filterStatus === 'Rescue Transaction';
+  const showRescue = isRescueTab || filterStatus === 'All'; // ✅ show rescue on All tab too
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -178,8 +175,7 @@ const CustomerHistory = () => {
           >
             {[
               "All", "Pending", "Confirmed", "Completed",
-              "Cancelled", "Requesting Cancellation", "Missed",
-              ...(rescueHistory.length > 0 ? ["Rescue Transaction"] : []),
+              "Cancelled", "Requesting Cancellation", "Missed", "Rescue Transaction",
             ].map((status) => (
               <TouchableOpacity
                 key={status}
@@ -198,14 +194,14 @@ const CustomerHistory = () => {
         {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
         {error !== "" && <Text style={styles.errorText}>{error}</Text>}
 
-        {!loading && appointments.length === 0 && error === "" && filterStatus !== 'Rescue Transaction' && (
+        {!loading && appointments.length === 0 && rescueHistory.length === 0 && error === "" && (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>No History</Text>
           </View>
         )}
 
         {/* Appointment Cards */}
-        {filterStatus !== 'Rescue Transaction' && filteredAppointments.map((item, index) => {
+        {!isRescueTab && filteredAppointments.map((item, index) => {
           const svcs = getServices(item);
           const isMultiple = svcs.length > 1;
           const totalPrice = getTotalPrice(item);
@@ -223,7 +219,6 @@ const CustomerHistory = () => {
                       <Text style={styles.cardMultiTag}> ({svcs.length} services)</Text>
                     )}
                   </Text>
-                  {/* ✅ Show individual service names under the card title */}
                   {isMultiple && (
                     <Text style={styles.cardServiceList} numberOfLines={2}>
                       {svcs.map(s => s.name).join(' • ')}
@@ -266,16 +261,22 @@ const CustomerHistory = () => {
           );
         })}
 
-        {/* Rescue Transactions */}
-        {filterStatus === 'Rescue Transaction' && (
+        {/* ✅ Rescue Transactions — visible on both 'All' and 'Rescue Transaction' tabs */}
+        {showRescue && (
           <>
-            <Text style={[styles.header, { marginTop: 10 }]}>Rescue Transactions</Text>
+            {/* Separator label only on All tab */}
+            {filterStatus === 'All' && rescueHistory.length > 0 && (
+              <Text style={[styles.subHeader, { marginTop: 8 }]}>Rescue Transactions</Text>
+            )}
+
             {loadingRescue && <ActivityIndicator size="small" style={{ marginVertical: 10 }} />}
-            {!loadingRescue && rescueHistory.length === 0 && (
+
+            {!loadingRescue && isRescueTab && rescueHistory.length === 0 && (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyText}>No rescue transactions</Text>
               </View>
             )}
+
             {rescueHistory.map((rescue) => (
               <View key={rescue.tracking_id} style={styles.card}>
                 <View style={styles.cardHeader}>
@@ -330,13 +331,11 @@ const CustomerHistory = () => {
 
                 return (
                   <>
-                    {/* ✅ Service breakdown with correct individual names */}
                     <Text style={styles.modalLabel}>
                       {isMultiple ? 'Services (Custom Package):' : 'Service:'}
                     </Text>
 
                     {isMultiple ? (
-                      // ✅ Each service row now uses s.name — correct individual service name
                       svcs.map((s, i) => (
                         <View key={i} style={styles.modalServiceRow}>
                           <Text style={styles.modalServiceName}>• {s.name}</Text>
@@ -453,7 +452,6 @@ const styles = StyleSheet.create({
     color: 'red',
     fontWeight: '500',
   },
-
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 8,
@@ -483,7 +481,6 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     fontWeight: '400',
   },
-
   cardServiceList: {
     fontSize: 11,
     color: '#6b7280',
@@ -505,7 +502,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     fontSize: 10,
   },
-
   scheduledButton: {
     marginTop: 8,
     width: '45%',
@@ -529,7 +525,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#06b6d4',
   },
-
   filterContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -566,14 +561,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   filterScrollContent: {
-    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     paddingVertical: 4,
     paddingHorizontal: 4,
   },
-
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
