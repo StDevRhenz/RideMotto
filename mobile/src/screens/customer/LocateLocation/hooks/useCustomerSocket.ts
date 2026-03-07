@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { initSocket, getSocket } from "../../../../api/socketClient";
 import { useAuthStore } from "../../../../store/useAuthStore";
+import { useRescueStore } from "../../../../store/Userescuestore";
 import { requestAssistanceService } from "../../../../services/trackingService";
 
 export const useCustomerSocket = (
@@ -10,14 +11,28 @@ export const useCustomerSocket = (
   const { autoRegister = true } = options || {};
   const user = useAuthStore((state) => state.user);
   const [isSocketReady, setIsSocketReady] = useState(false);
-  const [isWaitingForMechanic, setIsWaitingForMechanic] = useState(false);
-  const [assignedMechanic, setAssignedMechanic] = useState<any>(null);
-  const [mechanicLocation, setMechanicLocation] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
+
+
+  const {
+    isWaitingForMechanic,
+    assignedMechanic,
+    isArrived,
+    mechanicLocation,
+    setIsWaitingForMechanic,
+    setAssignedMechanic,
+    setIsArrived,
+    setMechanicLocation,
+    resetCustomerRescue,
+  } = useRescueStore();
+
   const [completionData, setCompletionData] = useState<any>(null);
-  const [isArrived, setIsArrived] = useState(false); // ✅ mechanic arrived na
+
+  // ✅ Ref for onStatusUpdate — prevents useEffect from re-running
+  // when parent re-renders and passes a new function reference
+  const onStatusUpdateRef = useRef(onStatusUpdate);
+  useEffect(() => {
+    onStatusUpdateRef.current = onStatusUpdate;
+  }, [onStatusUpdate]);
 
   useEffect(() => {
     if (!user?.user_id) return;
@@ -27,12 +42,12 @@ export const useCustomerSocket = (
     const handleConnect = () => {
       setIsSocketReady(true);
       socket.emit("user_register", { userId: user.user_id, role: "customer" });
-      console.log("📋 Customer registered:", user.user_id);
+      console.log("Customer registered:", user.user_id);
     };
 
     const handleDisconnect = () => {
       setIsSocketReady(false);
-      console.log("❌ Customer socket disconnected");
+      console.log("Customer socket disconnected");
     };
 
     if (socket.connected) {
@@ -43,42 +58,38 @@ export const useCustomerSocket = (
 
     socket.on("disconnect", handleDisconnect);
 
-    // ✅ Listen for arrived status
     socket.on("tracking_status_update", (data) => {
-      console.log("📡 tracking_status_update:", data);
+      console.log("tracking_status_update:", data);
       if (data.status === "arrived") {
         setIsArrived(true);
       }
-      if (onStatusUpdate) onStatusUpdate(data);
+      if (onStatusUpdateRef.current) onStatusUpdateRef.current(data);
     });
 
     socket.on("mechanic_accepted", (data) => {
-      console.log("✅ mechanic_accepted data:", JSON.stringify(data));
+      console.log("mechanic_accepted:", JSON.stringify(data));
       setAssignedMechanic(data);
       setIsWaitingForMechanic(false);
-      setIsArrived(false); // ✅ reset kapag new job
+      setIsArrived(false);
     });
 
     socket.on("mechanic_location_update", (data) => {
-      console.log("📍 Mechanic location:", data);
+      console.log("Mechanic location:", data);
       setMechanicLocation({ latitude: data.lat, longitude: data.lng });
     });
 
     socket.on("job_completed", (data) => {
-      console.log("✅ Job completed:", data);
+      console.log("Job completed:", data);
       if (String(data.customerId) === String(user.user_id)) {
         setCompletionData({
           paymentMethod: data.paymentMethod,
           paymentStatus: data.paymentStatus,
           rescueFee: data.rescueFee,
-          serviceFee: data.serviceFee, 
+          serviceFee: data.serviceFee,
           mechanicName: data.mechanicName,
           trackingId: data.trackingId,
         });
-        setIsWaitingForMechanic(false);
-        setAssignedMechanic(null);
-        setMechanicLocation(null);
-        setIsArrived(false); // ✅ reset
+        resetCustomerRescue();
       }
     });
 
@@ -90,7 +101,7 @@ export const useCustomerSocket = (
       socket.off("mechanic_location_update");
       socket.off("job_completed");
     };
-  }, [user?.user_id, onStatusUpdate]);
+  }, [user?.user_id]); // Once lang — no onStatusUpdate in deps
 
   const requestAssistance = async (
     lat: number,
@@ -115,7 +126,7 @@ export const useCustomerSocket = (
       vehicle_unit: details?.vehicleUnit || null,
     }, details?.problemImage || null);
 
-    console.log("✅ REST API result:", result);
+    console.log("REST API result:", result);
 
     const socket = getSocket();
     socket.emit("customer_request", {
@@ -126,8 +137,8 @@ export const useCustomerSocket = (
       problem_type: details?.problemType || null,
       vehicle_type: details?.vehicleType || null,
       vehicle_unit: details?.vehicleUnit || null,
-      problem_image_url: result?.tracking?.problem_image_url || null,  // ✅
-      customer_name: user?.userName || null,                           // ✅
+      problem_image_url: result?.tracking?.problem_image_url || null,
+      customer_name: user?.userName || null,
       tracking_id: result?.tracking?.tracking_id,
     });
 
@@ -139,11 +150,8 @@ export const useCustomerSocket = (
     if (!isSocketReady) throw new Error("Socket not ready");
     const socket = getSocket();
     socket.emit("cancel_request", { customer_id: user?.user_id });
-    setIsWaitingForMechanic(false);
-    setAssignedMechanic(null);
-    setMechanicLocation(null);
-    setIsArrived(false); // ✅ reset
-    console.log("❌ Request cancelled");
+    resetCustomerRescue();
+    console.log("Request cancelled");
   };
 
   const sendLocation = (lat: number, lng: number) => {
@@ -158,7 +166,7 @@ export const useCustomerSocket = (
     assignedMechanic,
     mechanicLocation,
     completionData,
-    isArrived,  // ✅
+    isArrived,
     requestAssistance,
     cancelRequest,
     sendLocation,

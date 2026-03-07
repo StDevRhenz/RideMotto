@@ -1,29 +1,28 @@
 import { useState, useEffect, useRef } from "react";
 import { initSocket, getSocket } from "../../../api/socketClient";
 import { useAuthStore } from "../../../store/useAuthStore";
+import { useRescueStore } from "../../../store/Userescuestore";
 
 export const useMechanicSocket = () => {
   const user = useAuthStore((state) => state.user);
   const [isSocketReady, setIsSocketReady] = useState(false);
   const [customerRequests, setCustomerRequests] = useState<any[]>([]);
-  const [activeCustomer, setActiveCustomer] = useState<any>(null);
-  const [customerLocation, setCustomerLocation] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-  const [isOnTheWay, setIsOnTheWay] = useState(false);
-  const [isArrived, setIsArrived] = useState(false);
-  const [completedFees, setCompletedFees] = useState<{
-    rescue_fee: number;
-    service_fee: number;
-  } | null>(null);
 
-  // ✅ FIX #1: Use a ref to track activeCustomer inside socket listeners
-  // This prevents useEffect from re-running (and re-registering listeners)
-  // every time activeCustomer changes — fixes duplicate/missed events
+  const {
+    activeCustomer,
+    isOnTheWay,
+    isMechanicArrived: isArrived,
+    customerLocation,
+    completedFees,
+    setActiveCustomer,
+    setIsOnTheWay,
+    setIsMechanicArrived,
+    setCustomerLocation,
+    setCompletedFees,
+    resetMechanicRescue,
+  } = useRescueStore();
+
   const activeCustomerRef = useRef<any>(null);
-
-  // Keep ref in sync with state
   useEffect(() => {
     activeCustomerRef.current = activeCustomer;
   }, [activeCustomer]);
@@ -31,7 +30,6 @@ export const useMechanicSocket = () => {
   useEffect(() => {
     if (!user?.user_id) return;
 
-    // ✅ FIX #2: Only depends on user_id — socket listeners registered ONCE
     const socket = initSocket();
 
     const handleConnect = () => {
@@ -66,7 +64,6 @@ export const useMechanicSocket = () => {
 
     socket.on("customer_location_update", (data) => {
       console.log("Customer location update:", data);
-      // ✅ Use ref here instead of activeCustomer state — no stale closure
       if (activeCustomerRef.current?.customerId === data.customerId) {
         setCustomerLocation({ latitude: data.lat, longitude: data.lng });
       }
@@ -74,12 +71,8 @@ export const useMechanicSocket = () => {
 
     socket.on("customer_cancelled", (data) => {
       console.log("Customer cancelled:", data);
-      // ✅ Use ref here too
       if (activeCustomerRef.current?.customerId === data.customerId) {
-        setActiveCustomer(null);
-        setCustomerLocation(null);
-        setIsOnTheWay(false);
-        setIsArrived(false);
+        resetMechanicRescue();
       }
       setCustomerRequests((prev) =>
         prev.filter((req) => req.customerId !== data.customerId)
@@ -102,7 +95,7 @@ export const useMechanicSocket = () => {
       socket.off("customer_cancelled");
       socket.off("job_completed");
     };
-  }, [user?.user_id]); // ✅ No more activeCustomer here — listeners registered once lang
+  }, [user?.user_id]); //Once lang — no activeCustomer in deps
 
   const acceptRequest = (customer: any) => {
     if (!isSocketReady) throw new Error("Socket not ready");
@@ -117,7 +110,7 @@ export const useMechanicSocket = () => {
     setActiveCustomer(customer);
     setCustomerLocation({ latitude: customer.lat, longitude: customer.lng });
     setIsOnTheWay(true);
-    setIsArrived(false);
+    setIsMechanicArrived(false);
     setCustomerRequests((prev) =>
       prev.filter((req) => req.customerId !== customer.customerId)
     );
@@ -148,11 +141,7 @@ export const useMechanicSocket = () => {
       completedAt: new Date().toISOString(),
     });
 
-    setActiveCustomer(null);
-    setCustomerLocation(null);
-    setIsOnTheWay(false);
-    setIsArrived(false);
-
+    resetMechanicRescue();
     console.log("Finished job");
   };
 
@@ -164,7 +153,7 @@ export const useMechanicSocket = () => {
       mechanicId: user?.user_id,
       status: "arrived",
     });
-    setIsArrived(true);
+    setIsMechanicArrived(true);
     console.log("Sent update_status: arrived");
   };
 
