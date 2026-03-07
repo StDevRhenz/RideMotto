@@ -10,6 +10,8 @@ const customerRequests = new Map<string, {
   problemType?: string | null;  // ✅
   vehicleType?: string | null;  // ✅
   vehicleUnit?: string | null;  // ✅
+  problemImageUrl?: string | null;  // ✅
+  customerName?: string | null;     // ✅
   distance?: number;
 }>();
 
@@ -34,6 +36,8 @@ export const customerRequestService = {
         problemType: data.problem_type || null,
         vehicleType: data.vehicle_type || null,
         vehicleUnit: data.vehicle_unit || null,
+        problemImageUrl: data.problem_image_url || null,  // ✅
+        customerName: data.customer_name || null,         // ✅
         distance: 0,
       });
 
@@ -47,6 +51,8 @@ export const customerRequestService = {
         problemType: data.problem_type || null,
         vehicleType: data.vehicle_type || null,
         vehicleUnit: data.vehicle_unit || null,
+        problemImageUrl: data.problem_image_url || null,  // ✅
+        customerName: data.customer_name || null,         // ✅
         tracking_id: data.tracking_id || null,
         distance: 0,
       };

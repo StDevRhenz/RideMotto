@@ -22,7 +22,8 @@ export interface CustomerRequestData {
   problem_type?: string;        // ✅
   vehicle_type?: string;        // ✅
   vehicle_unit?: string;        // ✅
-  problem_image_url?: string;   // ✅
+  problem_image_url?: string | null;  // ✅
+  customer_name?: string | null;      // ✅
   tracking_id?: number;        
 }
 
@@ -45,13 +46,16 @@ export interface CancelRequestData {
 }
 
 export interface FinishJobData {
-  customerId: string;
+  customerId: string | number;
   mechanicId: string | number;
-  trackingId?: number;
+  trackingId?: number | null;
   paymentMethod: string;
   paymentStatus: string;
-  rescueFee: string;
-  mechanicName: string;
+  serviceFee: string;       // ✅ dati rescueFee
+  mechanicLat?: number;     // ✅ para sa haversine
+  mechanicLng?: number;     // ✅
+  mechanicName?: string;
+  completedAt?: string;
 }
 
 export interface UpdateStatusData {
@@ -84,6 +88,8 @@ export interface CustomerRequestBroadcast {
   problemType?: string | null;
   vehicleType?: string | null;
   vehicleUnit?: string | null;
+  problemImageUrl?: string | null;  // ✅
+  customerName?: string | null;     // ✅
   tracking_id?: number | null; // ✅
   distance: number;
 }

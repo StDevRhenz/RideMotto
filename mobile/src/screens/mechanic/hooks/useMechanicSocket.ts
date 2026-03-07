@@ -2,10 +2,6 @@ import { useState, useEffect } from "react";
 import { initSocket, getSocket } from "../../../api/socketClient";
 import { useAuthStore } from "../../../store/useAuthStore";
 
-/**
- * Custom hook for mechanic socket operations
- * Handles connection, registration, and mechanic-specific events
- */
 export const useMechanicSocket = () => {
   const user = useAuthStore((state) => state.user);
   const [isSocketReady, setIsSocketReady] = useState(false);
@@ -16,18 +12,19 @@ export const useMechanicSocket = () => {
     longitude: number;
   } | null>(null);
   const [isOnTheWay, setIsOnTheWay] = useState(false);
+  const [isArrived, setIsArrived] = useState(false);               // ✅ para sa Finish Job visibility
+  const [completedFees, setCompletedFees] = useState<{            // ✅ para ipakita rescue fee after submit
+    rescue_fee: number;
+    service_fee: number;
+  } | null>(null);
 
-  // Initialize socket and register user
   useEffect(() => {
     if (!user?.user_id) return;
 
     const socket = initSocket();
 
-    // Handle connection
     const handleConnect = () => {
       setIsSocketReady(true);
-      
-      // Register as mechanic
       socket.emit("user_register", {
         userId: user.user_id,
         role: "mechanic",
@@ -35,13 +32,11 @@ export const useMechanicSocket = () => {
       console.log("📋 Mechanic registered:", user.user_id);
     };
 
-    // Handle disconnect
     const handleDisconnect = () => {
       setIsSocketReady(false);
       console.log("❌ Mechanic socket disconnected");
     };
 
-    // If already connected, register immediately
     if (socket.connected) {
       handleConnect();
     } else {
@@ -50,63 +45,56 @@ export const useMechanicSocket = () => {
 
     socket.on("disconnect", handleDisconnect);
 
-    // Listen for new customer requests
     socket.on("new_customer_request", (data) => {
       console.log("🆕 New customer request:", data);
       setCustomerRequests((prev) => {
-        // Prevent duplicates
-        if (prev.some((req) => req.customerId === data.customerId)) {
-          return prev;
-        }
+        if (prev.some((req) => req.customerId === data.customerId)) return prev;
         return [...prev, data];
       });
     });
 
-    // Listen for customer location updates
     socket.on("customer_location_update", (data) => {
       console.log("📍 Customer location update:", data);
-      
-      // Update location if this is the active customer
       if (activeCustomer && activeCustomer.customerId === data.customerId) {
-        setCustomerLocation({
-          latitude: data.lat,
-          longitude: data.lng,
-        });
+        setCustomerLocation({ latitude: data.lat, longitude: data.lng });
       }
     });
 
-    // Listen for customer cancellation
     socket.on("customer_cancelled", (data) => {
       console.log("❌ Customer cancelled:", data);
-      
-      // If active customer cancelled, reset
       if (activeCustomer?.customerId === data.customerId) {
         setActiveCustomer(null);
         setCustomerLocation(null);
         setIsOnTheWay(false);
+        setIsArrived(false);  // ✅ reset
       }
-
-      // Remove from requests list
       setCustomerRequests((prev) =>
         prev.filter((req) => req.customerId !== data.customerId)
       );
     });
 
-    // Cleanup on unmount
+    // ✅ Listen for job_completed — para makita ng mechanic ang rescue fee
+    socket.on("job_completed", (data) => {
+      console.log("✅ Job completed data:", data);
+      console.log("✅ Job completed FULL DATA:", JSON.stringify(data));
+      setCompletedFees({
+        rescue_fee: data.rescueFee ?? 0,
+        service_fee: data.serviceFee ?? 0,
+      });
+    });
+
     return () => {
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
       socket.off("new_customer_request");
       socket.off("customer_location_update");
       socket.off("customer_cancelled");
+      socket.off("job_completed");  // ✅
     };
   }, [user?.user_id, activeCustomer]);
 
-  // Accept customer request
   const acceptRequest = (customer: any) => {
-    if (!isSocketReady) {
-      throw new Error("Socket not ready");
-    }
+    if (!isSocketReady) throw new Error("Socket not ready");
 
     const socket = getSocket();
     socket.emit("accept_job", {
@@ -116,13 +104,9 @@ export const useMechanicSocket = () => {
     });
 
     setActiveCustomer(customer);
-    setCustomerLocation({
-      latitude: customer.lat,
-      longitude: customer.lng,
-    });
+    setCustomerLocation({ latitude: customer.lat, longitude: customer.lng });
     setIsOnTheWay(true);
-
-    // Remove from requests list
+    setIsArrived(false);  // ✅ reset when new job accepted
     setCustomerRequests((prev) =>
       prev.filter((req) => req.customerId !== customer.customerId)
     );
@@ -130,56 +114,52 @@ export const useMechanicSocket = () => {
     console.log("✅ Accepted job for customer:", customer.customerId);
   };
 
-
-  // Finish job
   const finishJob = (paymentData: {
     paymentMethod: string;
     paymentStatus: string;
-    rescueFee: string;
+    serviceFee: string;
+    mechanicLat?: number;
+    mechanicLng?: number;
   }) => {
-    if (!isSocketReady) {
-      throw new Error("Socket not ready");
-    }
+    if (!isSocketReady) throw new Error("Socket not ready");
 
     const socket = getSocket();
-
     socket.emit("finish_job", {
       customerId: activeCustomer?.customerId,
       mechanicId: user?.user_id,
-      trackingId: activeCustomer?.trackingId,
+      trackingId: activeCustomer?.tracking_id,
       paymentMethod: paymentData.paymentMethod,
       paymentStatus: paymentData.paymentStatus,
-      rescueFee: paymentData.rescueFee,
+      serviceFee: paymentData.serviceFee,
+      mechanicLat: paymentData.mechanicLat,
+      mechanicLng: paymentData.mechanicLng,
       mechanicName: user?.userName,
       completedAt: new Date().toISOString(),
     });
 
-    // Reset state
     setActiveCustomer(null);
     setCustomerLocation(null);
     setIsOnTheWay(false);
+    setIsArrived(false);  // ✅ reset
 
     console.log("✅ Finished job");
   };
 
-  // Manual update_status (arrived)
+  // ✅ updateStatusArrived — set isArrived to true
   const updateStatusArrived = () => {
-    if (!isSocketReady || !activeCustomer) {
-      throw new Error("Socket not ready or no active customer");
-    }
+    if (!isSocketReady || !activeCustomer) throw new Error("Socket not ready or no active customer");
     const socket = getSocket();
     socket.emit("update_status", {
       customerId: activeCustomer.customerId,
       mechanicId: user?.user_id,
       status: "arrived",
     });
+    setIsArrived(true);  // ✅ ipakita na ang Finish Job button
     console.log("📡 Sent update_status: arrived");
   };
 
-  // Send location update
   const sendLocation = (lat: number, lng: number) => {
     if (!isSocketReady || !isOnTheWay) return;
-
     const socket = getSocket();
     socket.emit("send_location", {
       mechanicId: user?.user_id,
@@ -195,10 +175,11 @@ export const useMechanicSocket = () => {
     activeCustomer,
     customerLocation,
     isOnTheWay,
+    isArrived,        // ✅
+    completedFees,    // ✅
     acceptRequest,
     finishJob,
     sendLocation,
     updateStatusArrived,
   };
 };
-

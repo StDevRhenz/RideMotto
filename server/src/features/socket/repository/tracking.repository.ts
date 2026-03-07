@@ -161,6 +161,7 @@ export async function createRescuePayment(
 export async function updateRescuePayment(data: {
   tracking_id: number;
   rescue_fee: number;
+  service_fee: number;      // ✅ dagdag
   payment_method: string;
   payment_status: string;
 }): Promise<any | null> {
@@ -168,14 +169,16 @@ export async function updateRescuePayment(data: {
     const query = `
       UPDATE rescue_payments
       SET rescue_fee = $1,
-          payment_method = $2,
-          payment_status = $3,
+          service_fee = $2,
+          payment_method = $3,
+          payment_status = $4,
           paid_at = NOW()
-      WHERE tracking_id = $4
+      WHERE tracking_id = $5
       RETURNING *
     `;
     const result = await pool.query(query, [
       data.rescue_fee,
+      data.service_fee,      // ✅
       data.payment_method,
       data.payment_status,
       data.tracking_id,

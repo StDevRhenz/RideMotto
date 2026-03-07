@@ -11,33 +11,28 @@ export const handleJobCompletion = async (
     const result = await jobCompletionService.processCompletion(socket.id, data);
 
     if (result.success) {
-      // Notify customer
       io.emit("job_completed", {
         customerId: data.customerId,
         mechanicId: data.mechanicId,
-        paymentMethod: data.paymentMethod, // Idagdag ito
-        paymentStatus: data.paymentStatus, // Idagdag ito
-        rescueFee: data.rescueFee, // Idagdag ito
-        mechanicName: data.mechanicName, // Idagdag ito
-        // trackinId: data.trackingId, // Idagdag ito
+        paymentMethod: data.paymentMethod,
+        paymentStatus: data.paymentStatus,
+        rescueFee: result.data?.rescue_fee ?? 0,        // ✅ backend computed na
+        serviceFee: result.data?.service_fee ?? 0,      // ✅ dagdag
+        mechanicName: data.mechanicName,
         trackingId: data.trackingId,
         message: "Mechanic has completed the job!",
       });
 
-      // Also emit status update (completed)
       io.emit("tracking_status_update", {
         customerId: data.customerId,
         mechanicId: data.mechanicId,
         status: "Completed",
       });
     } else {
-      socket.emit("error", { 
-        message: result.message || "Failed to complete job" 
-      });
+      socket.emit("error", { message: result.message || "Failed to complete job" });
     }
   } catch (error: any) {
     console.error("Error handling job completion:", error);
     socket.emit("error", { message: "Internal server error" });
   }
 };
-

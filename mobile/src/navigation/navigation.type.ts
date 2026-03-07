@@ -24,7 +24,8 @@ export type RootStackParams = {
     tracking_id: string | number;
     payment_method?: string;
     payment_status?: string;
-    rescue_fee?: string;
+    rescue_fee?: string | number;
+    service_fee?: string | number;
     mechanic_name?: string;
     // shop_name?: string;
   };
