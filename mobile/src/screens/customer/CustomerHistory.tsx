@@ -28,6 +28,10 @@ const CustomerHistory = () => {
   const [filterStatus, setFilterStatus] = useState<string>('All');
   const [refreshing, setRefreshing] = useState(false);
 
+
+  const [selectedRescue, setSelectedRescue] = useState<RescueHistoryRecord | null>(null);
+  const [rescueModalVisible, setRescueModalVisible] = useState<boolean>(false);
+
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(":");
     let hour = parseInt(hourStr, 10);
@@ -71,6 +75,12 @@ const CustomerHistory = () => {
   const openModal = (appointment: IGetAppointmentUserResponse) => {
     setSelectedAppointment(appointment);
     setModalVisible(true);
+  };
+
+
+  const openRescueModal = (rescue: RescueHistoryRecord) => {
+    setSelectedRescue(rescue);
+    setRescueModalVisible(true);
   };
 
   const onRefresh = async () => {
@@ -153,7 +163,7 @@ const CustomerHistory = () => {
   };
 
   const isRescueTab = filterStatus === 'Rescue Transaction';
-  const showRescue = isRescueTab || filterStatus === 'All'; // ✅ show rescue on All tab too
+  const showRescue = isRescueTab || filterStatus === 'All';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -205,9 +215,7 @@ const CustomerHistory = () => {
           const svcs = getServices(item);
           const isMultiple = svcs.length > 1;
           const totalPrice = getTotalPrice(item);
-          const cardTitle = isMultiple
-            ? `Custom Package`
-            : svcs[0]?.name ?? item.service_name;
+          const cardTitle = isMultiple ? `Custom Package` : svcs[0]?.name ?? item.service_name;
 
           return (
             <TouchableOpacity key={index} style={styles.card} onPress={() => openModal(item)}>
@@ -215,9 +223,7 @@ const CustomerHistory = () => {
                 <View style={{ flex: 1, marginRight: 8 }}>
                   <Text style={styles.cardTitle}>
                     {cardTitle}
-                    {isMultiple && (
-                      <Text style={styles.cardMultiTag}> ({svcs.length} services)</Text>
-                    )}
+                    {isMultiple && <Text style={styles.cardMultiTag}> ({svcs.length} services)</Text>}
                   </Text>
                   {isMultiple && (
                     <Text style={styles.cardServiceList} numberOfLines={2}>
@@ -241,7 +247,6 @@ const CustomerHistory = () => {
                   {item.status}
                 </Text>
               </View>
-
               {item.status === 'Pending' && (
                 <TouchableOpacity style={styles.scheduledButton} onPress={() => cancelBooking(item)}>
                   <Text style={styles.cancelButtonText}>Request Cancel →</Text>
@@ -261,47 +266,55 @@ const CustomerHistory = () => {
           );
         })}
 
-        {/* ✅ Rescue Transactions — visible on both 'All' and 'Rescue Transaction' tabs */}
+        {/* ✅ Rescue Transactions */}
         {showRescue && (
           <>
-            {/* Separator label only on All tab */}
             {filterStatus === 'All' && rescueHistory.length > 0 && (
-              <Text style={[styles.subHeader, { marginTop: 8 }]}>Rescue Transactions</Text>
+              <Text style={[styles.subHeader, {}]}>Rescue Transactions</Text>
             )}
-
             {loadingRescue && <ActivityIndicator size="small" style={{ marginVertical: 10 }} />}
-
             {!loadingRescue && isRescueTab && rescueHistory.length === 0 && (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyText}>No rescue transactions</Text>
               </View>
             )}
 
+            {/* ✅ Rescue Card — clickable na */}
             {rescueHistory.map((rescue) => (
-              <View key={rescue.tracking_id} style={styles.card}>
+              <TouchableOpacity
+                key={rescue.tracking_id}
+                style={styles.card}
+                onPress={() => openRescueModal(rescue)}
+              >
                 <View style={styles.cardHeader}>
                   <View>
+                    <Text style={styles.cardTitle}>
+                      {rescue.vehicle_type || 'Vehicle'} — {rescue.vehicle_unit || 'N/A'}
+                    </Text>
                     <Text style={styles.cardDate}>{formatDate(rescue.updated_at)}</Text>
                   </View>
-                  <Text style={[styles.cardStatus, { backgroundColor: '#2563eb', color: 'white', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }]}>
+                  <Text style={[styles.cardStatus, {
+                    backgroundColor: '#2563eb', color: 'white',
+                    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12
+                  }]}>
                     Completed
                   </Text>
                 </View>
                 <Text style={{ fontSize: 12, marginTop: 4 }}>
+                  🔧 {rescue.problem_type || rescue.problem_description || 'N/A'}
+                </Text>
+                <Text style={{ fontSize: 12, marginTop: 4 }}>
                   Mechanic: {rescue.mechanic_firstname && rescue.mechanic_lastname
                     ? `${rescue.mechanic_firstname} ${rescue.mechanic_lastname}` : 'N/A'}
                 </Text>
-                {rescue.mechanic_specialty && (
-                  <Text style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
-                    Specialty: {rescue.mechanic_specialty}
-                  </Text>
-                )}
-                <Text style={{ fontSize: 12, marginTop: 6 }}>Problem: {rescue.problem_description || 'No description'}</Text>
-                <Text style={{ fontSize: 12, marginTop: 6 }}>Rescue Fee: ₱ {rescue.rescue_fee ?? 0}</Text>
-                <Text style={{ fontSize: 11, marginTop: 4, color: rescue.payment_status === 'paid' ? 'green' : '#ef4444' }}>
-                  Payment Status: {rescue.payment_status || 'unpaid'}
+                <Text style={{ fontSize: 12, marginTop: 4 }}>
+                  Rescue Fee: ₱{rescue.rescue_fee ?? 0}
                 </Text>
-              </View>
+                <Text style={{ fontSize: 11, marginTop: 4, color: rescue.payment_status === 'paid' ? 'green' : '#ef4444' }}>
+                  Payment: {rescue.payment_status || 'unpaid'}
+                </Text>
+                <Text style={{ fontSize: 11, marginTop: 4, color: '#6b7280' }}>Tap to view details →</Text>
+              </TouchableOpacity>
             ))}
           </>
         )}
@@ -309,32 +322,19 @@ const CustomerHistory = () => {
         <Text style={styles.footer}></Text>
       </ScrollView>
 
-      {/* Appointment Details Modal */}
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
-      >
+      {/* Appointment Modal */}
+      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContainer, { maxHeight: '85%' }]}>
             <Text style={styles.modalTitle}>Appointment Details</Text>
-
-            <ScrollView
-              contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 4 }}
-              showsVerticalScrollIndicator
-            >
+            <ScrollView contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 4 }} showsVerticalScrollIndicator>
               {selectedAppointment && (() => {
                 const svcs = getServices(selectedAppointment);
                 const isMultiple = svcs.length > 1;
                 const total = getTotalPrice(selectedAppointment);
-
                 return (
                   <>
-                    <Text style={styles.modalLabel}>
-                      {isMultiple ? 'Services (Custom Package):' : 'Service:'}
-                    </Text>
-
+                    <Text style={styles.modalLabel}>{isMultiple ? 'Services (Custom Package):' : 'Service:'}</Text>
                     {isMultiple ? (
                       svcs.map((s, i) => (
                         <View key={i} style={styles.modalServiceRow}>
@@ -345,34 +345,24 @@ const CustomerHistory = () => {
                     ) : (
                       <Text style={styles.modalValue}>{svcs[0]?.name ?? selectedAppointment.service_name}</Text>
                     )}
-
                     <Text style={styles.modalLabel}>Total Price:</Text>
-                    <Text style={[styles.modalValue, { color: '#2F398A', fontWeight: '700' }]}>
-                      ₱{formatPrice(total)}
-                    </Text>
-
+                    <Text style={[styles.modalValue, { color: '#2F398A', fontWeight: '700' }]}>₱{formatPrice(total)}</Text>
                     <Text style={styles.modalLabel}>Mechanic:</Text>
                     <Text style={styles.modalValue}>
                       {selectedAppointment.mechanic_firstname && selectedAppointment.mechanic_lastname
                         ? `${selectedAppointment.mechanic_firstname} ${selectedAppointment.mechanic_lastname}`
                         : "Any mechanic"}
                     </Text>
-
                     <Text style={styles.modalLabel}>Schedule:</Text>
                     <Text style={styles.modalValue}>
-                      {formatDate(selectedAppointment.schedule_date)}{' '}
-                      {formatTimeToAMPM(selectedAppointment.schedule_time)}
+                      {formatDate(selectedAppointment.schedule_date)}{' '}{formatTimeToAMPM(selectedAppointment.schedule_time)}
                     </Text>
-
                     <Text style={styles.modalLabel}>Status:</Text>
                     <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
-
                     <Text style={styles.modalLabel}>Payment Method:</Text>
                     <Text style={styles.modalValue}>{selectedAppointment.payment_method || "N/A"}</Text>
-
                     <Text style={styles.modalLabel}>Payment Status:</Text>
                     <Text style={styles.modalValue}>{selectedAppointment.payment_status || "Unpaid"}</Text>
-
                     {selectedAppointment.proof_image_url && (
                       <>
                         <Text style={styles.modalLabel}>Proof of Payment:</Text>
@@ -383,15 +373,93 @@ const CustomerHistory = () => {
                         />
                       </>
                     )}
-
                     <Text style={styles.modalLabel}>Created At:</Text>
                     <Text style={styles.modalValue}>{formatDate(selectedAppointment.created_at)}</Text>
                   </>
                 );
               })()}
             </ScrollView>
-
             <TouchableOpacity style={styles.modalCloseButton} onPress={() => setModalVisible(false)}>
+              <Text style={styles.modalCloseText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ✅ Rescue Details Modal */}
+      <Modal visible={rescueModalVisible} transparent animationType="fade" onRequestClose={() => setRescueModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContainer, { maxHeight: '90%' }]}>
+            <Text style={styles.modalTitle}>Rescue Details</Text>
+            <ScrollView contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 4 }} showsVerticalScrollIndicator>
+              {selectedRescue && (
+                <>
+                  <Text style={styles.modalLabel}>Vehicle Type:</Text>
+                  <Text style={styles.modalValue}>{selectedRescue.vehicle_type || 'N/A'}</Text>
+
+                  <Text style={styles.modalLabel}>Vehicle Unit:</Text>
+                  <Text style={styles.modalValue}>{selectedRescue.vehicle_unit || 'N/A'}</Text>
+
+                  <Text style={styles.modalLabel}>Problem Type:</Text>
+                  <Text style={styles.modalValue}>{selectedRescue.problem_type || 'N/A'}</Text>
+
+                  <Text style={styles.modalLabel}>Problem Description:</Text>
+                  <Text style={styles.modalValue}>{selectedRescue.problem_description || 'No description'}</Text>
+
+                  {/* ✅ Problem Image */}
+                  {selectedRescue.problem_image_url && (
+                    <>
+                      <Text style={styles.modalLabel}>Problem Photo:</Text>
+                      <Image
+                        source={{ uri: `${BASE_URL}${selectedRescue.problem_image_url}` }}
+                        style={{ width: '100%', height: 200, marginVertical: 8, borderRadius: 10 }}
+                        resizeMode="cover"
+                      />
+                    </>
+                  )}
+
+                  <Text style={styles.modalLabel}>Mechanic:</Text>
+                  <Text style={styles.modalValue}>
+                    {selectedRescue.mechanic_firstname && selectedRescue.mechanic_lastname
+                      ? `${selectedRescue.mechanic_firstname} ${selectedRescue.mechanic_lastname}` : 'N/A'}
+                  </Text>
+
+                  {selectedRescue.mechanic_specialty && (
+                    <>
+                      <Text style={styles.modalLabel}>Specialty:</Text>
+                      <Text style={styles.modalValue}>{selectedRescue.mechanic_specialty}</Text>
+                    </>
+                  )}
+
+                  {selectedRescue.mechanic_phone && (
+                    <>
+                      <Text style={styles.modalLabel}>Mechanic Phone:</Text>
+                      <Text style={styles.modalValue}>{selectedRescue.mechanic_phone}</Text>
+                    </>
+                  )}
+
+                  <Text style={styles.modalLabel}>Rescue Fee:</Text>
+                  <Text style={[styles.modalValue, { color: '#2F398A', fontWeight: '700' }]}>
+                    ₱{selectedRescue.rescue_fee ?? 0}
+                  </Text>
+
+                  <Text style={styles.modalLabel}>Payment Method:</Text>
+                  <Text style={styles.modalValue}>{selectedRescue.payment_method || 'N/A'}</Text>
+
+                  <Text style={styles.modalLabel}>Payment Status:</Text>
+                  <Text style={[styles.modalValue, {
+                    color: selectedRescue.payment_status === 'paid' ? 'green' : '#ef4444',
+                    fontWeight: '600'
+                  }]}>
+                    {selectedRescue.payment_status || 'unpaid'}
+                  </Text>
+
+                  <Text style={styles.modalLabel}>Date:</Text>
+                  <Text style={styles.modalValue}>{formatDate(selectedRescue.updated_at)}</Text>
+                </>
+              )}
+            </ScrollView>
+            <TouchableOpacity style={styles.modalCloseButton} onPress={() => setRescueModalVisible(false)}>
               <Text style={styles.modalCloseText}>Close</Text>
             </TouchableOpacity>
           </View>
