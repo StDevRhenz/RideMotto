@@ -5,6 +5,11 @@ export const requestAssistanceController = async (req: Request, res: Response) =
   try {
     const data = req.body;
 
+
+    if (req.file) {
+      data.problem_image_url = `/uploads/tracking/${req.file.filename}`;
+    }
+
     const requestAssistResult = await requestAssistanceService(data);
 
     if (!requestAssistResult.success) {
@@ -19,4 +24,3 @@ export const requestAssistanceController = async (req: Request, res: Response) =
     });
   }
 };
-

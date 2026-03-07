@@ -18,7 +18,12 @@ export interface CustomerRequestData {
   customer_id: number;
   customer_lat: number;
   customer_long: number;
-  problem_description: string;
+  problem_description?: string;
+  problem_type?: string;        // ✅
+  vehicle_type?: string;        // ✅
+  vehicle_unit?: string;        // ✅
+  problem_image_url?: string;   // ✅
+  tracking_id?: number;        
 }
 
 export interface MechanicAcceptData {
@@ -76,6 +81,9 @@ export interface CustomerRequestBroadcast {
   lat: number;
   lng: number;
   problem: string;
-  distance?: number;
+  problemType?: string | null;
+  vehicleType?: string | null;
+  vehicleUnit?: string | null;
+  tracking_id?: number | null; // ✅
+  distance: number;
 }
-

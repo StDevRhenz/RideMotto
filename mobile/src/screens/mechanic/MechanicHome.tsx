@@ -260,37 +260,54 @@ const MechanicHome = () => {
       {customerRequests.length > 0 && !showInfo && (
         <View style={styles.requestsContainer}>
           {customerRequests.map((req, idx) => (
-            <View key={req.customerId || idx} style={styles.requestCard}>
-              <View style={styles.requestInfo}>
-                <Text style={styles.requestTitle}>New Request #{idx + 1}</Text>
-                <Text style={styles.requestDetails}>{req.problem}</Text>
-                <Text style={styles.requestDistance}>
-                  📍 {req.distance?.toFixed(2) || "N/A"} km away
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.acceptButton, !isSocketReady && styles.disabledButton]}
-                onPress={() => handleAcceptRequest(req)}
-                disabled={!isSocketReady}
-              >
-                <Text style={styles.acceptText}>Accept</Text>
-              </TouchableOpacity>
-            </View>
+<View key={req.customerId || idx} style={styles.requestCard}>
+  <View style={styles.requestInfo}>
+    <Text style={styles.requestTitle}>New Request #{idx + 1}</Text>
+    
+    {/* ✅ Bagong fields */}
+    {req.vehicleType && (
+      <Text style={styles.requestDetails}>
+        🚗 {req.vehicleType} — {req.vehicleUnit || "N/A"}
+      </Text>
+    )}
+    <Text style={styles.requestDetails}>
+      🔧 {req.problemType || req.problem}
+    </Text>
+    {req.problem && req.problemType && req.problem !== req.problemType && (
+      <Text style={styles.requestDetails}>💬 {req.problem}</Text>
+    )}
+    <Text style={styles.requestDistance}>
+      📍 {req.distance?.toFixed(2) || "N/A"} km away
+    </Text>
+  </View>
+  <TouchableOpacity
+    style={[styles.acceptButton, !isSocketReady && styles.disabledButton]}
+    onPress={() => handleAcceptRequest(req)}
+    disabled={!isSocketReady}
+  >
+    <Text style={styles.acceptText}>Accept</Text>
+  </TouchableOpacity>
+</View>
           ))}
         </View>
       )}
 
       {showInfo && activeCustomer && (
         <Animated.View style={[styles.bottomInfo, { transform: [{ translateY: slideAnim }] }]}>
-          <View style={styles.mechanicRow}>
-            <LogoRider style={styles.logo} />
-            <View style={styles.mechanicDetails}>
-              <Text style={styles.mechanicName}>{activeCustomer.problem}</Text>
-              <Text style={styles.mechanicShop}>
-                📍 {activeCustomer.lat.toFixed(4)}, {activeCustomer.lng.toFixed(4)}
-              </Text>
-            </View>
+        <View style={styles.mechanicRow}>
+          <LogoRider style={styles.logo} />
+          <View style={styles.mechanicDetails}>
+            <Text style={styles.mechanicName}>
+              {activeCustomer.vehicleType} — {activeCustomer.vehicleUnit}
+            </Text>
+            <Text style={styles.mechanicShop}>
+              🔧 {activeCustomer.problemType || activeCustomer.problem}
+            </Text>
+            <Text style={styles.mechanicShop}>
+              📍 {activeCustomer.lat.toFixed(4)}, {activeCustomer.lng.toFixed(4)}
+            </Text>
           </View>
+        </View>
 
           <TouchableOpacity style={styles.cancelButton} onPress={updateStatusArrived}>
             <Text style={styles.cancelText}>Mark as Arrived</Text>

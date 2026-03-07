@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { initSocket, getSocket } from "../../../../api/socketClient";
 import { useAuthStore } from "../../../../store/useAuthStore";
+import { requestAssistanceService } from "../../../../services/trackingService";
 
 /**
  * Custom hook for customer socket operations
@@ -107,22 +108,48 @@ export const useCustomerSocket = (
   }, [user?.user_id, onStatusUpdate]);
 
   // Request assistance
-  const requestAssistance = (lat: number, lng: number, problem?: string) => {
-    if (!isSocketReady) {
-      throw new Error("Socket not ready");
-    }
+const requestAssistance = async (
+  lat: number,
+  lng: number,
+  problem?: string,
+  details?: {
+    vehicleType: string;
+    vehicleUnit: string;
+    problemType: string;
+    problemImage: string | null;
+  }
+) => {
+  if (!isSocketReady) throw new Error("Socket not ready");
 
-    const socket = getSocket();
-    socket.emit("customer_request", {
-      customer_id: user?.user_id,
-      customer_lat: lat,
-      customer_long: lng,
-      problem_description: problem || "Need roadside assistance",
-    });
+  // ✅ Step 1 — REST API (INSERT to DB + image upload)
+  const result = await requestAssistanceService({
+    customer_id: Number(user?.user_id),
+    customer_lat: lat,
+    customer_long: lng,
+    problem_description: problem || "Need roadside assistance",
+    problem_type: details?.problemType || null,
+    vehicle_type: details?.vehicleType || null,
+    vehicle_unit: details?.vehicleUnit || null,
+  }, details?.problemImage || null);
 
-    setIsWaitingForMechanic(true);
-    console.log("📡 Request sent");
-  };
+  console.log("✅ REST API result:", result);
+
+  // ✅ Step 2 — Socket emit (broadcast lang, walang DB insert)
+  const socket = getSocket();
+  socket.emit("customer_request", {
+    customer_id: user?.user_id,
+    customer_lat: lat,
+    customer_long: lng,
+    problem_description: problem || "Need roadside assistance",
+    problem_type: details?.problemType || null,
+    vehicle_type: details?.vehicleType || null,
+    vehicle_unit: details?.vehicleUnit || null,
+    tracking_id: result?.tracking?.tracking_id, // ✅ galing REST API
+  });
+
+  setIsWaitingForMechanic(true);
+  console.log("📡 Request sent:", details);
+};
 
   // Cancel request
   const cancelRequest = () => {

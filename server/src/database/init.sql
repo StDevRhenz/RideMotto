@@ -123,12 +123,16 @@ CREATE TABLE IF NOT EXISTS tracking (
     mechanic_id INT REFERENCES users(user_id),
     customer_id INT REFERENCES users(user_id),
     staff_id INT REFERENCES users(user_id),
-    status VARCHAR(30) DEFAULT 'en requesting', -- (requesting, en route, arrived, completed)
+    status VARCHAR(30) DEFAULT 'requesting', -- (requesting, en route, arrived, completed)
     mechanic_lat DECIMAL(9,6),
     mechanic_long DECIMAL(9,6),
     customer_lat DECIMAL(9,6),
     customer_long DECIMAL(9,6),
     problem_description TEXT,
+    problem_type VARCHAR(50),        -- (Flat Tire, Dead Battery, Engine Overheating, Car Stalled, Brake Failure, Others)
+    vehicle_type VARCHAR(20),        -- (car, motorcycle)
+    vehicle_unit VARCHAR(100),       -- (Honda Click 125i, Toyota Vios, etc.)
+    problem_image_url TEXT,          -- optional photo upload ng customer
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
 );
@@ -156,8 +160,11 @@ CREATE TABLE IF NOT EXISTS rescue_payments (
     customer_id INT REFERENCES users(user_id),
     mechanic_id INT REFERENCES users(user_id),
     rescue_fee NUMERIC(10,2) NOT NULL,
+    service_fee NUMERIC(10,2) DEFAULT 0,
+    distance_km DECIMAL(10,2),       -- para sa distance-based rescue fee computation
     payment_method VARCHAR(50),
     payment_status VARCHAR(30) DEFAULT 'unpaid',
+    proof_image_url TEXT,            -- GCash proof of payment
     paid_at TIMESTAMP DEFAULT NOW()
 );
 
