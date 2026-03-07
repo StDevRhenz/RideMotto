@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { initSocket, getSocket } from "../../../api/socketClient";
 import { useAuthStore } from "../../../store/useAuthStore";
-import { useRescueStore } from "../../../store/Userescuestore";
+import { useRescueStore } from "../../../store/userescuestore";
 
 export const useMechanicSocket = () => {
   const user = useAuthStore((state) => state.user);
@@ -34,6 +34,7 @@ export const useMechanicSocket = () => {
 
     const handleConnect = () => {
       setIsSocketReady(true);
+      console.log("Mechanic connecting — user_id:", user?.user_id);
       socket.emit("user_register", {
         userId: user.user_id,
         role: "mechanic",
@@ -54,6 +55,16 @@ export const useMechanicSocket = () => {
 
     socket.on("disconnect", handleDisconnect);
 
+    // Session restore — kapag nag-restart ng app at may active job
+    // Backend nag-emit nito kapag nag-register ulit yung mechanic
+    socket.on("rejoin_session", (data) => {
+      if (data.role === "mechanic" && data.activeJob) {
+        console.log("Mechanic rejoined active job:", data.activeJob);
+        // Store may laman na (persist) — basta i-ensure lang na naka-set ang isOnTheWay
+        setIsOnTheWay(true);
+      }
+    });
+
     socket.on("new_customer_request", (data) => {
       console.log("New customer request:", data);
       setCustomerRequests((prev) => {
@@ -63,7 +74,6 @@ export const useMechanicSocket = () => {
     });
 
     socket.on("customer_location_update", (data) => {
-      console.log("Customer location update:", data);
       if (activeCustomerRef.current?.customerId === data.customerId) {
         setCustomerLocation({ latitude: data.lat, longitude: data.lng });
       }
@@ -90,12 +100,13 @@ export const useMechanicSocket = () => {
     return () => {
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
+      socket.off("rejoin_session");
       socket.off("new_customer_request");
       socket.off("customer_location_update");
       socket.off("customer_cancelled");
       socket.off("job_completed");
     };
-  }, [user?.user_id]); //Once lang — no activeCustomer in deps
+  }, [user?.user_id]);
 
   const acceptRequest = (customer: any) => {
     if (!isSocketReady) throw new Error("Socket not ready");
@@ -146,7 +157,8 @@ export const useMechanicSocket = () => {
   };
 
   const updateStatusArrived = () => {
-    if (!isSocketReady || !activeCustomerRef.current) throw new Error("Socket not ready or no active customer");
+    if (!isSocketReady || !activeCustomerRef.current)
+      throw new Error("Socket not ready or no active customer");
     const socket = getSocket();
     socket.emit("update_status", {
       customerId: activeCustomerRef.current.customerId,

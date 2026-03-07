@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { initSocket, getSocket } from "../../../../api/socketClient";
 import { useAuthStore } from "../../../../store/useAuthStore";
-import { useRescueStore } from "../../../../store/Userescuestore";
+import { useRescueStore } from "../../../../store/userescuestore";
 import { requestAssistanceService } from "../../../../services/trackingService";
 
 export const useCustomerSocket = (
@@ -11,7 +11,7 @@ export const useCustomerSocket = (
   const { autoRegister = true } = options || {};
   const user = useAuthStore((state) => state.user);
   const [isSocketReady, setIsSocketReady] = useState(false);
-
+  const [completionData, setCompletionData] = useState<any>(null);
 
   const {
     isWaitingForMechanic,
@@ -25,10 +25,6 @@ export const useCustomerSocket = (
     resetCustomerRescue,
   } = useRescueStore();
 
-  const [completionData, setCompletionData] = useState<any>(null);
-
-  // ✅ Ref for onStatusUpdate — prevents useEffect from re-running
-  // when parent re-renders and passes a new function reference
   const onStatusUpdateRef = useRef(onStatusUpdate);
   useEffect(() => {
     onStatusUpdateRef.current = onStatusUpdate;
@@ -58,11 +54,23 @@ export const useCustomerSocket = (
 
     socket.on("disconnect", handleDisconnect);
 
+    // ✅ Session restore — kapag nag-restart ng app at may assigned mechanic
+    // Backend nag-emit nito kapag nag-register ulit yung customer
+    socket.on("rejoin_session", (data) => {
+      if (data.role === "customer" && data.assignedMechanic) {
+        console.log("Customer rejoined — restoring mechanic:", data.assignedMechanic);
+        setAssignedMechanic(data.assignedMechanic);
+        setIsWaitingForMechanic(false);
+        // ✅ Restore isArrived kapag 'arrived' ang status sa DB
+        if (data.trackingStatus === "arrived") {
+          setIsArrived(true);
+        }
+      }
+    });
+
     socket.on("tracking_status_update", (data) => {
       console.log("tracking_status_update:", data);
-      if (data.status === "arrived") {
-        setIsArrived(true);
-      }
+      if (data.status === "arrived") setIsArrived(true);
       if (onStatusUpdateRef.current) onStatusUpdateRef.current(data);
     });
 
@@ -74,7 +82,6 @@ export const useCustomerSocket = (
     });
 
     socket.on("mechanic_location_update", (data) => {
-      console.log("Mechanic location:", data);
       setMechanicLocation({ latitude: data.lat, longitude: data.lng });
     });
 
@@ -96,12 +103,13 @@ export const useCustomerSocket = (
     return () => {
       socket.off("connect", handleConnect);
       socket.off("disconnect", handleDisconnect);
+      socket.off("rejoin_session");
       socket.off("tracking_status_update");
       socket.off("mechanic_accepted");
       socket.off("mechanic_location_update");
       socket.off("job_completed");
     };
-  }, [user?.user_id]); // Once lang — no onStatusUpdate in deps
+  }, [user?.user_id]);
 
   const requestAssistance = async (
     lat: number,
@@ -116,17 +124,18 @@ export const useCustomerSocket = (
   ) => {
     if (!isSocketReady) throw new Error("Socket not ready");
 
-    const result = await requestAssistanceService({
-      customer_id: Number(user?.user_id),
-      customer_lat: lat,
-      customer_long: lng,
-      problem_description: problem || "Need roadside assistance",
-      problem_type: details?.problemType || null,
-      vehicle_type: details?.vehicleType || null,
-      vehicle_unit: details?.vehicleUnit || null,
-    }, details?.problemImage || null);
-
-    console.log("REST API result:", result);
+    const result = await requestAssistanceService(
+      {
+        customer_id: Number(user?.user_id),
+        customer_lat: lat,
+        customer_long: lng,
+        problem_description: problem || "Need roadside assistance",
+        problem_type: details?.problemType || null,
+        vehicle_type: details?.vehicleType || null,
+        vehicle_unit: details?.vehicleUnit || null,
+      },
+      details?.problemImage || null
+    );
 
     const socket = getSocket();
     socket.emit("customer_request", {
@@ -157,7 +166,12 @@ export const useCustomerSocket = (
   const sendLocation = (lat: number, lng: number) => {
     if (!isSocketReady) return;
     const socket = getSocket();
-    socket.emit("send_location", { customerId: user?.user_id, lat, lng, role: "customer" });
+    socket.emit("send_location", {
+      customerId: user?.user_id,
+      lat,
+      lng,
+      role: "customer",
+    });
   };
 
   return {

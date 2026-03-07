@@ -242,3 +242,34 @@ export async function updateTrackingLocation(
   }
 }
 
+export async function getActiveTrackingByCustomerId(customerId: number): Promise<any | null> {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM tracking
+       WHERE customer_id = $1
+       AND status IN ('en route', 'arrived')
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [customerId]
+    );
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error("Error getting active tracking by customer_id:", error);
+    return null;
+  }
+}
+
+export async function getMechanicInfo(mechanicId: number): Promise<any | null> {
+  try {
+    const result = await pool.query(
+      `SELECT u.user_id, u.firstname, u.lastname, u.phone
+       FROM users u WHERE u.user_id = $1`,
+      [mechanicId]
+    );
+    return result.rows[0] || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+
