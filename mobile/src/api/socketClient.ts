@@ -6,17 +6,21 @@ const SOCKET_URL = `${IP_ADDRESS}`;
 let socket: Socket | null = null;
 const clientId = generateClientId();
 
-/**
- * Initialize socket connection
- * Returns existing socket if already connected
- */
+
 export const initSocket = (): Socket => {
-  // If socket already exists and is connected, return it
+  // Case 1: May socket na at connected — return existing
   if (socket?.connected) {
     return socket;
   }
 
-  // Create new socket connection
+  // Case 2: May socket na pero disconnected — reconnect, huwag gumawa ng bago
+  // Ito yung dating bumabagsak — nagge-generate ng duplicate socket instance
+  if (socket && !socket.connected) {
+    socket.connect();
+    return socket;
+  }
+
+  // Case 3: Wala pang socket — gumawa ng bago
   socket = io(SOCKET_URL, {
     transports: ["websocket"],
     reconnection: true,
@@ -24,17 +28,16 @@ export const initSocket = (): Socket => {
     query: { clientId },
   });
 
-  // Log connection events
   socket.on("connect", () => {
-    console.log("✅ Socket connected! ClientId:", clientId);
+    console.log("Socket connected! ClientId:", clientId);
   });
 
   socket.on("disconnect", () => {
-    console.log("❌ Socket disconnected");
+    console.log("Socket disconnected");
   });
 
   socket.on("error", (error) => {
-    console.error("❌ Socket error:", error);
+    console.error("Socket error:", error);
   });
 
   return socket;
