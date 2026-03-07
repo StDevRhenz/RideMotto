@@ -281,18 +281,18 @@ const MechanicHome = () => {
 
           <View style={styles.panelDivider} />
 
-          {/* Buttons */}
-          {!isArrived && (
+          {/* Buttons — hidden kapag bukas ang Payment Modal */}
+          {!showPaymentModal && !isArrived && (
             <TouchableOpacity style={styles.arrivedButton} onPress={updateStatusArrived}>
               <Text style={styles.buttonText}>Mark as Arrived</Text>
             </TouchableOpacity>
           )}
-          {isArrived && (
+          {!showPaymentModal && isArrived && (
             <View style={styles.arrivedBadge}>
               <Text style={styles.arrivedBadgeText}>Arrived at Customer Location</Text>
             </View>
           )}
-          {isArrived && (
+          {!showPaymentModal && isArrived && (
             <TouchableOpacity style={styles.finishButton} onPress={handleFinishJob}>
               <Text style={styles.buttonText}>Finish Job</Text>
             </TouchableOpacity>
