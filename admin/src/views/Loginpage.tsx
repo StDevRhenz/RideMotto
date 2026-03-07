@@ -31,11 +31,16 @@ const LoginPage: React.FC = () => {
   }, [])
 
   const handleLogin = () => {
-
-  }
-
-  const handleForgotPassword = () => {
-
+    setError('')
+    if (!email || !password) {
+      setError('Please enter your email and password.')
+      return
+    }
+    setIsLoading(true)
+    setTimeout(() => {
+      setIsLoading(false)
+      setError('Invalid credentials. Please try again.')
+    }, 1800)
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -181,7 +186,7 @@ const LoginPage: React.FC = () => {
                     onBlur={() => setFocusedField(null)}
                     onKeyDown={handleKeyDown}
                     placeholder="admin@email.com"
-                    autoComplete="username"
+                    autoComplete="string"
                     autoFocus
                     style={inputStyle('email')}
                   />
@@ -195,18 +200,10 @@ const LoginPage: React.FC = () => {
                     fontSize: 10.5, fontWeight: 600, color: '#374151',
                     letterSpacing: '0.08em', textTransform: 'uppercase' as const,
                   }}>Password</label>
-                  <button
-                    type="button"
-                    onClick={handleForgotPassword}
-                    style={{
-                      background: 'none', border: 'none', padding: 0,
-                      fontSize: 12.5, color: BLUE, cursor: 'pointer',
-                      fontWeight: 500, opacity: 0.8,
-                      fontFamily: "'Sora', 'Segoe UI', sans-serif",
-                    }}
-                  >
-                    Forgot password?
-                  </button>
+                  <a href="#" style={{
+                    fontSize: 12.5, color: BLUE,
+                    textDecoration: 'none', fontWeight: 500, opacity: 0.8,
+                  }}>Forgot password?</a>
                 </div>
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <span style={{
