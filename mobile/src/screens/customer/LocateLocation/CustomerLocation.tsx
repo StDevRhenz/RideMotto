@@ -23,6 +23,7 @@ import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCompanyLocation } from "./LocationHook";
 import BackButton from "../../../../assets/icons/backButton.svg";
+import { getDirections } from "../../../services/directionService";
 
 const SERVICE_RADIUS_METERS = 100000;
 
@@ -68,7 +69,6 @@ const CustomerLocation = () => {
 
   const mapRef = useRef<MapView | null>(null);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [hasAnimated, setHasAnimated] = useState(false);
   const [routeCoords, setRouteCoords] = useState<{ latitude: number; longitude: number }[]>([]);
   const [isWithinServiceArea, setIsWithinServiceArea] = useState(true);
   const { location } = useCompanyLocation();
@@ -105,6 +105,10 @@ const CustomerLocation = () => {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
 
+  const handleBack = () => {
+    closeRequestSheet();
+  };
+
   const openRequestSheet = () => {
     setShowRequestSheet(true);
     Animated.spring(sheetAnim, { toValue: 0, useNativeDriver: true, tension: 65, friction: 11 }).start();
@@ -130,6 +134,17 @@ const CustomerLocation = () => {
       allowsEditing: true, quality: 0.7,
     });
     if (!result.canceled && result.assets[0]) setProblemImage(result.assets[0].uri);
+  };
+
+  // ✅ Zoom to user location button handler
+  const handleZoomToUser = () => {
+    if (!userLocation || !mapRef.current) return;
+    mapRef.current.animateToRegion({
+      latitude: userLocation.latitude,
+      longitude: userLocation.longitude,
+      latitudeDelta: 0.002,
+      longitudeDelta: 0.002,
+    }, 800);
   };
 
   useEffect(() => {
@@ -188,29 +203,48 @@ const CustomerLocation = () => {
       if (status !== "granted") { Alert.alert("Permission Denied", "Location permission is required"); return; }
       locationWatcher = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 1 },
-        (locationUpdate) => {
+        async (locationUpdate) => {
           const coords = { lat: locationUpdate.coords.latitude, lng: locationUpdate.coords.longitude };
           setUserLocation({ latitude: coords.lat, longitude: coords.lng });
           if ((isWaitingForMechanic || assignedMechanic) && isSocketReady) sendLocation(coords.lat, coords.lng);
+
+          // OSRM routing
           if (location && !mechanicLocation) {
-            setRouteCoords([
+            const route = await getDirections(
+              { latitude: coords.lat, longitude: coords.lng },
+              { latitude: location.location_latitude, longitude: location.location_longitude }
+            );
+            setRouteCoords(route.length > 0 ? route : [
               { latitude: coords.lat, longitude: coords.lng },
               { latitude: location.location_latitude, longitude: location.location_longitude },
             ]);
           }
           if (mechanicLocation) {
-            setRouteCoords([{ latitude: coords.lat, longitude: coords.lng }, mechanicLocation]);
+            const route = await getDirections(
+              { latitude: coords.lat, longitude: coords.lng },
+              mechanicLocation
+            );
+            setRouteCoords(route.length > 0 ? route : [
+              { latitude: coords.lat, longitude: coords.lng },
+              mechanicLocation,
+            ]);
           }
-          if (!hasAnimated && mapRef.current) {
-            mapRef.current.animateToRegion({ latitude: coords.lat, longitude: coords.lng, latitudeDelta: 0.002, longitudeDelta: 0.002 }, 1000);
-            setHasAnimated(true);
+
+          // ✅ Auto-zoom ONLY kapag may mechanic na
+          if (mechanicLocation && mapRef.current) {
+            mapRef.current.animateToRegion({
+              latitude: coords.lat,
+              longitude: coords.lng,
+              latitudeDelta: 0.002,
+              longitudeDelta: 0.002,
+            }, 1000);
           }
         }
       );
     };
     startLocationTracking();
     return () => { if (locationWatcher) locationWatcher.remove(); };
-  }, [isWaitingForMechanic, assignedMechanic, location, mechanicLocation, isSocketReady, hasAnimated]);
+  }, [isWaitingForMechanic, assignedMechanic, location, mechanicLocation, isSocketReady]);
 
   const handlePinLocation = () => {
     if (!userLocation) { Alert.alert("Error", "User location not available yet!"); return; }
@@ -246,10 +280,6 @@ const CustomerLocation = () => {
       Alert.alert("Error", "Failed to cancel request.");
     }
   };
-
-  const handleBack = () => {
-    closeRequestSheet();
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -290,6 +320,12 @@ const CustomerLocation = () => {
         <BackButton width={40} height={30} />
       </TouchableOpacity>
 
+      {/* ✅ Zoom to My Location Button */}
+      <TouchableOpacity style={styles.zoomButton} onPress={handleZoomToUser}>
+        <Text style={styles.zoomButtonText}>📍</Text>
+      </TouchableOpacity>
+
+      {/* Pin Button */}
       {!showInfo && !isWaitingForMechanic && (
         <TouchableOpacity
           style={[styles.pinLocation, !isSocketReady && styles.disabledButton]}
@@ -302,6 +338,7 @@ const CustomerLocation = () => {
         </TouchableOpacity>
       )}
 
+      {/* Waiting Overlay */}
       {isWaitingForMechanic && !showInfo && (
         <View style={styles.waitingOverlay}>
           <View style={styles.pulseContainer}>
@@ -342,7 +379,6 @@ const CustomerLocation = () => {
 
           {/* Mechanic row with avatar */}
           <View style={styles.mechanicRow}>
-            {/* Avatar circle */}
             <View style={styles.avatarCircle}>
               <LogoRider width={36} height={36} />
             </View>
@@ -353,7 +389,6 @@ const CustomerLocation = () => {
             </View>
           </View>
 
-          {/* Arrived state — green banner */}
           {isArrived && (
             <View style={styles.arrivedBanner}>
               <View style={styles.arrivedBannerDot} />
@@ -361,7 +396,6 @@ const CustomerLocation = () => {
             </View>
           )}
 
-          {/* Cancel — hidden kapag arrived */}
           {!isArrived && (
             <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
               <Text style={styles.cancelText}>Cancel Emergency</Text>
@@ -451,18 +485,15 @@ const CustomerLocation = () => {
                   <Text style={styles.removeImage}>Remove photo</Text>
                 </TouchableOpacity>
               )}
+
               <View style={{ flexDirection: "row", gap: 10, marginTop: 20 }}>
-                
                 <TouchableOpacity style={styles.cancelBtn} onPress={handleBack}>
                   <Text style={styles.cancelBtnText}>Cancel</Text>
                 </TouchableOpacity>
-
                 <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirmRequest}>
                   <Text style={styles.confirmBtnText}>Confirm Request</Text>
                 </TouchableOpacity>
-
               </View>
-
               <View style={{ height: 30 }} />
             </ScrollView>
           </Animated.View>
@@ -480,22 +511,6 @@ const styles = StyleSheet.create({
     position: "absolute", top: 0, left: 0, right: 0,
     backgroundColor: "#FFA500", padding: 10, zIndex: 1000, alignItems: "center",
   },
-  backButton: {
-    position: "absolute",
-    top: 50,
-    left: 20,
-    backgroundColor: "#fff",
-    width: 45,
-    height: 45,
-    borderRadius: 25,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 3,
-  },
   connectionText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   pinLocation: {
     position: "absolute", bottom: 40, left: 20, right: 20,
@@ -505,6 +520,27 @@ const styles = StyleSheet.create({
   },
   disabledButton: { backgroundColor: "#ccc" },
   pinText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
+
+  // ✅ Zoom to My Location Button
+  zoomButton: {
+    position: "absolute",
+    bottom: 110,
+    right: 20,
+    backgroundColor: "#fff",
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    elevation: 5,
+  },
+  zoomButtonText: {
+    fontSize: 22,
+  },
 
   // Pulse animation
   waitingOverlay: {
@@ -581,7 +617,7 @@ const styles = StyleSheet.create({
   sheetHandle: { width: 40, height: 4, backgroundColor: "#ddd", borderRadius: 2, alignSelf: "center", marginBottom: 16 },
   sheetTitle: { fontSize: 20, fontWeight: "700", color: "#2F398A", marginBottom: 4 },
   sheetSubtitle: { fontSize: 13, color: "#888", marginBottom: 20 },
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: "#333", marginBottom: 8, marginTop: 5 },
+  fieldLabel: { fontSize: 14, fontWeight: "600", color: "#333", marginBottom: 8, marginTop: 12 },
   required: { color: "#e74c3c" },
   optional: { color: "#aaa", fontWeight: "400" },
   vehicleRow: { flexDirection: "row", gap: 10 },
@@ -614,35 +650,19 @@ const styles = StyleSheet.create({
   imagePlaceholderText: { fontSize: 13, color: "#aaa" },
   previewImage: { width: "100%", height: 160, resizeMode: "cover" },
   removeImage: { fontSize: 13, color: "#e74c3c", marginTop: 6, textAlign: "right" },
-
-
-confirmBtn: {
-  flex: 1,
-  backgroundColor: "#2F398A",
-  borderRadius: 12,
-  paddingVertical: 14,
-  alignItems: "center"
-},
-
-confirmBtnText: {
-  color: "#fff",
-  fontWeight: "600"
-},
-  
-  
+  confirmBtn: {
+    flex: 1, backgroundColor: "#2F398A", borderRadius: 12, paddingVertical: 14, alignItems: "center",
+  },
+  confirmBtnText: { color: "#fff", fontWeight: "600" },
   cancelBtn: {
-  flex: 1,
-  borderWidth: 1,
-  borderColor: "#2F398A",
-  borderRadius: 12,
-  paddingVertical: 14,
-  alignItems: "center",
-  backgroundColor: "#fff"
-},
-
-cancelBtnText: {
-  color: "#2F398A",
-  fontWeight: "600"
-},
-
+    flex: 1, borderWidth: 1, borderColor: "#2F398A", borderRadius: 12,
+    paddingVertical: 14, alignItems: "center", backgroundColor: "#fff",
+  },
+  cancelBtnText: { color: "#2F398A", fontWeight: "600" },
+  backButton: {
+    position: "absolute", top: 50, left: 20,
+    backgroundColor: "#fff", width: 45, height: 45, borderRadius: 25,
+    justifyContent: "center", alignItems: "center",
+    shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 3, elevation: 3,
+  },
 });

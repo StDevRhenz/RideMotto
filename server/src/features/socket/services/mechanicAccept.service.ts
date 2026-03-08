@@ -1,10 +1,10 @@
 import { MechanicAcceptData, MechanicInfo, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { customerRequestService } from "./customerRequest.service";
-import { activeJobService } from "./activejob.service"; // ✅ correct case
+import { activeJobService } from "./activeJob.service";
 import { connectionService } from "./connection.service";
 import { getTrackingByCustomerId, updateTrackingStatus, createRescuePayment } from "../repository/tracking.repository";
-import { findUserById } from "../../auth/repository/user.repository"; // ✅ no duplicate query
+import { findUserById } from "../../auth/repository/user.repository";
 
 export const mechanicAcceptService = {
   async processAcceptance(

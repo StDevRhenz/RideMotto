@@ -2,7 +2,7 @@ import { Socket } from "socket.io";
 import { SocketUser, UserRegisterData } from "../socket.interface";
 import { saveSocketSession, removeSocketSession } from "../repository/socketSession.repository";
 import { logSocketEvent } from "../repository/socketEvent.repository";
-import { activeJobService } from "./activejob.service";
+import { activeJobService } from "./activeJob.service";
 import { getTrackingByMechanicId, getActiveTrackingByCustomerId } from "../repository/tracking.repository";
 import { findUserById } from "../../auth/repository/user.repository";
 
@@ -16,7 +16,7 @@ export const connectionService = {
   async registerUser(socket: Socket, data: UserRegisterData): Promise<SocketUser> {
     const userId = data.userId.toString();
 
-    // ✅ Detect duplicate session — remove old socket entry if exists
+    // Detect duplicate session — remove old socket entry if exists
     const existingSocketId = userIdToSocketId.get(userId);
     if (existingSocketId && existingSocketId !== socket.id) {
       console.log(`Duplicate session for user ${userId} — removing old socket: ${existingSocketId}`);
@@ -39,7 +39,7 @@ export const connectionService = {
 
     console.log(`${data.role.toUpperCase()} registered: ${userId}`);
 
-    // ✅ Check DB for active job — restore session if found
+    // Check DB for active job — restore session if found
     await this.handleRejoin(socket, userId, data.role);
 
     return user;
@@ -48,7 +48,7 @@ export const connectionService = {
   async handleRejoin(socket: Socket, userId: string, role: string): Promise<void> {
     try {
       if (role === "mechanic") {
-        // ✅ Query DB — getTrackingByMechanicId already filters 'en route' | 'arrived'
+        // Query DB — getTrackingByMechanicId already filters 'en route' | 'arrived'
         const tracking = await getTrackingByMechanicId(Number(userId));
 
         if (!tracking) return; // Walang active job — normal login lang
@@ -63,14 +63,14 @@ export const connectionService = {
             mechanicId: userId,
             trackingId: tracking.tracking_id,
             mechanicSocketId: socket.id,
-            customerSocketId: "", // Hindi pa nalalaman — baka naka-disconnect pa rin customer
+            customerSocketId: "",
             startedAt: tracking.created_at,
           });
         } else {
           activeJobService.updateMechanicSocket(userId, socket.id);
         }
 
-        // ✅ Re-emit rejoin_session sa mechanic — i-restore ang UI
+        // Re-emit rejoin_session sa mechanic — i-restore ang UI
         socket.emit("rejoin_session", {
           role: "mechanic",
           activeJob: {
@@ -87,7 +87,7 @@ export const connectionService = {
           },
         });
 
-        // ✅ Notify customer if online
+        // Notify customer if online
         const customerSocketId = userIdToSocketId.get(tracking.customer_id.toString());
         if (customerSocketId) {
           socket.to(customerSocketId).emit("mechanic_reconnected", {
@@ -97,7 +97,7 @@ export const connectionService = {
       }
 
       if (role === "customer") {
-        // ✅ Query DB — get active tracking for this customer
+        // Query DB — get active tracking for this customer
         const tracking = await getActiveTrackingByCustomerId(Number(userId));
 
         if (!tracking || !tracking.mechanic_id) return; // Walang active job
@@ -110,10 +110,10 @@ export const connectionService = {
           activeJobService.updateCustomerSocket(userId, socket.id);
         }
 
-        // ✅ Use findUserById from user.repository — no duplicate query needed
+        // Use findUserById from user.repository — no duplicate query needed
         const mechanicInfo = await findUserById(Number(tracking.mechanic_id));
 
-        // ✅ Re-emit rejoin_session sa customer — i-restore ang UI
+        // Re-emit rejoin_session sa customer — i-restore ang UI
         socket.emit("rejoin_session", {
           role: "customer",
           assignedMechanic: {
@@ -128,7 +128,7 @@ export const connectionService = {
           trackingStatus: tracking.status, // 'en route' or 'arrived'
         });
 
-        // ✅ Notify mechanic if online
+        // Notify mechanic if online
         const mechanicSocketId = userIdToSocketId.get(tracking.mechanic_id.toString());
         if (mechanicSocketId) {
           socket.to(mechanicSocketId).emit("customer_reconnected", {

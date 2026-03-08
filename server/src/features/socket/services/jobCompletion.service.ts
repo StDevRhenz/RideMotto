@@ -1,8 +1,9 @@
 import { FinishJobData, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { createRescuePayment, getTrackingByCustomerId, updateRescuePayment, updateTrackingStatus, getTrackingById } from "../repository/tracking.repository";
+import { activeJobService } from "./activeJob.service";
 
-// ✅ Haversine formula
+// Haversine formula
 const computeRescueFee = (
   lat1: number, lng1: number,
   lat2: number, lng2: number
@@ -15,7 +16,7 @@ const computeRescueFee = (
     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
     Math.sin(dLng / 2) * Math.sin(dLng / 2);
   const distanceKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(50 + (distanceKm * 20)); // Base ₱50 + ₱20/km
+  return Math.round(50 + (distanceKm * 20));
 };
 
 export const jobCompletionService = {
@@ -35,7 +36,7 @@ export const jobCompletionService = {
       let rescueFee = 0;
 
       if (tracking) {
-        // ✅ Auto-compute rescue fee
+        // Auto-compute rescue fee
         if (data.mechanicLat && data.mechanicLng && tracking.customer_lat && tracking.customer_long) {
           rescueFee = computeRescueFee(
             data.mechanicLat, data.mechanicLng,
@@ -47,13 +48,13 @@ export const jobCompletionService = {
 
         await updateRescuePayment({
           tracking_id: tracking.tracking_id,
-          rescue_fee: rescueFee,                              // ✅ auto-computed
-          service_fee: parseFloat(data.serviceFee) || 0,     // ✅ mechanic input
+          rescue_fee: rescueFee,
+          service_fee: parseFloat(data.serviceFee) || 0,
           payment_method: data.paymentMethod || 'cash',
           payment_status: data.paymentStatus || 'unpaid',
         });
-
-        console.log(`✅ Job completed — rescue_fee: ₱${rescueFee}, service_fee: ₱${data.serviceFee}`);
+        activeJobService.removeJob(data.customerId.toString());
+        console.log(` Job completed — rescue_fee: ₱${rescueFee}, service_fee: ₱${data.serviceFee}`);
       }
 
       await logSocketEvent(socketId, Number(data.mechanicId), "finish_job", data);
