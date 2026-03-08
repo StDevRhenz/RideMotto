@@ -7,9 +7,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 export default function App() {
 
   //clean Cache for clear local storage
-  // useEffect(() => {
-  //   AsyncStorage.clear();
-  // }, []);
+  useEffect(() => {
+    AsyncStorage.clear();
+  }, []);
 
   return (
     <SafeAreaView style={{flex: 1, backgroundColor: "#2F398A"}}>

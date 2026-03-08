@@ -22,6 +22,7 @@ import { RootStackParams } from "../../../navigation/navigation.type";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCompanyLocation } from "./LocationHook";
+import BackButton from "../../../../assets/icons/backButton.svg";
 
 const SERVICE_RADIUS_METERS = 100000;
 
@@ -246,6 +247,10 @@ const CustomerLocation = () => {
     }
   };
 
+  const handleBack = () => {
+    closeRequestSheet();
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       {!isSocketReady && (
@@ -280,6 +285,10 @@ const CustomerLocation = () => {
         )}
         {routeCoords.length > 0 && <Polyline coordinates={routeCoords} strokeColor="red" strokeWidth={2} />}
       </MapView>
+
+      <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <BackButton width={40} height={30} />
+      </TouchableOpacity>
 
       {!showInfo && !isWaitingForMechanic && (
         <TouchableOpacity
@@ -442,10 +451,18 @@ const CustomerLocation = () => {
                   <Text style={styles.removeImage}>Remove photo</Text>
                 </TouchableOpacity>
               )}
+              <View style={{ flexDirection: "row", gap: 10, marginTop: 20 }}>
+                
+                <TouchableOpacity style={styles.cancelBtn} onPress={handleBack}>
+                  <Text style={styles.cancelBtnText}>Cancel</Text>
+                </TouchableOpacity>
 
-              <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirmRequest}>
-                <Text style={styles.confirmBtnText}>Confirm Request</Text>
-              </TouchableOpacity>
+                <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirmRequest}>
+                  <Text style={styles.confirmBtnText}>Confirm Request</Text>
+                </TouchableOpacity>
+
+              </View>
+
               <View style={{ height: 30 }} />
             </ScrollView>
           </Animated.View>
@@ -463,6 +480,22 @@ const styles = StyleSheet.create({
     position: "absolute", top: 0, left: 0, right: 0,
     backgroundColor: "#FFA500", padding: 10, zIndex: 1000, alignItems: "center",
   },
+  backButton: {
+    position: "absolute",
+    top: 50,
+    left: 20,
+    backgroundColor: "#fff",
+    width: 45,
+    height: 45,
+    borderRadius: 25,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 3,
+  },
   connectionText: { color: "#fff", fontSize: 14, fontWeight: "600" },
   pinLocation: {
     position: "absolute", bottom: 40, left: 20, right: 20,
@@ -473,7 +506,7 @@ const styles = StyleSheet.create({
   disabledButton: { backgroundColor: "#ccc" },
   pinText: { color: "#fff", fontSize: 16, fontWeight: "bold" },
 
-  // ✅ Pulse animation
+  // Pulse animation
   waitingOverlay: {
     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center", paddingHorizontal: 30,
@@ -498,7 +531,7 @@ const styles = StyleSheet.create({
   },
   cancelWaitingText: { color: "#fff", textAlign: "center", fontWeight: "600", fontSize: 14 },
 
-  // ✅ Bottom Info Panel
+  // Bottom Info Panel
   bottomInfo: {
     position: "absolute", bottom: 0, left: 0, right: 0,
     backgroundColor: "#2F398A", borderTopLeftRadius: 25, borderTopRightRadius: 25,
@@ -510,7 +543,7 @@ const styles = StyleSheet.create({
   infoSubtitle: { fontSize: 13, textAlign: "center", color: "#DFE2FF", marginBottom: 14 },
   horizontalLine: { width: "100%", height: 1, backgroundColor: "rgba(255,255,255,0.2)", marginBottom: 14 },
 
-  // ✅ Mechanic avatar
+  // Mechanic avatar
   mechanicRow: { flexDirection: "row", alignItems: "center", marginBottom: 14 },
   avatarCircle: {
     width: 56, height: 56, borderRadius: 28,
@@ -522,7 +555,7 @@ const styles = StyleSheet.create({
   mechanicShop: { fontSize: 13, color: "#FFFFFF", paddingBottom: 2, marginTop: 2 },
   mechanicPhone: { fontSize: 13, color: "#DFE2FF", marginTop: 2 },
 
-  // ✅ Arrived banner
+  // Arrived banner
   arrivedBanner: {
     flexDirection: "row", alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(74,222,128,0.15)", borderRadius: 10, borderWidth: 1,
@@ -548,7 +581,7 @@ const styles = StyleSheet.create({
   sheetHandle: { width: 40, height: 4, backgroundColor: "#ddd", borderRadius: 2, alignSelf: "center", marginBottom: 16 },
   sheetTitle: { fontSize: 20, fontWeight: "700", color: "#2F398A", marginBottom: 4 },
   sheetSubtitle: { fontSize: 13, color: "#888", marginBottom: 20 },
-  fieldLabel: { fontSize: 14, fontWeight: "600", color: "#333", marginBottom: 8, marginTop: 12 },
+  fieldLabel: { fontSize: 14, fontWeight: "600", color: "#333", marginBottom: 8, marginTop: 5 },
   required: { color: "#e74c3c" },
   optional: { color: "#aaa", fontWeight: "400" },
   vehicleRow: { flexDirection: "row", gap: 10 },
@@ -581,6 +614,35 @@ const styles = StyleSheet.create({
   imagePlaceholderText: { fontSize: 13, color: "#aaa" },
   previewImage: { width: "100%", height: 160, resizeMode: "cover" },
   removeImage: { fontSize: 13, color: "#e74c3c", marginTop: 6, textAlign: "right" },
-  confirmBtn: { marginTop: 20, backgroundColor: "#2F398A", borderRadius: 12, paddingVertical: 14, alignItems: "center" },
-  confirmBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+
+
+confirmBtn: {
+  flex: 1,
+  backgroundColor: "#2F398A",
+  borderRadius: 12,
+  paddingVertical: 14,
+  alignItems: "center"
+},
+
+confirmBtnText: {
+  color: "#fff",
+  fontWeight: "600"
+},
+  
+  
+  cancelBtn: {
+  flex: 1,
+  borderWidth: 1,
+  borderColor: "#2F398A",
+  borderRadius: 12,
+  paddingVertical: 14,
+  alignItems: "center",
+  backgroundColor: "#fff"
+},
+
+cancelBtnText: {
+  color: "#2F398A",
+  fontWeight: "600"
+},
+
 });
