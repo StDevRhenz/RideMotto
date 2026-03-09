@@ -245,39 +245,46 @@ export const requestCancellationRepository = async (data: IRequestCancellationRe
   }
 };
 
+
 export const updateAppointmentRepository = async (appointmentData: IUpdateAppointmentRequest): Promise<IUpdateAppointmentResponse> => {
   try {
     const query = `
       UPDATE appointments
-      SET mechanic_id = COALESCE($1, mechanic_id),
-          customer_id = COALESCE($2, customer_id),
-          service_id = COALESCE($3, service_id),
-          schedule_date = COALESCE($4, schedule_date),
-          schedule_time = COALESCE($5, schedule_time),
-          status = COALESCE($6, status)
-      WHERE appointment_id = $7
-      RETURNING *;`;
+      SET
+        mechanic_id   = COALESCE($1, mechanic_id),
+        customer_id   = COALESCE($2, customer_id),
+        schedule_date = COALESCE($3, schedule_date),
+        schedule_time = COALESCE($4, schedule_time),
+        status        = COALESCE($5, status),
+        updated_at    = NOW()
+      WHERE appointment_id = $6
+      RETURNING *;
+    `;
 
     const values = [
-      appointmentData.mechanic_id,
-      appointmentData.customer_id,
-      appointmentData.service_id,
-      appointmentData.schedule_date,
-      appointmentData.schedule_time,
-      appointmentData.status,
-      appointmentData.appointment_id
+      appointmentData.mechanic_id   ?? null,
+      appointmentData.customer_id   ?? null,
+      appointmentData.schedule_date ?? null,
+      appointmentData.schedule_time ?? null,
+      appointmentData.status        ?? null,
+      appointmentData.appointment_id,
     ];
 
     const result = await pool.query(query, values);
+
+    if (!result.rows[0]) {
+      throw new Error("Appointment not found");
+    }
 
     return result.rows[0];
   } catch (error: any) {
     console.error("Database Error:", error.message);
     throw new Error(`Error updating appointment: ${error.message}`);
   }
-}
+};
 
 //mechanic get all appointments assigned to them keyan
+
 export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => {
   try {
     const result = await pool.query(`
@@ -288,17 +295,45 @@ export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => 
         a.status,
         a.created_at,
         a.updated_at,
-        c.user_id AS customer_id,
-        c.firstname AS customer_firstname,
-        c.lastname AS customer_lastname,
-        m.user_id AS mechanic_id,
-        m.firstname AS mechanic_firstname,
-        m.lastname AS mechanic_lastname,
-        s.name AS service_name
+        c.user_id     AS customer_id,
+        c.firstname   AS customer_firstname,
+        c.lastname    AS customer_lastname,
+        m.user_id     AS mechanic_id,
+        m.firstname   AS mechanic_firstname,
+        m.lastname    AS mechanic_lastname,
+        COALESCE(
+          JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'appointment_service_id', aps.appointment_service_id,
+              'service_id',             s.service_id,
+              'service_name',           s.name,
+              'service_description',    s.description,
+              'price',                  aps.price,
+              'service_image_url',      s.image_url
+            )
+          ) FILTER (WHERE aps.appointment_service_id IS NOT NULL),
+          '[]'
+        ) AS services,
+        COALESCE(SUM(aps.price), 0) AS total_price,
+        -- payment fields
+        sp.payment_id,
+        sp.payment_method,
+        sp.payment_status,
+        sp.service_price,
+        sp.proof_image_url,
+        sp.paid_at
       FROM appointments a
-      LEFT JOIN users c ON a.customer_id = c.user_id
-      LEFT JOIN users m ON a.mechanic_id = m.user_id
-      LEFT JOIN services s ON a.service_id = s.service_id
+      LEFT JOIN users c                  ON a.customer_id  = c.user_id
+      LEFT JOIN users m                  ON a.mechanic_id  = m.user_id
+      LEFT JOIN appointment_services aps ON a.appointment_id = aps.appointment_id
+      LEFT JOIN services s               ON aps.service_id = s.service_id
+      LEFT JOIN service_payments sp      ON a.appointment_id = sp.appointment_id
+      GROUP BY
+        a.appointment_id,
+        c.user_id, c.firstname, c.lastname,
+        m.user_id, m.firstname, m.lastname,
+        sp.payment_id, sp.payment_method, sp.payment_status,
+        sp.service_price, sp.proof_image_url, sp.paid_at
     `);
 
     return result.rows;

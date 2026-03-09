@@ -72,32 +72,28 @@ export interface IRequestCancellationResponse{
 }
 
 
-export interface IUpdateAppointmentRequest{
-    appointment_id: number;
-    mechanic_id?: number;
-    customer_id?: number;
-    service_id?: number;
-    schedule_date?: string;
-    schedule_time?: string;
-    created_at?: string;
-    updated_at?: string; 
-    status?: string;
+// appointment.interface.ts
+
+export interface IUpdateAppointmentRequest {
+  appointment_id: number;
+  mechanic_id?: number;
+  customer_id?: number;
+  schedule_date?: string;
+  schedule_time?: string;
+  status?: string;
 }
 
-
-export interface IUpdateAppointmentResponse{
-    appointment_id: number;
-    mechanic_id?: number;
-    customer_id: number;
-    service_id: number;
-    schedule_date: string;
-    schedule_time: string;
-    status: string;
-    created_at: string;
-    updated_at: string;
-    error?: string;
-    message?: string;
-
+export interface IUpdateAppointmentResponse {
+  appointment_id: number;
+  mechanic_id?: number | null;
+  customer_id: number;
+  schedule_date: string;
+  schedule_time: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  error?: string;
+  message?: string;
 }
 
 export interface IGetAllAppointmentsRequest{
@@ -115,29 +111,37 @@ export interface IAppointmentResponse {
 
 
 //mechanic lang for get all information 
-export interface Appointment {
-    appointment_id: number;
-    customer_id: number;
-    service_id: number;
-    service_name: string;
-    service_description?: string;
-    service_price?: number;
-    service_image_url?: string;
-    mechanic_id?: number | null;
-    mechanic_firstname?: string;
-    mechanic_lastname?: string;
-    schedule_date: string;
-    schedule_time: string;
-    status: string;
-    created_at: string;
-    updated_at: string;
-    customer_firstname?: string;
-    customer_lastname?: string;
+// types.ts
 
+export interface AppointmentService {
+  appointment_service_id: number;
+  service_id: number;
+  service_name: string;
+  service_description?: string;
+  price: number;
+  service_image_url?: string;
 }
-export interface IGetAllAppointmentsResponse{
-    appointment?: Appointment[];
-    message?: string;
-    error?: string;
+
+export interface Appointment {
+  appointment_id: number;
+  customer_id: number;
+  customer_firstname?: string;
+  customer_lastname?: string;
+  mechanic_id?: number | null;
+  mechanic_firstname?: string;
+  mechanic_lastname?: string;
+  schedule_date: string;
+  schedule_time: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  services: AppointmentService[]; // multiple services now
+  total_price?: number;           // sum of all services
+}
+
+export interface IGetAllAppointmentsResponse {
+  appointment?: Appointment[];
+  message?: string;
+  error?: string;
 }
 
