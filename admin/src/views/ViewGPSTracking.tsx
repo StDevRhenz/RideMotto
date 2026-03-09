@@ -1,3 +1,4 @@
+// BAWAL GALAWIN
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -41,7 +42,7 @@ const ViewGPSTracking: React.FC = () => {
     }, []);
 
     return (
-        <div style={{ padding: '20px' }}>
+        <div>
             <h1>GPS Tracking - under development</h1>
             <div 
                 id="map" 

@@ -1,19 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
-import { getAllAppointments, updateAppointment } from '../services/appointmentService';
-
-interface Appointment {
-  appointment_id: number;
-  customer_firstname?: string;
-  customer_lastname?: string;
-  mechanic_firstname?: string;
-  mechanic_lastname?: string;
-  schedule_date?: string;
-  schedule_time?: string;
-  service_name?: string;
-  status?: string;
-  amount?: number;
-}
+import { getAllAppointments, updateAppointment } from '@/services/appointmentService';
+import type { Appointment } from '@/types/appointment.type';
 
 const BookingTables: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -118,7 +106,7 @@ const BookingTables: React.FC = () => {
   if (!appointments || appointments.length === 0) return <p className="loading-message">Loading or no appointments found.</p>;
 
   return (
-    <div className="booking-container">
+    <div>
       <h2> Pending Bookings</h2>
       <table className="booking-table">
         <thead>

@@ -1,23 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getAllServices, updateService, createService } from '../services/service.Service';
-
-// Local copy of Service & response interfaces
-interface Service {
-  service_id?: number;
-  name: string;
-  description?: string;
-  price?: number | string;
-  availability?: boolean;
-  image_url?: string;
-  created_at?: string;
-}
-
-interface ISelectServiceResponse {
-  message: string;
-  services?: Service[];
-  mechanics?: any[];
-  error?: string;
-}
+import type { Service, ISelectServiceResponse } from '@/types/services.type';
 
 const ViewServices: React.FC = () => {
   const [services, setServices] = useState<Service[]>([]);
@@ -134,7 +117,7 @@ const ViewServices: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '1rem' }}>
+    <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h1 style={{ margin: 0 }}>Services</h1>
         {/* <button

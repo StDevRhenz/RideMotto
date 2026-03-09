@@ -45,7 +45,7 @@ export const login = async (userData: ILoginRequest ): Promise<ILoginResponse> =
   
   if( user.role === 'staff' || user.role === 'admin') {
     return { 
-      message: "Your account does not have permission to access this feature.", 
+      message: "Invalid email or password", 
       // error: "Access denied" 
     };
   }

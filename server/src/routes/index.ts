@@ -18,4 +18,6 @@ router.use("/appointment", AppointmentRoute);
 
 router.use("/tracking", TrackingRoute);
 
+router.use("/auth/admin/login", AuthRoute);
+
 export default router;

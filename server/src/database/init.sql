@@ -253,3 +253,14 @@ WHERE u.role = 'mechanic'
   AND m.user_id IS NULL;
 
 
+INSERT INTO users (role, firstname, lastname, email, password, phone, address)
+VALUES (
+  'admin',
+  'Admin',
+  'RideMoto',
+  'testadmin',
+  '$2b$10$7sJ5vsmKjVqFUir6LlBIu.0Pth/DpxFnD27f62KgzROr5q6FBWIsa',
+  '',
+  'RideMoto HQ'
+);
+-- node -e "const bcrypt = require('bcrypt'); bcrypt.hash('testadmin', 10).then(h => console.log(h))"

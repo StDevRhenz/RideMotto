@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getAllUserAcc, updateUserRole, createUser, updateUserSpecialty, updateUserGeneral } from '../services/userService';
-
-interface User {
-  user_id: number;
-  firstname: string;
-  lastname: string;
-  email: string;
-  role: string;
-  specialty?: string;
-}
+import type { User } from '@/types/user.types';
 
 const ViewUsers: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -162,7 +154,7 @@ const ViewUsers: React.FC = () => {
   };
 
   return (
-    <div className="user-container">
+    <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h2>User Accounts ({users.length})</h2>
         {/* <button 
