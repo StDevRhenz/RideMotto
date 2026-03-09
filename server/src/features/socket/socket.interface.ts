@@ -18,7 +18,13 @@ export interface CustomerRequestData {
   customer_id: number;
   customer_lat: number;
   customer_long: number;
-  problem_description: string;
+  problem_description?: string;
+  problem_type?: string;        // ✅
+  vehicle_type?: string;        // ✅
+  vehicle_unit?: string;        // ✅
+  problem_image_url?: string | null;  // ✅
+  customer_name?: string | null;      // ✅
+  tracking_id?: number;        
 }
 
 export interface MechanicAcceptData {
@@ -40,19 +46,23 @@ export interface CancelRequestData {
 }
 
 export interface FinishJobData {
-  customerId: string;
+  customerId: string | number;
   mechanicId: string | number;
+  trackingId?: number | null;
   paymentMethod: string;
   paymentStatus: string;
-  rescueFee: string;
-  mechanicName: string;
+  serviceFee: string;       // ✅ dati rescueFee
+  mechanicLat?: number;     // ✅ para sa haversine
+  mechanicLng?: number;     // ✅
+  mechanicName?: string;
+  completedAt?: string;
 }
 
 export interface UpdateStatusData {
   trackingId?: number;
   customerId: string | number;
   mechanicId: string | number;
-  status: "requesting" | "en route" | "arrived" | "completed";
+  status: "requesting" | "en route" | "arrived" | "Completed";
 }
 
 export interface SocketResponse<T = any> {
@@ -67,6 +77,7 @@ export interface MechanicInfo {
   mechanicName: string;
   shopName: string;
   phone: string;
+  trackingId?: number;
 }
 
 export interface CustomerRequestBroadcast {
@@ -74,6 +85,11 @@ export interface CustomerRequestBroadcast {
   lat: number;
   lng: number;
   problem: string;
-  distance?: number;
+  problemType?: string | null;
+  vehicleType?: string | null;
+  vehicleUnit?: string | null;
+  problemImageUrl?: string | null;  // ✅
+  customerName?: string | null;     // ✅
+  tracking_id?: number | null; // ✅
+  distance: number;
 }
-

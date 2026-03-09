@@ -1,20 +1,16 @@
-// #2 eto na ung part if Service Completed or Failed
-
-import React, {useCallback} from "react";
+import React from "react";
 import {
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
   Image,
-  BackHandler,
-  ScrollView, // added
+  ScrollView,
   Alert,
 } from 'react-native';
 
-// For Screen Navigation (Important)
 import { RootStackParams } from '../../navigation/navigation.type';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp, useRoute } from '@react-navigation/native';
 
@@ -23,6 +19,7 @@ import Man from "../../../assets/icons/man.svg";
 import DateIcon from "../../../assets/icons/date.svg";
 import Bookmark from "../../../assets/icons/bookmark.svg";
 import Rectangle from "../../../assets/icons/topRec.png";
+
 import { IGetAppointmentUserResponse, IRequestCancellationRequest } from "../../types/serviceInterface";
 import { cancelAppointment } from "../../services/workingservice.Service";
 import { useAuthStore } from '../../store/useAuthStore';
@@ -31,48 +28,71 @@ import { SafeAreaView } from "react-native-safe-area-context";
 const CustomerCheckingStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'CustomerCheckingStatus'>>();
-  const { appointment } = route.params;
+  const { appointment, services } = route.params;
   const user = useAuthStore(state => state.user);
-
-  // hindi na to need dahil na aayos na ang navigation for History
-  // useFocusEffect(
-  //   useCallback(() => {
-  //     const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
-  //       navigation.reset({
-  //         index: 0,
-  //         routes: [{ name: 'CustomerTabs', params: { screen: 'History' } }],
-  //       });
-  //       return true;
-  //     });
-
-  //     return () => backHandler.remove();
-  //   }, [navigation])
-  // );
   
+
+  // ✅ Compute total price from services array (multi-service support)
+  const getTotalPrice = (): number => {
+    if (Array.isArray(appointment.services) && appointment.services.length > 0) {
+      return appointment.services.reduce((sum, s) => sum + (s.price ?? 0), 0);
+    }
+    return appointment.service_price ?? 0;
+  };
+
+  // ✅ Get display name — "Custom Package" if multiple services
+  const getServiceDisplay = (): string => {
+    if (Array.isArray(appointment.services) && appointment.services.length > 1) {
+      return `Custom Package (${appointment.services.length} services)`;
+    }
+    return appointment.service_name ?? "N/A";
+  };
+
+  const formatPrice = (val: number) =>
+    val.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
+  const formatDate = (raw: string) => {
+    return new Date(raw).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
+  };
+
   const defaultCancel = async (appointment: IGetAppointmentUserResponse) => {
     if (!user) {
-      console.log("User not loaded yet");
+      Alert.alert("Error", "User not loaded yet");
       return;
     }
 
-    if(!appointment.service_id) return
-    
     try {
-
       const appointmentCancellationPayload: IRequestCancellationRequest = {
         appointment_id: appointment.appointment_id,
         customer_id: Number(user.user_id),
+      };
+
+      const result = await cancelAppointment(appointmentCancellationPayload);
+
+      if (result.error) {
+        Alert.alert("Failed", result.error);
+        return;
       }
-      const result = await cancelAppointment(appointmentCancellationPayload)
-      navigation.navigate("CustomerPending", { appointment });
-    } catch (error) {
-      
+
+      Alert.alert(
+        "Request Submitted",
+        result.message || "Your cancellation request has been submitted.",
+        [
+          {
+            text: "OK",
+            onPress: () => navigation.navigate("CustomerPending", { appointment }),
+          },
+        ]
+      );
+    } catch {
+      Alert.alert("Error", "Something went wrong. Please try again.");
     }
+  };
 
-    
-  }
-
-  // confirmation alert before cancelling
   const confirmCancel = (appointment: IGetAppointmentUserResponse) => {
     Alert.alert(
       'Cancel Booking',
@@ -85,14 +105,8 @@ const CustomerCheckingStatus = () => {
     );
   };
 
-  const formatDate = (raw: string) => {
-    return new Date(raw).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric"
-    });
-  };
-  
+  const totalPrice = getTotalPrice();
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <Image
@@ -101,28 +115,37 @@ const CustomerCheckingStatus = () => {
         resizeMode="cover"
       />
 
-
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.container}>
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Service Summary</Text>
 
-            <View style={styles.rowItem}>
-              <Trench width={32} height={32} />
-              <View style={styles.rowText}>
-                <Text style={styles.labelText}>Service Booked</Text>
-                {/* kailangan ng item.service_name*/}
-                <Text style={styles.valueText}>{appointment.service_name}</Text>
+              <View style={styles.rowItem}>
+                <Trench width={32} height={32} />
+                <View style={styles.rowText}>
+                  <Text style={styles.labelText}>Service Booked</Text>
+                  {services.length > 1 ? (
+                    <>
+                      <Text style={styles.valueText}>Custom Package ({services.length} services)</Text>
+                      {services.map((s, i) => (
+                        <Text key={i} style={styles.smallText}>
+                          • {s.name} — ₱{s.price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                        </Text>
+                      ))}
+                    </>
+                  ) : (
+                    <Text style={styles.valueText}>{services[0]?.name ?? appointment.service_name}</Text>
+                  )}
+                </View>
               </View>
-            </View>
 
             <View style={styles.rowItem}>
               <Man width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Mechanic</Text>
                 <Text style={styles.valueText}>
-                  {appointment.mechanic_firstname && appointment.mechanic_lastname 
+                  {appointment.mechanic_firstname && appointment.mechanic_lastname
                     ? `${appointment.mechanic_firstname} ${appointment.mechanic_lastname}`
                     : "Any mechanic"}
                 </Text>
@@ -134,7 +157,8 @@ const CustomerCheckingStatus = () => {
               <DateIcon width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Date</Text>
-                <Text style={styles.valueText}>{formatDate(appointment.created_at)}</Text>
+                {/* ✅ Fixed: show schedule_date not created_at */}
+                <Text style={styles.valueText}>{formatDate(appointment.schedule_date)}</Text>
               </View>
             </View>
 
@@ -142,7 +166,8 @@ const CustomerCheckingStatus = () => {
               <Bookmark width={32} height={32} />
               <View style={styles.rowText}>
                 <Text style={styles.labelText}>Refund</Text>
-                <Text style={styles.valueText}>₱{appointment.service_price}</Text>
+                {/* ✅ Fixed: computed total from services array */}
+                <Text style={styles.valueText}>₱{formatPrice(totalPrice)}</Text>
               </View>
             </View>
           </View>
@@ -150,8 +175,8 @@ const CustomerCheckingStatus = () => {
           <View style={styles.card}>
             <Text style={[styles.cardTitle, { marginBottom: 8 }]}>Important Notice</Text>
             <Text style={styles.cardSubtitle}>
-              Refunds will be processed within 3–5 business days and sent to your chosen payment method. If applicable, you’ll receive a refund of 
-              <Text style={{ textDecorationLine: 'underline' }}> ₱{appointment.service_price}</Text>. Please note that some bookings may be non-refundable once the service is confirmed.
+              Refunds will be processed within 3–5 business days and sent to your chosen payment method. If applicable, you'll receive a refund of
+              <Text style={{ textDecorationLine: 'underline' }}> ₱{formatPrice(totalPrice)}</Text>. Please note that some bookings may be non-refundable once the service is confirmed.
             </Text>
 
             <View style={{ height: 12 }} />
@@ -163,7 +188,7 @@ const CustomerCheckingStatus = () => {
             <View style={{ height: 12 }} />
 
             <Text style={[styles.cardSubtitle, { fontWeight: '700', color: '#b91c1c' }]}>
-              This action can’t be undone. Please make sure you want to continue.
+              This action can't be undone. Please make sure you want to continue.
             </Text>
           </View>
 
@@ -179,7 +204,6 @@ const CustomerCheckingStatus = () => {
     </SafeAreaView>
   );
 };
-
 
 export default CustomerCheckingStatus;
 
@@ -230,14 +254,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "bold",
     color: "#333",
-    // marginLeft: 8,
   },
   cardSubtitle: {
     fontSize: 14,
     color: "#555",
     marginTop: 2,
   },
-  userinfo:{
+  userinfo: {
     fontSize: 14,
     color: "#000000ff",
     marginTop: 2,
@@ -260,8 +283,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-
-  // reused modal styles for small label/value rows
   modalLabel: {
     fontWeight: '600',
     color: '#1e3a8a',

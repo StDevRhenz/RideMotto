@@ -10,16 +10,18 @@ export interface companyLocation {
 
 export interface AssistanceRequest {
   customer_id: number;
-  customer_lat: number;          // GPS latitude
-  customer_long: number;         // GPS longitude
-  problem_description?: string;  // description of the issue
-  // address?: string;              // optional human-readable address
-    // user_contact: string;          // phone or messenger contact
+  customer_lat: number;
+  customer_long: number;
+  problem_description?: string;
+  problem_type?: string | null;        // ✅ dagdag null
+  vehicle_type?: string | null;        // ✅
+  vehicle_unit?: string | null;        // ✅
+  problem_image_url?: string | null;   // ✅
 }
 
 export interface AssistanceResponse {
-  success: boolean;                 // true if request succeeded
-  message: string;                  // user-friendly message
+  success: boolean;
+  message: string;
   tracking?: {
     tracking_id: number;
     customer_id: number;
@@ -28,11 +30,14 @@ export interface AssistanceResponse {
     mechanic_id?: number | null;
     status: string;
     problem_description?: string;
+    problem_type?: string | null;        // ✅
+    vehicle_type?: string | null;        // ✅
+    vehicle_unit?: string | null;        // ✅
+    problem_image_url?: string | null;   // ✅
     created_at: string;
     updated_at: string;
   };
 }
-
 // =========================
 // Rescue History (Completed Tracking) Interfaces
 // =========================
@@ -41,6 +46,10 @@ export interface RescueHistoryRecord {
   customer_id: number;
   mechanic_id: number | null;
   problem_description: string | null;
+  problem_type: string | null;         // ✅
+  vehicle_type: string | null;         // ✅
+  vehicle_unit: string | null;         // ✅
+  problem_image_url: string | null;    // ✅
   status: string;
   created_at: string;
   updated_at: string;

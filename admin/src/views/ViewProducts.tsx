@@ -1,24 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getAllProduct, updateProduct, createProduct } from '../services/productService';
-
-// Local copy of server interface (for typing only)
-interface IProduct {
-  product_id: number;
-  productname: string;
-  description: string;
-  price: number | string;
-  availability: boolean;
-  category: string;
-  image_url?: string;
-  created_at?: string | Date;
-  updated_at?: string | Date;
-}
-
-interface ISelectProductResponse {
-  message: string;
-  products?: IProduct[];
-  error?: string;
-}
+import type {IProduct, ISelectProductResponse} from "@/types/products.type"
 
 const ViewProducts: React.FC = () => {
   const [products, setProducts] = useState<IProduct[]>([]);
@@ -153,7 +135,7 @@ const ViewProducts: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '1rem' }}>
+    <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
         <h1 style={{ margin: 0 }}>Products</h1>
         {/* <button

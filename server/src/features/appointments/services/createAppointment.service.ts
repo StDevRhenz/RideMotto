@@ -1,11 +1,9 @@
 import { createAppointmentRepository } from "../repository/appointment.repository";
 import { ICreateAppointmentRequest, ICreateAppointmentResponse } from "../appointment.interface";
 
-export const createAppointmentService = async (
-  appointment: ICreateAppointmentRequest
-): Promise<ICreateAppointmentResponse> => {
-  // Validate required fields
-  if (!appointment.customer_id || !appointment.service_id || !appointment.schedule_date || !appointment.schedule_time) {
+export const createAppointmentService = async (appointment: ICreateAppointmentRequest): Promise<ICreateAppointmentResponse> => {
+  if (!appointment.customer_id ||!appointment.services || !Array.isArray(appointment.services) || appointment.services.length === 0 ||!appointment.schedule_date ||!appointment.schedule_time
+  ) {
     return {
       message: "Invalid appointment data",
       error: "Missing required fields",

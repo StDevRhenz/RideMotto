@@ -1,7 +1,5 @@
 import { CustomerRequestData, CustomerRequestBroadcast, SocketResponse } from "../socket.interface";
-import { requestAssistanceToDb } from "../../tracking/repository/appointment.repository";
 import { logSocketEvent } from "../repository/socketEvent.repository";
-import { connectionService } from "./connection.service";
 
 // In-memory storage for customer requests
 const customerRequests = new Map<string, {
@@ -9,6 +7,11 @@ const customerRequests = new Map<string, {
   lat: number;
   lng: number;
   problem: string;
+  problemType?: string | null;  // ✅
+  vehicleType?: string | null;  // ✅
+  vehicleUnit?: string | null;  // ✅
+  problemImageUrl?: string | null;  // ✅
+  customerName?: string | null;     // ✅
   distance?: number;
 }>();
 
@@ -18,63 +21,45 @@ export const customerRequestService = {
     data: CustomerRequestData
   ): Promise<SocketResponse<CustomerRequestBroadcast>> {
     try {
-      // Validate data
       if (!data.customer_id || !data.customer_lat || !data.customer_long) {
-        return {
-          success: false,
-          message: "Customer ID and location are required",
-        };
+        return { success: false, message: "Customer ID and location are required" };
       }
 
       console.log(`🆕 New customer request from ${data.customer_id}`);
 
-      // Save to database (tracking table)
-      try {
-        await requestAssistanceToDb({
-          customer_id: data.customer_id,
-          customer_lat: data.customer_lat,
-          customer_long: data.customer_long,
-          problem_description: data.problem_description || "Need roadside assistance",
-        });
-      } catch (dbError) {
-        console.error("Database error:", dbError);
-        // Continue even if DB fails (graceful degradation)
-      }
-
-      // Store request in memory
-      const requestData = {
+      // ✅ Memory store lang — walang DB insert na
+      customerRequests.set(data.customer_id.toString(), {
         customerId: data.customer_id.toString(),
         lat: data.customer_lat,
         lng: data.customer_long,
         problem: data.problem_description || "Need roadside assistance",
-        distance: 0, // Can calculate distance here if needed
-      };
+        problemType: data.problem_type || null,
+        vehicleType: data.vehicle_type || null,
+        vehicleUnit: data.vehicle_unit || null,
+        problemImageUrl: data.problem_image_url || null,  // ✅
+        customerName: data.customer_name || null,         // ✅
+        distance: 0,
+      });
 
-      customerRequests.set(data.customer_id.toString(), requestData);
-
-      // Log event
       await logSocketEvent(socketId, data.customer_id, "customer_request", data);
 
-      // Prepare broadcast data
       const broadcastData: CustomerRequestBroadcast = {
         customerId: data.customer_id.toString(),
         lat: data.customer_lat,
         lng: data.customer_long,
         problem: data.problem_description || "Need roadside assistance",
+        problemType: data.problem_type || null,
+        vehicleType: data.vehicle_type || null,
+        vehicleUnit: data.vehicle_unit || null,
+        problemImageUrl: data.problem_image_url || null,  // ✅
+        customerName: data.customer_name || null,         // ✅
+        tracking_id: data.tracking_id || null,
         distance: 0,
       };
 
-      return {
-        success: true,
-        message: "Request processed successfully",
-        data: broadcastData,
-      };
+      return { success: true, message: "Request processed successfully", data: broadcastData };
     } catch (error: any) {
-      return {
-        success: false,
-        message: error.message || "Failed to process request",
-        error: error.message,
-      };
+      return { success: false, message: error.message || "Failed to process request", error: error.message };
     }
   },
 
@@ -90,4 +75,3 @@ export const customerRequestService = {
     return Array.from(customerRequests.values());
   },
 };
-

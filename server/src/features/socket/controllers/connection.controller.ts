@@ -4,7 +4,7 @@ import { connectionService } from "../services/connection.service";
 
 export const handleUserRegister = async (socket: Socket, data: UserRegisterData) => {
   try {
-    await connectionService.registerUser(socket.id, data);
+    await connectionService.registerUser(socket, data);
   } catch (error: any) {
     console.error("Error registering user:", error);
     socket.emit("error", { message: "Failed to register user" });
@@ -18,4 +18,3 @@ export const handleUserDisconnect = async (socket: Socket) => {
     console.error("Error unregistering user:", error);
   }
 };
-

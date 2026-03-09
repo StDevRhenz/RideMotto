@@ -267,7 +267,7 @@ const CustomerHome = () => {
                       styles.productPrice,
                       !available && styles.productPriceUnavailable
                     ]}>
-                      {item.quantity}
+                      ₱ {item.price}
                     </Text>
                     {!available && (
                       <View style={styles.unavailableBadge}>
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   productName: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '600',
     color: '#111827',
     marginBottom: 4,
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     color: '#9ca3af',
   },
   productPrice: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '500',
     color: '#fb923c',
   },

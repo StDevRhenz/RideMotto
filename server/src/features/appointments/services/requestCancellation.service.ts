@@ -2,26 +2,23 @@ import { requestCancellationRepository } from "../repository/appointment.reposit
 import { IRequestCancellationRequest, IRequestCancellationResponse } from "../appointment.interface";
 
 export const requestCancellationService = async (appointment: IRequestCancellationRequest): Promise<IRequestCancellationResponse> => {
-
-  try{
+  try {
     if (!appointment.customer_id || !appointment.appointment_id) {
-      return {
-        message: "Missing required fields",
-        // error: "Missing required fields",
-      };
+      return { error: "Missing required fields" };
     }
+
     const result = await requestCancellationRepository(appointment);
 
-    console.log(`${result}`);
+    if (result.error) {
+      return { error: result.error };
+    }
 
-    return {
-      message: "Waiting for Confirmation",
-      ...result
-      
+    return { 
+      message: "Cancellation request submitted, waiting for confirmation" 
     };
   } catch {
-    return {
-      message: "Error processing cancellation request",
+    return { 
+      error: "Error processing cancellation request" 
     };
   }
 };

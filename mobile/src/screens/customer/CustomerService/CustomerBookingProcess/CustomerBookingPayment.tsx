@@ -7,29 +7,37 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../../../navigation/navigation.type';
 import { createAppointment } from '../../../../services/workingservice.Service';
 import { getUserSession } from "../../../../utils/authStorage";
-
+import { ICreateAppointmentRequest } from '../../../../types/serviceInterface';
 
 import Logo from '../../../../../assets/icons/Logo.svg';
 import Backbuttonicon from '../../../../../assets/icons/backButton.svg';
 import Xbutton from '../../../../../assets/icons/xicon.svg';
 import Gcash from '../../../../../assets/images/jicas.jpeg';
-import { ICreateAppointmentRequest } from '../../../../types/serviceInterface';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const CustomerBookingPayment = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingPayment'>>();
-  const { service, selectedMechanic, selectedDate, selectedTime, paymentMethod } = route.params;
 
-  const [loading, setLoading] = useState(true);
+  // Destructure `services` directly — no more single `service` workaround
+  const { services, selectedMechanic, selectedDate, selectedTime, paymentMethod } = route.params;
+
+  const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<Record<string, string> | null>(null);
   const [proofImage, setProofImage] = useState<string | null>(null);
+
+  const isMultiple = services.length > 1;
+
+  // Compute total
+  const totalPrice = services.reduce((sum, s) => {
+    const p = typeof s.price === 'string' ? parseFloat(s.price) : (s.price ?? 0);
+    return sum + (isNaN(p) ? 0 : p);
+  }, 0);
 
   useEffect(() => {
     const fetchUser = async () => {
       const session = await getUserSession();
       setUser(session);
-      setLoading(false);
     };
     fetchUser();
   }, []);
@@ -46,7 +54,6 @@ const CustomerBookingPayment = () => {
     if (result.canceled) return;
 
     const selectedImage = result.assets[0];
-
     if (selectedImage.fileSize && selectedImage.fileSize > 5 * 1024 * 1024) {
       return alert("Image is too large. Max 5MB allowed.");
     }
@@ -70,30 +77,56 @@ const CustomerBookingPayment = () => {
           text: "OK",
           onPress: async () => {
             try {
-              if (!service?.service_id) return;
               setLoading(true);
+
+              const servicesPayload = services.map(s => ({
+                service_id: s.service_id,
+                price: typeof s.price === 'string' ? parseFloat(s.price) : (s.price ?? 0),
+              }));
 
               const appointmentPayload: ICreateAppointmentRequest = {
                 customer_id: Number(user.user_id),
-                service_id: service.service_id,
-                mechanic_id: selectedMechanic?.user_id,
+
+                services: services
+                  .filter((s): s is typeof s & { service_id: number } => s.service_id != null)
+                  .map(s => ({
+                    service_id: s.service_id,
+                    price: typeof s.price === 'string'
+                      ? parseFloat(s.price)
+                      : (s.price ?? 0),
+                  })),
+
+                mechanic_id: selectedMechanic?.mechanic_id ?? undefined,
+
                 schedule_date: selectedDate,
                 schedule_time: selectedTime,
+
+                status: "pending",
+
                 payment_method: paymentMethod,
-                proof_image_url: proofImage || undefined,
+
+                proof_image_url: proofImage ?? undefined,
               };
 
               const response = await createAppointment(appointmentPayload);
               setLoading(false);
 
               if (response.error) {
-                return console.log("Failed to create appointment:", response.error);
+                console.log("Failed to create appointment:", response.error);
+                alert("Failed to create appointment. Please try again.");
+                return;
               }
 
-              navigation.navigate('CustomerBookingStatus', { paymentMethod, service });
+              // Pass services[0] to CustomerBookingStatus — nav type expects single Service
+              navigation.navigate('CustomerBookingStatus', {
+                paymentMethod,
+                services,
+              });
+
             } catch (error: any) {
               setLoading(false);
               console.log("Error creating appointment:", error.message);
+              alert("Something went wrong. Please try again.");
             }
           },
         },
@@ -102,10 +135,11 @@ const CustomerBookingPayment = () => {
     );
   };
 
-
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+
+        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Backbuttonicon width={24} height={24} />
@@ -119,38 +153,58 @@ const CustomerBookingPayment = () => {
           <Text style={styles.headerTitle}>Payment</Text>
         </View>
 
+        {/* Summary Card */}
+        <View style={styles.summaryCard}>
+          <Text style={styles.summaryHeading}>
+            {isMultiple ? `Custom Package (${services.length} services)` : services[0].name}
+          </Text>
+
+          {services.map((s) => {
+            const price = typeof s.price === 'string' ? parseFloat(s.price) : (s.price ?? 0);
+            return (
+              <View key={String(s.service_id)} style={styles.serviceRow}>
+                <Text style={styles.serviceRowName}>{s.name}</Text>
+                <Text style={styles.serviceRowPrice}>
+                  ₱{price.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+                </Text>
+              </View>
+            );
+          })}
+
+          <View style={styles.summaryTotalRow}>
+            <Text style={styles.summaryTotalLabel}>Total</Text>
+            <Text style={styles.summaryTotalValue}>
+              ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+            </Text>
+          </View>
+        </View>
+
+        {/* GCash Flow */}
         {paymentMethod === "Gcash" && (
           <View style={styles.content}>
             <View style={styles.paymentCard}>
               <Text style={styles.sectionLabel}>Gcash Payment</Text>
               <Text style={styles.amountLabel}>Amount to Pay</Text>
-              <Text style={styles.amount}>₱{service.price}</Text>
+              <Text style={styles.amount}>
+                ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+              </Text>
 
-              {/* QR Code */}
               <View style={styles.qrWrapper}>
                 <Image source={Gcash} style={styles.qrImage} />
                 <Text style={styles.qrHint}>Scan the QR code to pay</Text>
               </View>
 
-              {/* Proof Upload */}
               <View style={styles.proofSection}>
                 <Text style={styles.proofLabel}>Upload Payment Proof</Text>
-                
                 {proofImage ? (
                   <View style={styles.proofWrapper}>
                     <Image source={{ uri: proofImage }} style={styles.proofThumbnail} />
-                    <TouchableOpacity 
-                      style={styles.changeBtn}
-                      onPress={pickImage}
-                    >
+                    <TouchableOpacity style={styles.changeBtn} onPress={pickImage}>
                       <Text style={styles.changeBtnText}>Change</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  <TouchableOpacity 
-                    style={styles.uploadBtn}
-                    onPress={pickImage}
-                  >
+                  <TouchableOpacity style={styles.uploadBtn} onPress={pickImage}>
                     <Text style={styles.uploadBtnText}>+ Upload Proof of Payment</Text>
                   </TouchableOpacity>
                 )}
@@ -159,6 +213,7 @@ const CustomerBookingPayment = () => {
           </View>
         )}
 
+        {/* Cash Flow */}
         {paymentMethod === "Cash" && (
           <View style={styles.content}>
             <View style={styles.cashCard}>
@@ -174,19 +229,17 @@ const CustomerBookingPayment = () => {
           </View>
         )}
 
-        {/* Spacer */}
         <View style={{ height: 100 }} />
       </ScrollView>
 
-      {/* Bottom Action */}
+      {/* Bottom Bar */}
       <View style={styles.bottomBar}>
         <View style={styles.progressBar}>
           <View style={styles.progressFilled} />
           <View style={styles.progressFilled} />
           <View style={styles.progressEmpty} />
         </View>
-
-        <TouchableOpacity 
+        <TouchableOpacity
           style={[styles.actionBtn, loading && styles.actionBtnDisabled]}
           onPress={sendData}
           disabled={loading}
@@ -203,16 +256,14 @@ const CustomerBookingPayment = () => {
 export default CustomerBookingPayment;
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: '#F8FAFC' 
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
   },
-  scrollContent: { 
-    paddingBottom: 20, 
-    paddingHorizontal: 16 
+  scrollContent: {
+    paddingBottom: 20,
+    paddingHorizontal: 16,
   },
-
-  // Header
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -226,13 +277,68 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#1F2937',
   },
-
-  // Content
+  payment: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  summaryCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+  },
+  summaryHeading: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 12,
+  },
+  serviceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#eef0fc', borderRadius: 8,
+    paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6,
+  },
+  serviceRowName: {
+    fontSize: 13,
+    color: '#2F398A',
+    fontWeight: '500',
+    flex: 1,
+  },
+  serviceRowPrice: {
+    fontSize: 13,
+    color: '#2F398A',
+    fontWeight: '700',
+    marginLeft: 8,
+  },
+  summaryTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    paddingTop: 10,
+    marginTop: 4,
+  },
+  summaryTotalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+  },
+  summaryTotalValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#2F398A',
+  },
   content: {
     paddingHorizontal: 4,
   },
-
-  // Gcash Payment Card
   paymentCard: {
     backgroundColor: '#fff',
     borderRadius: 16,
@@ -263,8 +369,6 @@ const styles = StyleSheet.create({
     color: '#2F398A',
     marginBottom: 28,
   },
-
-  // QR Section
   qrWrapper: {
     alignItems: 'center',
     marginBottom: 32,
@@ -280,8 +384,6 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     fontWeight: '500',
   },
-
-  // Proof Section
   proofSection: {
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB',
@@ -328,8 +430,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 15,
   },
-
-  // Cash Payment Card
   cashCard: {
     backgroundColor: '#fff',
     borderRadius: 16,
@@ -368,16 +468,13 @@ const styles = StyleSheet.create({
     color: '#4B5563',
     fontWeight: '500',
   },
-
-  // Bottom Bar
   bottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     backgroundColor: '#fff',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
+    paddingVertical: 16, paddingHorizontal: 16,
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB',
   },
@@ -398,8 +495,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#E5E7EB',
     borderRadius: 3,
   },
-
-  // Action Button
   actionBtn: {
     backgroundColor: '#2F398A',
     paddingVertical: 14,
@@ -414,8 +509,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
-  payment: {
-    alignItems: 'center',
-    marginBottom: 16
-  }
 });

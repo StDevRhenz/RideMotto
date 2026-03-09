@@ -156,6 +156,40 @@ export async function createRescuePayment(
   }
 }
 
+
+
+export async function updateRescuePayment(data: {
+  tracking_id: number;
+  rescue_fee: number;
+  service_fee: number;      // ✅ dagdag
+  payment_method: string;
+  payment_status: string;
+}): Promise<any | null> {
+  try {
+    const query = `
+      UPDATE rescue_payments
+      SET rescue_fee = $1,
+          service_fee = $2,
+          payment_method = $3,
+          payment_status = $4,
+          paid_at = NOW()
+      WHERE tracking_id = $5
+      RETURNING *
+    `;
+    const result = await pool.query(query, [
+      data.rescue_fee,
+      data.service_fee,      // ✅
+      data.payment_method,
+      data.payment_status,
+      data.tracking_id,
+    ]);
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error("Error updating rescue payment:", error);
+    return null;
+  }
+}
+
 /**
  * Update tracking location
  */
@@ -207,4 +241,35 @@ export async function updateTrackingLocation(
     return null;
   }
 }
+
+export async function getActiveTrackingByCustomerId(customerId: number): Promise<any | null> {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM tracking
+       WHERE customer_id = $1
+       AND status IN ('en route', 'arrived')
+       ORDER BY created_at DESC
+       LIMIT 1`,
+      [customerId]
+    );
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error("Error getting active tracking by customer_id:", error);
+    return null;
+  }
+}
+
+export async function getMechanicInfo(mechanicId: number): Promise<any | null> {
+  try {
+    const result = await pool.query(
+      `SELECT u.user_id, u.firstname, u.lastname, u.phone
+       FROM users u WHERE u.user_id = $1`,
+      [mechanicId]
+    );
+    return result.rows[0] || null;
+  } catch (error) {
+    return null;
+  }
+}
+
 

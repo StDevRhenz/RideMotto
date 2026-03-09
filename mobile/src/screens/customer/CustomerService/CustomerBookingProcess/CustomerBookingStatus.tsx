@@ -1,19 +1,26 @@
 import { StyleSheet, Text, TouchableOpacity, View, BackHandler } from 'react-native';
 import React, { useCallback } from 'react';
-import { useFocusEffect, useNavigation, useRoute, RouteProp  } from '@react-navigation/native';
+import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParams } from '../../../../navigation/navigation.type';
-import StepIndicator from '../../../component/StepIndicator';
-import Backbuttonicon from '../../../../../assets/icons/backButton.svg'
-import Xbutton from '../../../../../assets/icons/xicon.svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const CustomerBookingStatus = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
-  const pricepayed = [ {id: "1", price: "900" },   ];
-    const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingStatus'>>();
-    const { paymentMethod, service } = route.params;
+  const route = useRoute<RouteProp<RootStackParams, 'CustomerBookingStatus'>>();
 
-  //para pag nag back si user gamit ang back button ng navigator bar, sa home pa din babalik
+  // `services` is now Service[] per updated nav type
+  const { paymentMethod, services } = route.params;
+
+  const isMultiple = services.length > 1;
+
+  const totalPrice = services.reduce((sum, s) => {
+    const p = typeof s.price === 'string' ? parseFloat(s.price) : (s.price ?? 0);
+    return sum + (isNaN(p) ? 0 : p);
+  }, 0);
+
+  const formattedPrice = totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 });
+
   useFocusEffect(
     useCallback(() => {
       const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -23,150 +30,130 @@ const CustomerBookingStatus = () => {
         });
         return true;
       });
-
       return () => backHandler.remove();
     }, [navigation])
   );
 
+  const goHome = () => {
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
+    });
+  };
 
-
-
-  //onPress={() =>
-  //navigation.reset({
-  // index: 0,
-  // routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-  //})
-  //}
   return (
-  <View style={styles.container}>
-           {paymentMethod === "Cash" && (
-            <View style={styles.PaymentMessageContainer}>
-              <Text style={styles.PaymentMessageText1}>Pending Confirmation!</Text>
-              <Text style={styles.PaymentMessageText2}>
-                Our staff is currently verifying your schedule and Approval will come soon. For any instances of rejection you may reschedule.
-              </Text>
-              <Text style={styles.PaymentMessageText3}>
-                Your service request will be reviewed. You can check the status of your schedule in your history. Please prepare the exact amount of <Text style={{fontWeight: 800}}>₱{service.price}</Text> for cash payment upon your arrival at our branch.
-              </Text>
-            </View>
-          )}    
+    <SafeAreaView style={styles.container}>
 
-          {paymentMethod === "Gcash" && (
-            <View style={styles.PaymentMessageContainer}>
-              <Text style={styles.PaymentMessageText1}>Pending Payment!</Text>
-              <Text style={styles.PaymentMessageText2}>
-                We are verifying your payment of ₱{service.price}. Please wait while we confirm it.
-              </Text>
-              <Text style={styles.PaymentMessageText3}>
-                Your service request has been received. You can check its status in your history.
-              </Text>
-            </View>
-          )}
-   
-    <View style={styles.stickybottom}>
-      <View style={styles.progresscontainer}>
-        <View style={styles.progressStep1} />
-        <View style={styles.progressStep2} />
-        <View style={styles.progressStep3} />
-      </View>
-      <View style={styles.buttoncontainer}>
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() =>
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'CustomerTabs', params: { screen: 'Home' } }],
-            })
-          }
-        >
+      {/* Cash Message */}
+      {paymentMethod === "Cash" && (
+        <View style={styles.messageContainer}>
+          <Text style={styles.titleText}>Pending Confirmation!</Text>
+          <Text style={styles.bodyText}>
+            Our staff is currently verifying your schedule. Approval will come soon. For any instances of rejection you may reschedule.
+          </Text>
+          <Text style={styles.bodyText}>
+            Your service request will be reviewed. You can check the status of your schedule in your history. Please prepare the exact amount of{' '}
+            <Text style={styles.priceHighlight}>₱{formattedPrice}</Text>
+            {isMultiple ? ` (${services.length} services)` : ''}{' '}
+            for cash payment upon your arrival at our branch.
+          </Text>
+        </View>
+      )}
+
+      {/* GCash Message */}
+      {paymentMethod === "Gcash" && (
+        <View style={styles.messageContainer}>
+          <Text style={styles.titleText}>Pending Payment!</Text>
+          <Text style={styles.bodyText}>
+            We are verifying your payment of{' '}
+            <Text style={styles.priceHighlight}>₱{formattedPrice}</Text>
+            {isMultiple ? ` (${services.length} services)` : ''}.{' '}
+            Please wait while we confirm it.
+          </Text>
+          <Text style={styles.bodyText}>
+            Your service request has been received. You can check its status in your history.
+          </Text>
+        </View>
+      )}
+
+      {/* Sticky Bottom */}
+      <View style={styles.stickyBottom}>
+        <View style={styles.progressBar}>
+          <View style={styles.progressFilled} />
+          <View style={styles.progressFilled} />
+          <View style={styles.progressFilled} />
+        </View>
+        <TouchableOpacity style={styles.button} onPress={goHome}>
           <Text style={styles.buttonText}>OK</Text>
         </TouchableOpacity>
       </View>
-    </View>
-    
-  </View>
-
+    </SafeAreaView>
   );
 };
 
 export default CustomerBookingStatus;
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
+  container: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
   },
-  PaymentMessageContainer:{
-    alignItems: 'center', 
-    marginBottom: 45, 
-    marginTop: 150, 
-    paddingHorizontal: 20, 
-    height: '65%'
+  messageContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    paddingBottom: 100,
+    gap: 20,
   },
-  PaymentMessageText1:{
-    fontSize: 20, 
-    fontWeight: '800', 
-    color: '#2F398A', 
-    textAlign: 'center', 
-    marginBottom: 40
+  titleText: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#2F398A',
+    textAlign: 'center',
   },
-  PaymentMessageText2:{
-    fontSize: 15, 
-    fontWeight: '600', 
-    color: '#2F398A', 
-    textAlign: 'center', 
-    marginBottom: 20
+  bodyText: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: '#2F398A',
+    textAlign: 'center',
+    lineHeight: 22,
   },
-  PaymentMessageText3:{
-    fontSize: 15, 
-    fontWeight: '600', 
-    color: '#2F398A', 
-    textAlign: 'center', 
+  priceHighlight: {
+    fontWeight: '800',
+    color: '#2F398A',
   },
-  buttoncontainer: {
-    alignItems: 'center', 
-    marginTop: 10
+  stickyBottom: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    gap: 12,
+  },
+  progressBar: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  progressFilled: {
+    flex: 1,
+    height: 6,
+    backgroundColor: '#2F398A',
+    borderRadius: 3,
   },
   button: {
     backgroundColor: '#2F398A',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 10,
     alignItems: 'center',
-    borderRadius: 8,
-    width: 300,
   },
-  buttonText: { 
-    color: '#fff', 
+  buttonText: {
+    color: '#fff',
     fontWeight: '600',
-    fontSize: 16 
-  },
-  progresscontainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  progressStep1: {
-    backgroundColor: '#2F398A',
-    height: 8,
-    width: '30%',
-    borderRadius: 4,
-  },
-  progressStep2: {
-    backgroundColor: '#2F398A',
-    height: 8,
-    width: '30%', 
-    borderRadius: 4,
-  },
-  progressStep3: {
-    backgroundColor: '#2F398A',
-    height: 8,
-    width: '30%',
-    borderRadius: 4,
-  },
-  stickybottom: {
-    position: 'absolute',
-    bottom: 25,
-    left: 0,
-    right: 0,
-    zIndex: 1,
-    elevation: 1,
+    fontSize: 16,
   },
 });

@@ -9,7 +9,7 @@ import { verifyJWT } from "../middleware/auth.middleware";
 import { refreshTokenController } from "../controllers/refreshToken.controller";
 import { forgotPassword, verifyOTP, resetPassword } from "../controllers/forgotPassword.controller";
 import { upload } from "../utils/fileUpload";
-
+import { loginAdmin } from "../controllers/admin.controller";
 // admin
 import { getAllUsersAccount } from "../controllers/getAllUserAccounts.controller";
 
@@ -19,7 +19,7 @@ const router = Router();
 //login ✔
 router.post("/login", loginRateLimiter, loginUser);
 
-// router.post("/login-admin", loginRateLimiter, loginUser);
+router.post("/admin/login", loginRateLimiter, loginAdmin);
 
 router.post("/history", loginRateLimiter, history);
 

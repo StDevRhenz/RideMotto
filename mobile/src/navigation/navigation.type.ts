@@ -1,4 +1,4 @@
-import { Service, IMechanic, IGetAppointmentUserResponse } from "../types/serviceInterface";
+import { Service, IMechanic, IGetAppointmentUserResponse , AppointmentService} from "../types/serviceInterface";
 type CustomerTabParamList = {
   Home: undefined;
   History: undefined;
@@ -24,28 +24,30 @@ export type RootStackParams = {
     tracking_id: string | number;
     payment_method?: string;
     payment_status?: string;
-    rescue_fee?: string;
+    rescue_fee?: string | number;
+    service_fee?: string | number;
     mechanic_name?: string;
     // shop_name?: string;
   };
 
   CustomerService: undefined;
-  CustomerBooking: { service: Service
+  CustomerBooking: { services: Service[];
     // , mechanics: IMechanic[] 
   };
   PaymentTabnavigator: undefined;
   
   CustomerBookingConfirmation: {
-    service: Service;
+    services: Service[];
     selectedMechanic: IMechanic | null;
     selectedDate: string;
     selectedTime: string;
-    price: string | number;
+    price: number;
     paymentMethod: string;
-  };
+  }
   
   CustomerBookingPayment: {
-    service: Service;
+    // service: Service;
+    services: Service[];
     selectedMechanic: IMechanic | null;
     selectedDate: string;
     // price: number | string;
@@ -53,12 +55,15 @@ export type RootStackParams = {
     selectedTime: string;
   };
   CustomerBookingStatus: {
-    service: Service;
+    services: Service[];
     paymentMethod: string;
   };
   CustomerHomeMain: undefined;
   BookingConfirmation: undefined;
-  CustomerCheckingStatus: { appointment: IGetAppointmentUserResponse };
+  CustomerCheckingStatus: { 
+    appointment: IGetAppointmentUserResponse 
+    services: AppointmentService[];
+  };
   CustomerPending: { appointment: IGetAppointmentUserResponse };
   CustomerHistory: undefined;
   // CustomerViewSchedule: undefined;

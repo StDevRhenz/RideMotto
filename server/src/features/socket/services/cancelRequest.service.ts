@@ -1,6 +1,7 @@
 import { CancelRequestData, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { customerRequestService } from "./customerRequest.service";
+import { activeJobService } from "./activeJob.service";
 
 export const cancelRequestService = {
   async processCancellation(
@@ -20,7 +21,8 @@ export const cancelRequestService = {
 
       // Remove request
       customerRequestService.removeRequest(data.customer_id.toString());
-
+      activeJobService.removeJob(data.customer_id.toString());
+      console.log(`Request for customer ${data.customer_id} removed from active jobs`);
       // Log event
       await logSocketEvent(socketId, Number(data.customer_id), "cancel_request", data);
 

@@ -18,22 +18,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { IRegisterRequest } from '../../types/authInterface';
 import { registerRequest } from '../../services/authService';
-import { saveUserSession } from '../../utils/authStorage';
-import { useAuthStore } from '../../store/useAuthStore';
 
 const Registration = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   
-  const [firstname, setFirstname] = useState(''); // stores user's name
-  const [lastname, setLastname] = useState(''); // UI-only: stores user's last name
-  const [email, setEmail] = useState(''); // stores user's email
-  const [password, setPassword] = useState(''); // stores user's password
-  const [showPassword, setShowPassword] = useState(false); // toggles show/hide password
-    const [showPassword1, setShowPassword1] = useState(false); // toggles show/hide password
-  const [confirmPassword, setConfirmPassword] = useState(''); // stores confirm password
-  const [loading, setLoading] = useState(false); // shows loading spinner when submitting
-  const [errorMsg, setErrorMsg] = useState(''); // backend error/message
-  const setUser = useAuthStore(state => state.setUser);
+  const [firstname, setFirstname] = useState('');
+  const [lastname, setLastname] = useState(''); 
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+    const [showPassword1, setShowPassword1] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   
   const handleRegistration = async () => {
     if (loading) return;
@@ -45,14 +42,17 @@ const Registration = () => {
       const res = await registerRequest(payload);
 
       if (res.user) {
-        const convertToString = { ...res.user, user_id: res.user.user_id?.toString() };
-        setUser(convertToString);
-        await saveUserSession(convertToString);
-        console.log(`${res.user.token} and ${res.user.refreshToken}`);
         Alert.alert(
           'Success',
-          res.message || 'Account created successfully!',
-          [{ text: 'OK' }],
+          res.message || 'Account created successfully! Please login to continue.',
+          [{
+            text: 'OK',
+            onPress: () =>
+              navigation.reset({
+                index: 0,
+                routes: [{ name: 'Login' }],
+              }),
+          }],
           { cancelable: false }
         );
       } else {

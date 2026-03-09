@@ -7,12 +7,14 @@ export async function requestAssistanceToDb(data: AssistanceRequest) {
   try {
     await client.query("BEGIN");
 
-    // Insert into tracking table
     const insertQuery = `
       INSERT INTO tracking (
-        customer_id, customer_lat, customer_long, problem_description, status
-      ) VALUES ($1, $2, $3, $4, $5)
-      RETURNING tracking_id, customer_id, customer_lat, customer_long, problem_description, status
+        customer_id, customer_lat, customer_long,
+        problem_description, problem_type,
+        vehicle_type, vehicle_unit, 
+        problem_image_url, status
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING *
     `;
 
     const values = [
@@ -20,7 +22,11 @@ export async function requestAssistanceToDb(data: AssistanceRequest) {
       data.customer_lat,
       data.customer_long,
       data.problem_description || "",
-      "requesting" // Changed from "pending" to "requesting"
+      data.problem_type || null,
+      data.vehicle_type || null,
+      data.vehicle_unit || null,
+      data.problem_image_url || null,  // ✅
+      "requesting"
     ];
 
     const result = await client.query(insertQuery, values);

@@ -4,28 +4,76 @@ import {
   ICreateAppointmentRequest,
   ICreateAppointmentResponse,
   IGetAllAppointmentsResponse,
+  IRequestCancellationRequest,
+  IRequestCancellationResponse,
   IUpdateAppointmentRequest,
   IUpdateAppointmentResponse
   } from "../appointment.interface";
 
 
 
+// export const createAppointmentRepository = async (
+//   appointment: ICreateAppointmentRequest
+// ): Promise<ICreateAppointmentResponse> => {
+
+//   // Insert into appointments table
+//   const appointmentQuery = `
+//     INSERT INTO appointments 
+//       (customer_id, service_id, mechanic_id, schedule_date, schedule_time, status)
+//     VALUES 
+//       ($1, $2, $3, $4, $5, $6)
+//     RETURNING *;
+//   `;
+
+//   const appointmentValues = [
+//     appointment.customer_id,
+//     appointment.service_id,
+//     appointment.mechanic_id || null,
+//     appointment.schedule_date,
+//     appointment.schedule_time,
+//     appointment.status || "Pending",
+//   ];
+
+//   const appointmentResult = await pool.query(appointmentQuery, appointmentValues);
+//   const createdAppointment = appointmentResult.rows[0];
+
+//   // Insert into service_payments table
+//   const paymentQuery = `
+//     INSERT INTO service_payments
+//       (appointment_id, customer_id, mechanic_id, service_price, payment_method, proof_image_url)
+//     VALUES ($1, $2, $3, $4, $5, $6)
+//     RETURNING *;
+//   `;
+
+//   const servicePriceQuery = `SELECT price FROM services WHERE service_id = $1`;
+//   const priceResult = await pool.query(servicePriceQuery, [appointment.service_id]);
+//   const servicePrice = priceResult.rows[0]?.price || 0;
+
+//   await pool.query(paymentQuery, [
+//     createdAppointment.appointment_id,
+//     appointment.customer_id,
+//     appointment.mechanic_id || null,
+//     servicePrice,
+//     appointment.payment_method || "None",
+//     appointment.proof_image_url || null,
+//   ]);
+
+//   return createdAppointment;
+// };
+
 export const createAppointmentRepository = async (
   appointment: ICreateAppointmentRequest
 ): Promise<ICreateAppointmentResponse> => {
 
-  // Insert into appointments table
   const appointmentQuery = `
     INSERT INTO appointments 
-      (customer_id, service_id, mechanic_id, schedule_date, schedule_time, status)
+      (customer_id, mechanic_id, schedule_date, schedule_time, status)
     VALUES 
-      ($1, $2, $3, $4, $5, $6)
+      ($1, $2, $3, $4, $5)
     RETURNING *;
   `;
-
   const appointmentValues = [
     appointment.customer_id,
-    appointment.service_id,
     appointment.mechanic_id || null,
     appointment.schedule_date,
     appointment.schedule_time,
@@ -35,26 +83,28 @@ export const createAppointmentRepository = async (
   const appointmentResult = await pool.query(appointmentQuery, appointmentValues);
   const createdAppointment = appointmentResult.rows[0];
 
-  // Insert into service_payments table
-  const paymentQuery = `
-    INSERT INTO service_payments
+
+  for (const s of appointment.services) {
+    await pool.query(
+      `INSERT INTO appointment_services (appointment_id, service_id, price) VALUES ($1, $2, $3)`,
+      [createdAppointment.appointment_id, s.service_id, s.price]
+    );
+  }
+
+  const totalPrice = appointment.services.reduce((acc, s) => acc + s.price, 0);
+  await pool.query(
+    `INSERT INTO service_payments
       (appointment_id, customer_id, mechanic_id, service_price, payment_method, proof_image_url)
-    VALUES ($1, $2, $3, $4, $5, $6)
-    RETURNING *;
-  `;
-
-  const servicePriceQuery = `SELECT price FROM services WHERE service_id = $1`;
-  const priceResult = await pool.query(servicePriceQuery, [appointment.service_id]);
-  const servicePrice = priceResult.rows[0]?.price || 0;
-
-  await pool.query(paymentQuery, [
-    createdAppointment.appointment_id,
-    appointment.customer_id,
-    appointment.mechanic_id || null,
-    servicePrice,
-    appointment.payment_method || "None",
-    appointment.proof_image_url || null,
-  ]);
+      VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      createdAppointment.appointment_id,
+      appointment.customer_id,
+      appointment.mechanic_id || null,
+      totalPrice,
+      appointment.payment_method || "None",
+      appointment.proof_image_url || null
+    ]
+  );
 
   return createdAppointment;
 };
@@ -92,34 +142,65 @@ export const createAppointmentRepository = async (
 //   }
 // };
 
+
+
+
+
 export const getAllAppointmentByCustomerId = async (customer_id: number) => {
   try {
     const result = await pool.query(
-      `SELECT a.appointment_id,
-              a.customer_id,
-              a.service_id,
-              s.name AS service_name,
-              s.description AS service_description,
-              s.price AS service_price,
-              s.image_url AS service_image_url,
-              a.mechanic_id,
-              u.firstname AS mechanic_firstname,
-              u.lastname AS mechanic_lastname,
-              a.schedule_date,
-              a.schedule_time,
-              a.status,
-              sp.payment_id,
-              sp.payment_method,
-              sp.payment_status,
-              sp.proof_image_url,
-              a.created_at,
-              a.updated_at
-       FROM appointments a
-       LEFT JOIN services s ON a.service_id = s.service_id
-       LEFT JOIN users u ON a.mechanic_id = u.user_id
-       LEFT JOIN service_payments sp ON a.appointment_id = sp.appointment_id
-       WHERE a.customer_id = $1
-       ORDER BY a.schedule_date DESC`,
+      `SELECT
+        a.appointment_id,
+        a.customer_id,
+        json_agg(
+          json_build_object(
+            'service_id',   aps.service_id,
+            'name',         s.name,
+            'description',  s.description,
+            'price',        aps.price,
+            'image_url',    s.image_url
+          ) ORDER BY aps.appointment_service_id
+        ) AS services,
+        MIN(s.name)         AS service_name,
+        MIN(s.description)  AS service_description,
+        SUM(aps.price)      AS service_price,
+        MIN(s.image_url)    AS service_image_url,
+        a.mechanic_id,
+        u.firstname         AS mechanic_firstname,
+        u.lastname          AS mechanic_lastname,
+        a.schedule_date,
+        a.schedule_time,
+        a.status,
+        sp.payment_id,
+        sp.payment_method,
+        sp.payment_status,
+        sp.proof_image_url,
+        sp.paid_at,
+        a.created_at,
+        a.updated_at
+      FROM appointments a
+      LEFT JOIN appointment_services aps ON a.appointment_id = aps.appointment_id
+      LEFT JOIN services s               ON aps.service_id = s.service_id
+      LEFT JOIN users u                  ON a.mechanic_id = u.user_id
+      LEFT JOIN service_payments sp      ON a.appointment_id = sp.appointment_id
+      WHERE a.customer_id = $1
+      GROUP BY
+        a.appointment_id,
+        a.customer_id,
+        a.mechanic_id,
+        u.firstname,
+        u.lastname,
+        a.schedule_date,
+        a.schedule_time,
+        a.status,
+        sp.payment_id,
+        sp.payment_method,
+        sp.payment_status,
+        sp.proof_image_url,
+        sp.paid_at,
+        a.created_at,
+        a.updated_at
+      ORDER BY a.created_at DESC`,
       [customer_id]
     );
 
@@ -130,65 +211,80 @@ export const getAllAppointmentByCustomerId = async (customer_id: number) => {
 };
 
 
-//paayos nga a
-export interface IRequestCancellationRequest {
-  appointment_id: number;
-}
 
-export const requestCancellationRepository = async (
-  IRequestCancellationRequest: IRequestCancellationRequest
-): Promise<ICreateAppointmentResponse> => {
+export const requestCancellationRepository = async (data: IRequestCancellationRequest): Promise<IRequestCancellationResponse> => {
   try {
-    const query = `
-      UPDATE appointments
-      SET status = 'Requesting Cancellation'
+    const checkQuery = `
+      SELECT appointment_id FROM appointments
       WHERE appointment_id = $1
-      RETURNING *;`;
+        AND customer_id = $2
+        AND status NOT IN ('Cancelled', 'Completed', 'Requesting Cancellation');
+    `;
 
-    const values = [IRequestCancellationRequest.appointment_id];
+    const checkResult = await pool.query(checkQuery, [data.appointment_id, data.customer_id]);
 
-    const result = await pool.query(query, values);
+    if (checkResult.rowCount === 0) {
+      return {
+        error: "Appointment not found, already cancelled, or not owned by this customer",
+      };
+    }
 
-    return result.rows[0] as ICreateAppointmentResponse;
+    const updateQuery = `
+      UPDATE appointments
+      SET status = 'Requesting Cancellation', updated_at = NOW()
+      WHERE appointment_id = $1
+      RETURNING *;
+    `;
+
+    const result = await pool.query(updateQuery, [data.appointment_id]);
+
+    return { message: "Cancellation request submitted" };
   } catch (error: any) {
     console.error("Database Error:", error.message);
     throw new Error(`Error cancelling appointment: ${error.message}`);
   }
-}
+};
+
 
 export const updateAppointmentRepository = async (appointmentData: IUpdateAppointmentRequest): Promise<IUpdateAppointmentResponse> => {
   try {
     const query = `
       UPDATE appointments
-      SET mechanic_id = COALESCE($1, mechanic_id),
-          customer_id = COALESCE($2, customer_id),
-          service_id = COALESCE($3, service_id),
-          schedule_date = COALESCE($4, schedule_date),
-          schedule_time = COALESCE($5, schedule_time),
-          status = COALESCE($6, status)
-      WHERE appointment_id = $7
-      RETURNING *;`;
+      SET
+        mechanic_id   = COALESCE($1, mechanic_id),
+        customer_id   = COALESCE($2, customer_id),
+        schedule_date = COALESCE($3, schedule_date),
+        schedule_time = COALESCE($4, schedule_time),
+        status        = COALESCE($5, status),
+        updated_at    = NOW()
+      WHERE appointment_id = $6
+      RETURNING *;
+    `;
 
     const values = [
-      appointmentData.mechanic_id,
-      appointmentData.customer_id,
-      appointmentData.service_id,
-      appointmentData.schedule_date,
-      appointmentData.schedule_time,
-      appointmentData.status,
-      appointmentData.appointment_id
+      appointmentData.mechanic_id   ?? null,
+      appointmentData.customer_id   ?? null,
+      appointmentData.schedule_date ?? null,
+      appointmentData.schedule_time ?? null,
+      appointmentData.status        ?? null,
+      appointmentData.appointment_id,
     ];
 
     const result = await pool.query(query, values);
+
+    if (!result.rows[0]) {
+      throw new Error("Appointment not found");
+    }
 
     return result.rows[0];
   } catch (error: any) {
     console.error("Database Error:", error.message);
     throw new Error(`Error updating appointment: ${error.message}`);
   }
-}
+};
 
 //mechanic get all appointments assigned to them keyan
+
 export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => {
   try {
     const result = await pool.query(`
@@ -199,17 +295,45 @@ export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => 
         a.status,
         a.created_at,
         a.updated_at,
-        c.user_id AS customer_id,
-        c.firstname AS customer_firstname,
-        c.lastname AS customer_lastname,
-        m.user_id AS mechanic_id,
-        m.firstname AS mechanic_firstname,
-        m.lastname AS mechanic_lastname,
-        s.name AS service_name
+        c.user_id     AS customer_id,
+        c.firstname   AS customer_firstname,
+        c.lastname    AS customer_lastname,
+        m.user_id     AS mechanic_id,
+        m.firstname   AS mechanic_firstname,
+        m.lastname    AS mechanic_lastname,
+        COALESCE(
+          JSON_AGG(
+            JSON_BUILD_OBJECT(
+              'appointment_service_id', aps.appointment_service_id,
+              'service_id',             s.service_id,
+              'service_name',           s.name,
+              'service_description',    s.description,
+              'price',                  aps.price,
+              'service_image_url',      s.image_url
+            )
+          ) FILTER (WHERE aps.appointment_service_id IS NOT NULL),
+          '[]'
+        ) AS services,
+        COALESCE(SUM(aps.price), 0) AS total_price,
+        -- payment fields
+        sp.payment_id,
+        sp.payment_method,
+        sp.payment_status,
+        sp.service_price,
+        sp.proof_image_url,
+        sp.paid_at
       FROM appointments a
-      LEFT JOIN users c ON a.customer_id = c.user_id
-      LEFT JOIN users m ON a.mechanic_id = m.user_id
-      LEFT JOIN services s ON a.service_id = s.service_id
+      LEFT JOIN users c                  ON a.customer_id  = c.user_id
+      LEFT JOIN users m                  ON a.mechanic_id  = m.user_id
+      LEFT JOIN appointment_services aps ON a.appointment_id = aps.appointment_id
+      LEFT JOIN services s               ON aps.service_id = s.service_id
+      LEFT JOIN service_payments sp      ON a.appointment_id = sp.appointment_id
+      GROUP BY
+        a.appointment_id,
+        c.user_id, c.firstname, c.lastname,
+        m.user_id, m.firstname, m.lastname,
+        sp.payment_id, sp.payment_method, sp.payment_status,
+        sp.service_price, sp.proof_image_url, sp.paid_at
     `);
 
     return result.rows;

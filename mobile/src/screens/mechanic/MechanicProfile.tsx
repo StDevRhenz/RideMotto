@@ -87,7 +87,7 @@ const CustomerProfile = () => {
   };
 
   useEffect(() => {
-    if (user) {
+    if (isEditing && user) {
       setEditData({
         user_id: user.user_id ?? "",
         firstname: user.firstname ?? "",
@@ -100,7 +100,7 @@ const CustomerProfile = () => {
         confirmPassword: "",
       });
     }
-  }, [user]);
+  }, [isEditing, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -130,20 +130,48 @@ const CustomerProfile = () => {
   };
 
   const handleSave = async () => {
+    if (!user) {
+      Alert.alert("Error", "User information not available.");
+      return;
+    }
+
+    // Trim inputs
+    const trimmedData = {
+      ...editData,
+      firstname: editData.firstname.trim(),
+      lastname: editData.lastname.trim(),
+      email: editData.email.trim(),
+      phone: editData.phone.trim(),
+      address: editData.address.trim(),
+    };
+
+
+    const emptyFields = [];
+    if (!trimmedData.firstname) emptyFields.push("First Name");
+    if (!trimmedData.lastname) emptyFields.push("Last Name");
+    if (!trimmedData.email) emptyFields.push("Email");
+
+    if (emptyFields.length > 0) {
+      Alert.alert(
+        "Required Fields",
+        `Please fill in the following required field(s): ${emptyFields.join(", ")}`
+      );
+      return;
+    }
+
     setLoading(true);
     try {
-      const result = await updateUserRequest(editData);
+      const result = await updateUserRequest(trimmedData);
 
       if (result.user) {
         setUser({
           ...result.user,
           user_id: result.user.user_id?.toString() ?? "",
         });
-        // await saveUserSession(convertToString)
         setIsEditing(false);
         Alert.alert("Success", "Profile updated successfully!");
       } else {
-        Alert.alert("Update failed", result.error || "Could not update profile.");
+        Alert.alert("Update failed", result.message);
       }
     } catch (error) {
       Alert.alert("Error", "Check your internet connection.");
@@ -181,7 +209,7 @@ const CustomerProfile = () => {
         }
       ]
     );
-  };
+  };  
 
   if (!user) return <ActivityIndicator style={{ flex: 1 }} />;
 
@@ -334,10 +362,6 @@ const CustomerProfile = () => {
               <Text style={styles.detailTitle}>Address:</Text>
               <Text style={styles.detailValue}>{user.address || "Not Provided"}</Text>
             </View>
-            <View style={styles.detailBlock}>
-              <Text style={styles.detailTitle}>Specialization:</Text>
-              <Text style={styles.detailValue}>{user.specialty || "Not Provided"}</Text>
-            </View>
 
             <View style={styles.horizontalLine} />
 
@@ -394,8 +418,19 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
 
-  avatarContainer: { marginBottom: 25, alignItems: "center" },
-  avatar: { width: 100, height: 100, borderRadius: 50 },
+  avatarContainer: { 
+    marginBottom: 25, 
+    alignItems: "center", 
+  },
+  
+  avatar: { 
+    width: 100, 
+    height: 100, 
+    borderRadius: 50, 
+    borderWidth: 2, 
+    borderColor: "#1e293b"  
+  },
+
   avatarPlaceholder: {
     width: 100,
     height: 100,

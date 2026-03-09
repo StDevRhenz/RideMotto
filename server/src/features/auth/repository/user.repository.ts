@@ -65,9 +65,9 @@ export const updateUser = async (userId: number, updates: IUpdateUserRequest) =>
 
   const newfirstName = updates.firstname || undefined;
   const newlastName = updates.lastname || undefined;
-  const newPhone = updates.phone || undefined;
+  const newPhone = updates.phone !== undefined ? updates.phone : undefined;
   const newPassword = updates.password || undefined;
-  const newAddress = updates.address || undefined;
+  const newAddress = updates.address !== undefined ? updates.address : undefined; //optional nlang ang paglagay ng address, kaya dapat ma-update to kahit empty string
   const newEmail = updates.email || undefined;
   const newImageUrl = updates.image_url || undefined;
   const newRole = updates.role || undefined;
@@ -139,7 +139,7 @@ export const getHistorytoDb = async (user_id: number): Promise<IHistoryResponse>
       JOIN services s ON a.service_id = s.service_id
       JOIN users m ON a.mechanic_id = m.user_id
       LEFT JOIN service_payments sp ON a.appointment_id = sp.appointment_id
-      WHERE a.customer_id = $1 AND a.status = 'completed'
+      WHERE a.customer_id = $1 AND a.status = 'Completed'
     `, [user_id]);
 
     // Product Sales
@@ -208,9 +208,12 @@ export const getAllUserAccounts = async (): Promise<IUser[]> => {
        u.address, 
        u.image_url, 
        u.created_at,
-       m.specialty
+       m.specialty,
+       m.availability
      FROM users u
-     LEFT JOIN mechanics_users m ON m.user_id = u.user_id`
+     LEFT JOIN mechanics_users m ON m.user_id = u.user_id
+     WHERE u.role != 'admin'
+     ORDER BY u.created_at DESC`
   );
   return users.rows || [];
 };

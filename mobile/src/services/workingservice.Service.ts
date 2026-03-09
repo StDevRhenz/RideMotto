@@ -52,21 +52,29 @@ export const getMechanics = async (): Promise<IMechanic[]> => {
   }
 };
 
-export const createAppointment = async (appointmentData: ICreateAppointmentRequest): Promise<ICreateAppointmentResponse> => {
+export const createAppointment = async (
+  appointmentData: ICreateAppointmentRequest
+): Promise<ICreateAppointmentResponse> => {
   try {
-
     console.log("Creating appointment with data:", appointmentData);
+
     let body: any;
     let headers: Record<string, string> = {};
 
     if (appointmentData.proof_image_url?.startsWith('file://')) {
       const formData = new FormData();
+
       formData.append('customer_id', appointmentData.customer_id.toString());
-      formData.append('service_id', appointmentData.service_id.toString());
-      if (appointmentData.mechanic_id) formData.append('mechanic_id', appointmentData.mechanic_id.toString());
+      formData.append('services', JSON.stringify(appointmentData.services));
+
+      if (appointmentData.mechanic_id)
+        formData.append('mechanic_id', appointmentData.mechanic_id.toString());
+
       formData.append('schedule_date', appointmentData.schedule_date);
       formData.append('schedule_time', appointmentData.schedule_time);
-      if (appointmentData.payment_method) formData.append('payment_method', appointmentData.payment_method);
+
+      if (appointmentData.payment_method)
+        formData.append('payment_method', appointmentData.payment_method);
 
       formData.append('proof_image', {
         uri: appointmentData.proof_image_url,
@@ -76,6 +84,7 @@ export const createAppointment = async (appointmentData: ICreateAppointmentReque
 
       body = formData;
       headers['Content-Type'] = 'multipart/form-data';
+
     } else {
       body = JSON.stringify(appointmentData);
       headers['Content-Type'] = 'application/json';
@@ -94,8 +103,7 @@ export const createAppointment = async (appointmentData: ICreateAppointmentReque
     return {
       appointment_id: 0,
       customer_id: 0,
-      service_id: 0,
-      mechanic_id: null,
+      services: [],
       schedule_date: "",
       schedule_time: "",
       status: "",
