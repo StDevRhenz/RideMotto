@@ -28,9 +28,14 @@
 
 export interface User {
   user_id: number;
+  role: string;
   firstname: string;
   lastname: string;
   email: string;
-  role: string;
+  phone?: string;
+  address?: string;
+  image_url?: string;
+  created_at?: string;
   specialty?: string;
+  availability?: 'available' | 'busy' | 'offline';
 }

@@ -208,9 +208,12 @@ export const getAllUserAccounts = async (): Promise<IUser[]> => {
        u.address, 
        u.image_url, 
        u.created_at,
-       m.specialty
+       m.specialty,
+       m.availability
      FROM users u
-     LEFT JOIN mechanics_users m ON m.user_id = u.user_id`
+     LEFT JOIN mechanics_users m ON m.user_id = u.user_id
+     WHERE u.role != 'admin'
+     ORDER BY u.created_at DESC`
   );
   return users.rows || [];
 };
