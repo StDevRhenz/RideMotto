@@ -1,7 +1,7 @@
 import { CancelRequestData, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { customerRequestService } from "./customerRequest.service";
-import { activeJobService } from "./activeJob.service";
+import { activeJobService } from "./activejob.service";
 
 export const cancelRequestService = {
   async processCancellation(

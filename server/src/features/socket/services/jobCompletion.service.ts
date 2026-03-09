@@ -1,7 +1,7 @@
 import { FinishJobData, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { createRescuePayment, getTrackingByCustomerId, updateRescuePayment, updateTrackingStatus, getTrackingById } from "../repository/tracking.repository";
-import { activeJobService } from "./activeJob.service";
+import { activeJobService } from "./activejob.service";
 
 // Haversine formula
 const computeRescueFee = (
