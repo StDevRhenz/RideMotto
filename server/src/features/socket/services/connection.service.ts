@@ -2,7 +2,7 @@ import { Socket } from "socket.io";
 import { SocketUser, UserRegisterData } from "../socket.interface";
 import { saveSocketSession, removeSocketSession } from "../repository/socketSession.repository";
 import { logSocketEvent } from "../repository/socketEvent.repository";
-import { activeJobService } from "./activeJob.service";
+import { activeJobService } from "./activejob.service";
 import { getTrackingByMechanicId, getActiveTrackingByCustomerId } from "../repository/tracking.repository";
 import { findUserById } from "../../auth/repository/user.repository";
 

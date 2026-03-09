@@ -1,7 +1,7 @@
 import { MechanicAcceptData, MechanicInfo, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { customerRequestService } from "./customerRequest.service";
-import { activeJobService } from "./activeJob.service";
+import { activeJobService } from "./activejob.service";
 import { connectionService } from "./connection.service";
 import { getTrackingByCustomerId, updateTrackingStatus, createRescuePayment } from "../repository/tracking.repository";
 import { findUserById } from "../../auth/repository/user.repository";
