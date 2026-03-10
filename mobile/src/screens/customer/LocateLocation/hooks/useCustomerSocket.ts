@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { initSocket, getSocket } from "../../../../api/socketClient";
 import { useAuthStore } from "../../../../store/useAuthStore";
-import { useRescueStore } from "../../../../store/userescuestore";
+import { useRescueStore } from "../../../../store/useTemp";
 import { requestAssistanceService } from "../../../../services/trackingService";
 
 export const useCustomerSocket = (
