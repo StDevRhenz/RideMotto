@@ -795,7 +795,7 @@ const ViewBooking: React.FC = () => {
 
         {/* Header */}
         <div className="vb-header">
-          <h1 className="vb-title">Bookings</h1>
+          <h1 className="vb-title">Appointments</h1>
         </div>
 
         {/* Toolbar — search + filters */}
