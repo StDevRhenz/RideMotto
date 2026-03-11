@@ -49,7 +49,7 @@ export const selectServicesFromDb = async (): Promise<ISelectServiceResponse> =>
         const mechanicsResult = await pool.query<IMechanic>(
             `SELECT 
                 u.user_id,
-                COALESCE(m.mechanic_id, 0) AS mechanic_id,
+                u.user_id AS mechanic_id,  -- ← user_id na ang mechanic_id!
                 u.firstname,
                 u.lastname,
                 u.email,

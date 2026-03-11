@@ -156,13 +156,24 @@ export const cancelAppointment = async (appointmentCancellationPayload: IRequest
 
 //mechanic get all appointments assigned to them
 
-export const getAllAppointments = async (): Promise<IGetAllAppointmentsResponse> => {
-      try{
-      const response = await apiFetch('/appointment/getAllAppointments', {
-        method: 'POST',
-      });
-      return response;
-      }catch(error:any){
-        return {message: error.message || "Network error"};
-      }
+export const getMechanicHistory = async (mechanic_id: number): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const response = await apiFetch(`/appointment/getMechanicHistory/${mechanic_id}`, {
+      method: 'POST',
+    });
+    return response;
+  } catch (error: any) {
+    return { message: error.message || "Network error" };
+  }
+}
+
+export const getMechanicReservations = async (mechanic_id: number): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const response = await apiFetch(`/appointment/getMechanicReservations/${mechanic_id}`, {
+      method: 'POST',
+    });
+    return response;
+  } catch (error: any) {
+    return { message: error.message || "Network error" };
+  }
 }

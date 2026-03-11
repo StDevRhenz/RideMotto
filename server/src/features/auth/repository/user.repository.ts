@@ -217,3 +217,65 @@ export const getAllUserAccounts = async (): Promise<IUser[]> => {
   );
   return users.rows || [];
 };
+
+
+//ADMIN SIDE UPDATE USER (MECHANIC AND CUSTOMER)
+export const updateUserRepository = async (data: any) => {
+  const { user_id, role, firstname, lastname, email, phone, address, specialty, availability } = data;
+
+  // Update users table
+  const userFields: string[] = [];
+  const userValues: any[] = [];
+  let i = 1;
+
+  if (firstname)  { userFields.push(`firstname = $${i++}`);  userValues.push(firstname); }
+  if (lastname)   { userFields.push(`lastname = $${i++}`);   userValues.push(lastname); }
+  if (email)      { userFields.push(`email = $${i++}`);      userValues.push(email); }
+  if (phone)      { userFields.push(`phone = $${i++}`);      userValues.push(phone); }
+  if (address)    { userFields.push(`address = $${i++}`);    userValues.push(address); }
+  if (role)       { userFields.push(`role = $${i++}`);       userValues.push(role); }
+
+  if (userFields.length > 0) {
+    userValues.push(user_id);
+    await pool.query(
+      `UPDATE users SET ${userFields.join(', ')} WHERE user_id = $${i}`,
+      userValues
+    );
+  }
+
+  // Kung mechanic ang bagong role → INSERT sa mechanics_users
+  if (role === 'mechanic') {
+    await pool.query(
+      `INSERT INTO mechanics_users (user_id, specialty, availability)
+       VALUES ($1, '', 'available')
+       ON CONFLICT (user_id) DO NOTHING`,
+      [user_id]
+    );
+  }
+
+  // Kung hindi mechanic → DELETE sa mechanics_users ← DITO ANG FIX
+  if (role && role !== 'mechanic') {
+    await pool.query(
+      `DELETE FROM mechanics_users WHERE user_id = $1`,
+      [user_id]
+    );
+  }
+
+  // Update mechanics_users kung may specialty or availability
+  if (specialty !== undefined || availability !== undefined) {
+    const mechFields: string[] = [];
+    const mechValues: any[] = [];
+    let j = 1;
+
+    if (specialty !== undefined)    { mechFields.push(`specialty = $${j++}`);    mechValues.push(specialty); }
+    if (availability !== undefined) { mechFields.push(`availability = $${j++}`); mechValues.push(availability); }
+
+    if (mechFields.length > 0) {
+      mechValues.push(user_id);
+      await pool.query(
+        `UPDATE mechanics_users SET ${mechFields.join(', ')} WHERE user_id = $${j}`,
+        mechValues
+      );
+    }
+  }
+};

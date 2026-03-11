@@ -3,7 +3,7 @@ import { Router } from "express";
 import { getUserInformation, loginUser} from "./../controllers/login.controller";
 import { registerUser } from "../controllers/register.controller";
 import { history } from "../controllers/history.controller";
-import { updateUser } from "../controllers/update.controller";
+import { adminUpdateUserController, updateUser } from "../controllers/update.controller";
 import { loginRateLimiter } from "../middleware/rateLimiter";
 import { verifyJWT } from "../middleware/auth.middleware";
 import { refreshTokenController } from "../controllers/refreshToken.controller";
@@ -48,10 +48,17 @@ router.post("/update", upload.single("image"), updateUser);
 
 router.post("/getUserInformation", getUserInformation);
 
+
+
+
+
+
+
 // admin access routes
 //magdagdag ka mamaya ng admin for secure langs
 router.post("/getAllUsersAccount", getAllUsersAccount);
 
 router.post("/updateUserRole", updateUser);
 
+router.post("/updateUser", adminUpdateUserController);
 export default router;

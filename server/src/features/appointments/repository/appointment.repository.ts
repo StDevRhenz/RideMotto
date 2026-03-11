@@ -344,3 +344,77 @@ export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => 
 };
 
       
+export const getMechanicHistoryRepository = async (mechanic_id: string): Promise<Appointment[]> => {
+  const result = await pool.query(`
+    SELECT 
+      a.appointment_id,
+      a.customer_id,
+      a.mechanic_id,
+      a.schedule_date,
+      a.schedule_time,
+      a.status,
+      a.created_at,
+      a.updated_at,
+      u_customer.firstname  AS customer_firstname,
+      u_customer.lastname   AS customer_lastname,
+      STRING_AGG(s.name, ', ') AS service_name
+    FROM appointments a
+    LEFT JOIN users u_customer ON a.customer_id = u_customer.user_id
+    LEFT JOIN appointment_services aps ON a.appointment_id = aps.appointment_id
+    LEFT JOIN services s ON aps.service_id = s.service_id
+    WHERE a.mechanic_id = $1
+      AND a.status IN ('Completed', 'Cancelled', 'Missed')  -- ← history statuses lang
+    GROUP BY 
+      a.appointment_id,
+      a.schedule_date,
+      a.schedule_time,
+      a.status,
+      a.created_at,
+      a.updated_at,
+      a.customer_id,
+      a.mechanic_id,
+      u_customer.firstname,
+      u_customer.lastname
+    ORDER BY a.schedule_date DESC;
+  `, [mechanic_id]);
+
+  return result.rows;
+};
+
+
+export const getMechanicReservationsRepository = async (mechanic_id: string): Promise<Appointment[]> => {
+  const result = await pool.query(`
+    SELECT 
+      a.appointment_id,
+      a.customer_id,
+      a.mechanic_id,
+      a.schedule_date,
+      a.schedule_time,
+      a.status,
+      a.created_at,
+      a.updated_at,
+      u_customer.firstname  AS customer_firstname,
+      u_customer.lastname   AS customer_lastname,
+      STRING_AGG(s.name, ', ') AS service_name
+    FROM appointments a
+    LEFT JOIN users u_customer ON a.customer_id = u_customer.user_id
+    LEFT JOIN appointment_services aps ON a.appointment_id = aps.appointment_id
+    LEFT JOIN services s ON aps.service_id = s.service_id
+    WHERE (a.mechanic_id = $1 OR a.mechanic_id IS NULL)  -- ← dito ang pagbabago
+      AND a.status IN ('Confirmed', 'Ongoing')
+    GROUP BY 
+      a.appointment_id,
+      a.schedule_date,
+      a.schedule_time,
+      a.status,
+      a.created_at,
+      a.updated_at,
+      a.customer_id,
+      a.mechanic_id,
+      u_customer.firstname,
+      u_customer.lastname
+    ORDER BY a.schedule_date ASC;
+  `, [mechanic_id]);
+
+  return result.rows;
+};

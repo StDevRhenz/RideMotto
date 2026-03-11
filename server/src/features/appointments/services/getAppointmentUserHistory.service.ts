@@ -4,7 +4,7 @@ import { IGetAppointmentUserRequest,
   Appointment,
   IAppointmentResponse,
  } from "../appointment.interface";
-import { getAllAppointmentByCustomerId, getAllAppointmentsRepository } from "../repository/appointment.repository";
+import { getAllAppointmentByCustomerId, getAllAppointmentsRepository, getMechanicHistoryRepository, getMechanicReservationsRepository } from "../repository/appointment.repository";
 
 
 
@@ -32,7 +32,7 @@ export const getAppointmentUserHistoryService = async ({
   }
 };
 
-
+// admin can access this feature
 export const getAllAppointmentsService = async (): Promise<IGetAllAppointmentsResponse> => {
   try {
     const appointments: Appointment[] = await getAllAppointmentsRepository();
@@ -50,6 +50,32 @@ export const getAllAppointmentsService = async (): Promise<IGetAllAppointmentsRe
     return { message: "Appointments retrieved", appointment: sortedAppointmentsDate };
   } catch (error: any) {
     return { message: "Error retrieving appointments", error: error.message };
+  }
+};
+
+// Mechanic can access this feature
+
+export const getMechanicHistoryService = async (mechanic_id: string): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const appointments = await getMechanicHistoryRepository(mechanic_id);
+    if (!appointments || appointments.length === 0) {
+      return { message: "No history found", appointment: [] };
+    }
+    return { message: "History retrieved", appointment: appointments };
+  } catch (error: any) {
+    return { message: "Error retrieving history", error: error.message };
+  }
+};
+
+export const getMechanicReservationsService = async (mechanic_id: string): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const appointments = await getMechanicReservationsRepository(mechanic_id);
+    if (!appointments || appointments.length === 0) {
+      return { message: "No reservations found", appointment: [] };
+    }
+    return { message: "Reservations retrieved", appointment: appointments };
+  } catch (error: any) {
+    return { message: "Error retrieving reservations", error: error.message };
   }
 };
 

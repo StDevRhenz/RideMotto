@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { getAllUserAcc, updateUserRole, createUser, updateUserSpecialty, updateUserGeneral } from '../services/userService';
+import { getAllUserAcc, updateUser, createUser } from '../services/userService'; // ← simplified
 import type { User } from '@/types/user.types';
 
 const ViewUsers: React.FC = () => {
@@ -16,21 +16,18 @@ const ViewUsers: React.FC = () => {
   }>({});
   const [savingUser, setSavingUser] = useState(false);
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const response = await getAllUserAcc();
-        const data = Array.isArray(response?.data) ? response.data : [];
-        setUsers(data);
-      } catch (err: unknown) {
-        console.error('Error fetching users:', err);
-        setError('Failed to load users.');
-      }
-    };
-    fetchUsers();
-  }, []);
+  const fetchUsers = async () => {
+    try {
+      const response = await getAllUserAcc();
+      setUsers(Array.isArray(response?.data) ? response.data : []);
+    } catch (err: unknown) {
+      console.error('Error fetching users:', err);
+      setError('Failed to load users.');
+    }
+  };
 
-  // ─── Helpers
+  useEffect(() => { fetchUsers(); }, []);
+
   const formatDate = (dateStr?: string) =>
     dateStr ? new Date(dateStr).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
@@ -42,17 +39,13 @@ const ViewUsers: React.FC = () => {
   };
 
   const UserAvatar = ({ user }: { user: User }) => {
-    const src      = getImageUrl(user.image_url);
+    const src = getImageUrl(user.image_url);
     const initials = `${user.firstname?.[0] ?? ''}${user.lastname?.[0] ?? ''}`.toUpperCase();
     return src ? (
       <img src={src} alt={`${user.firstname} ${user.lastname}`}
         style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '1px solid #ddd', verticalAlign: 'middle' }} />
     ) : (
-      <span style={{
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: 34, height: 34, borderRadius: '50%', background: '#673AB7',
-        color: '#fff', fontSize: '0.72rem', fontWeight: 700, verticalAlign: 'middle',
-      }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: '50%', background: '#673AB7', color: '#fff', fontSize: '0.72rem', fontWeight: 700, verticalAlign: 'middle' }}>
         {initials || '?'}
       </span>
     );
@@ -72,8 +65,8 @@ const ViewUsers: React.FC = () => {
       onChange={async (e) => {
         const newRole = e.target.value;
         setUsers(prev => prev.map(u => u.user_id === user.user_id ? { ...u, role: newRole } : u));
-        try { await updateUserRole(user.user_id, newRole); }
-        catch (err: unknown) { console.error(`Failed to update role:`, err); }
+        try { await updateUser({ user_id: user.user_id, role: newRole }); } // ← updateUser na
+        catch (err: unknown) { console.error('Failed to update role:', err); }
       }}
     >
       {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
@@ -92,9 +85,8 @@ const ViewUsers: React.FC = () => {
       await createUser(formData);
       setShowModal(false);
       setFormData({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
-      const response = await getAllUserAcc();
-      setUsers(Array.isArray(response?.data) ? response.data : []);
-    } catch (err: unknown) { console.error(' Failed to create user:', err); alert('Failed to create user'); }
+      await fetchUsers(); // ← reuse fetchUsers
+    } catch (err: unknown) { console.error('Failed to create user:', err); alert('Failed to create user'); }
   };
 
   const openManage = (user: User) => {
@@ -107,10 +99,18 @@ const ViewUsers: React.FC = () => {
     if (!selectedUser) return;
     try {
       setSavingUser(true);
-      await updateUserGeneral({ user_id: selectedUser.user_id, firstname: editForm.firstname, lastname: editForm.lastname, email: editForm.email, phone: editForm.phone, address: editForm.address });
-      if (selectedUser.role === 'mechanic' && editForm.specialty !== undefined) {
-        await updateUserSpecialty(selectedUser.user_id, editForm.specialty);
-      }
+      await updateUser({
+        user_id: selectedUser.user_id,
+        firstname: editForm.firstname,
+        lastname: editForm.lastname,
+        email: editForm.email,
+        phone: editForm.phone,
+        address: editForm.address,
+        ...(selectedUser.role === 'mechanic' && {
+          specialty: editForm.specialty,
+          availability: editForm.availability,
+        }),
+      });
       setUsers(prev => prev.map(u => u.user_id === selectedUser.user_id ? { ...u, ...editForm } : u));
       setManageModalOpen(false);
       setSelectedUser(null);
@@ -118,7 +118,7 @@ const ViewUsers: React.FC = () => {
     finally { setSavingUser(false); }
   };
 
-  if (error)  return <p className="error-message">{error}</p>;
+  if (error) return <p className="error-message">{error}</p>;
   if (!users) return <p className="loading-message">Loading users...</p>;
 
   const mechanics = users.filter(u => u.role === 'mechanic');
@@ -227,7 +227,6 @@ const ViewUsers: React.FC = () => {
       {manageModalOpen && selectedUser && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
           <div style={{ backgroundColor: '#fff', padding: '1.75rem', borderRadius: '8px', width: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
-            {/* Avatar preview at top of modal */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.25rem' }}>
               <UserAvatar user={selectedUser} />
               <div>
@@ -318,14 +317,8 @@ const ViewUsers: React.FC = () => {
 
       <style>{`
         .table-wrapper { width: 100%; overflow-x: auto; }
-        .user-table {
-          width: 100%; border-collapse: collapse; margin-top: 1rem;
-          background-color: #fff; box-shadow: 0 0 5px rgba(0,0,0,0.1); min-width: 750px;
-        }
-        .user-table th, .user-table td {
-          border: 1px solid #ccc; padding: 0.65rem 0.75rem;
-          text-align: left; font-size: 0.9rem; vertical-align: middle; white-space: nowrap;
-        }
+        .user-table { width: 100%; border-collapse: collapse; margin-top: 1rem; background-color: #fff; box-shadow: 0 0 5px rgba(0,0,0,0.1); min-width: 750px; }
+        .user-table th, .user-table td { border: 1px solid #ccc; padding: 0.65rem 0.75rem; text-align: left; font-size: 0.9rem; vertical-align: middle; white-space: nowrap; }
         .user-table th { background-color: #eee; font-weight: 600; }
         .user-table tbody tr:hover { background-color: #f9f9f9; }
         .address-cell { white-space: normal; max-width: 180px; font-size: 0.82rem; color: #555; }
@@ -353,15 +346,15 @@ interface MechanicRowProps {
 }
 
 const MechanicRow: React.FC<MechanicRowProps> = ({ user, idx, onRoleChange, onSpecialtyUpdated, actionCell, avatar, formatDate, availabilityBadge }) => {
-  const [editing, setEditing]   = useState(false);
+  const [editing, setEditing]     = useState(false);
   const [localSpec, setLocalSpec] = useState(user.specialty || '');
-  const [saving, setSaving]     = useState(false);
+  const [saving, setSaving]       = useState(false);
 
   const saveSpecialty = async () => {
     if (!localSpec.trim()) { setEditing(false); return; }
     try {
       setSaving(true);
-      await updateUserSpecialty(user.user_id, localSpec.trim());
+      await updateUser({ user_id: user.user_id, specialty: localSpec.trim() }); // ← updateUser na
       onSpecialtyUpdated(localSpec.trim());
     } catch (e: unknown) {
       console.error('Failed to update specialty', e);
