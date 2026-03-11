@@ -5,7 +5,7 @@ import type { AppRoutes } from "@/types/navigationTypes";
 const pageTitles: Record<AppRoutes, { title: string; subtitle: string }> = {
   '/dashboard': { title: 'Dashboard',    subtitle: 'Manage your motorcycle service business' },
   '/users':     { title: 'Users',        subtitle: 'Manage user accounts' },
-  '/bookings':  { title: 'Bookings',     subtitle: 'View and manage bookings' },
+  '/bookings':  { title: 'Appointments', subtitle: 'View and manage appointments' },
   '/products':  { title: 'Products',     subtitle: 'Manage your products' },
   '/services':  { title: 'Services',     subtitle: 'Manage your services' },
   '/gps':       { title: 'GPS Tracking', subtitle: 'Track motorcycles in real time' },
