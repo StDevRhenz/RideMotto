@@ -1,5 +1,5 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Platform, Modal, RefreshControl } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Modal, RefreshControl } from 'react-native';
 import React, { useState, useEffect } from 'react';
 
 // Navigation
@@ -12,8 +12,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Calendar } from 'react-native-calendars';
 import { Service, IMechanic } from '../../../types/serviceInterface';
 import { getMechanics } from '../../../services/workingservice.Service';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 
 // Default image for Custom Package
 import CustomizeServiceImage from "../../../../assets/images/customizeService.jpg";
@@ -21,6 +19,16 @@ import CustomizeServiceImage from "../../../../assets/images/customizeService.jp
 import IP_ADDRESS from "../../../api/IpAddress";
 
 const BASE_URL = `${IP_ADDRESS}`;
+
+const SHIFT_START = 8;  // 8 AM
+const SHIFT_END = 20;   // 8 PM
+
+const timeSlots = Array.from({ length: SHIFT_END - SHIFT_START + 1 }, (_, i) => {
+  const hour = SHIFT_START + i;
+  const ampm = hour >= 12 ? 'PM' : 'AM';
+  const display = `${hour % 12 || 12}:00 ${ampm}`;
+  return display;
+});
 
 const CustomerBooking = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -51,15 +59,10 @@ const CustomerBooking = () => {
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [selectedMechanic, setSelectedMechanic] = useState<IMechanic | null>(null);
   const [errorMsg, setErrorMsg] = useState<{ date?: boolean; time?: boolean; payment?: boolean }>({});
-  const [time, setTime] = useState(new Date());
-  const [show, setShow] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [modalVisible, setModalVisible] = useState(false);
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
-  const SHIFT_START = 5;
-  const SHIFT_END = 23;
 
   useEffect(() => {
     const fetchMechanics = async () => {
@@ -121,37 +124,6 @@ const CustomerBooking = () => {
     });
   };
 
-  const onChange = (event: DateTimePickerEvent, date?: Date) => {
-    if (event.type === 'dismissed') {
-      setShow(false);
-      return;
-    }
-
-    if (date) {
-      const now = new Date();
-      if (selectedDate === formatDate(now) && date < now) {
-        alert('You cannot select a time earlier than now.');
-        return;
-      }
-
-      const hours = date.getHours();
-      if (hours < SHIFT_START || hours >= SHIFT_END) {
-        const startLabel = `${SHIFT_START % 12 || 12}:00 ${SHIFT_START >= 12 ? 'PM' : 'AM'}`;
-        const endLabel = `${SHIFT_END % 12 || 12}:00 ${SHIFT_END >= 12 ? 'PM' : 'AM'}`;
-        alert(`Bookings are only allowed between ${startLabel} and ${endLabel}.`);
-        return;
-      }
-
-      setShow(Platform.OS === 'ios');
-      setTime(date);
-
-      const displayHours = hours % 12 || 12;
-      const minutes = date.getMinutes().toString().padStart(2, '0');
-      const ampm = hours >= 12 ? 'PM' : 'AM';
-      setSelectedTime(`${displayHours}:${minutes} ${ampm}`);
-    }
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -159,6 +131,7 @@ const CustomerBooking = () => {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        {/* ── Header Image ── */}
         <View style={styles.headersection}>
           {isMultiple ? (
             <Image
@@ -179,8 +152,7 @@ const CustomerBooking = () => {
           )}
 
           {isMultiple && (
-            <View style={styles.imageOverlay}>
-            </View>
+            <View style={styles.imageOverlay} />
           )}
         </View>
 
@@ -278,7 +250,10 @@ const CustomerBooking = () => {
           <View style={{ alignItems: 'center', marginVertical: 20 }}>
             <Calendar
               style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
-              onDayPress={(day) => setSelectedDate(day.dateString)}
+              onDayPress={(day) => {
+                setSelectedDate(day.dateString);
+                setSelectedTime(''); // reset time when date changes
+              }}
               markedDates={
                 selectedDate
                   ? { [selectedDate]: { selected: true, selectedColor: '#2F398A', selectedTextColor: '#FFFFFF' } }
@@ -296,40 +271,40 @@ const CustomerBooking = () => {
             />
           </View>
 
-          {/* ── Time Picker ── */}
+          {/* ── Time Slot Picker ── */}
           <Text style={styles.sectionLabel}>
             Schedule Time {errorMsg.time && <Text style={{ color: 'red' }}>*</Text>}
           </Text>
-          <View style={styles.timepickercontainer}>
-            {Platform.OS === 'ios' ? (
-              <DateTimePicker
-                value={time}
-                mode="time"
-                display="spinner"
-                onChange={onChange}
+          {!selectedDate && (
+            <Text style={styles.timeHint}>Select a date first to pick a time.</Text>
+          )}
+          <View style={styles.timeSlotGrid}>
+            {timeSlots.map((slot) => (
+              <TouchableOpacity
+                key={slot}
                 disabled={!selectedDate}
-                style={{ opacity: selectedDate ? 1 : 0.5 }}
-              />
-            ) : (
-              <>
-                <TouchableOpacity
-                  style={[styles.button, !selectedDate && { backgroundColor: '#ccc' }]}
-                  onPress={() => {
-                    if (!selectedDate) { alert('Please select a date first.'); return; }
-                    setShow(true);
-                  }}
+                style={[
+                  styles.timeSlotButton,
+                  selectedTime === slot && styles.timeSlotButtonSelected,
+                  !selectedDate && styles.timeSlotButtonDisabled,
+                ]}
+                onPress={() => setSelectedTime(slot)}
+              >
+                <Text
+                  style={[
+                    styles.timeSlotText,
+                    selectedTime === slot && styles.timeSlotTextSelected,
+                    !selectedDate && styles.timeSlotTextDisabled,
+                  ]}
                 >
-                  <Text style={styles.buttonText}>{selectedTime || 'Select Time'}</Text>
-                </TouchableOpacity>
-                {show && selectedDate && (
-                  <DateTimePicker value={time} mode="time" display="spinner" onChange={onChange} />
-                )}
-              </>
-            )}
+                  {slot}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
 
           {/* ── Payment Method ── */}
-          <Text style={styles.sectionLabel}>
+          <Text style={[styles.sectionLabel, { marginTop: 8 }]}>
             Payment Method {errorMsg.payment && <Text style={{ color: 'red' }}>*</Text>}
           </Text>
           <TouchableOpacity style={styles.selectButton} onPress={() => setPaymentModalVisible(true)}>
@@ -393,15 +368,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
   },
-  button: {
-    backgroundColor: '#2F398A',
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    borderRadius: 8,
-    marginVertical: 10,
-    width: 200,
-  },
   buttonText: {
     color: '#fff',
     fontWeight: '600',
@@ -425,7 +391,6 @@ const styles = StyleSheet.create({
   noImageText: {
     color: '#777',
   },
-  // Overlay for custom package header image
   imageOverlay: {
     position: 'absolute',
     bottom: 0,
@@ -433,12 +398,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(47, 57, 138, 0.6)',
     paddingVertical: 10,
     alignItems: 'center',
-  },
-  imageOverlayText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: 1,
   },
   booking: {
     backgroundColor: '#FFFFFF',
@@ -459,8 +418,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     color: '#888',
   },
-
-  // Service tags with price
   serviceTagsContainer: {
     gap: 8,
     marginBottom: 12,
@@ -488,8 +445,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginLeft: 8,
   },
-
-  // Subtotal row
   subtotalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -509,7 +464,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#2F398A',
   },
-
   sectionLabel: {
     fontSize: 16,
     fontWeight: '600',
@@ -539,11 +493,48 @@ const styles = StyleSheet.create({
   mechanicSection: {
     marginBottom: 20,
   },
-  timepickercontainer: {
-    width: '100%',
-    alignItems: 'center',
-    marginVertical: 20,
+
+  // ── Time Styles ──
+  timeHint: {
+    fontSize: 12,
+    color: '#aaa',
+    marginBottom: 8,
   },
+  timeSlotGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginVertical: 12,
+  },
+  timeSlotButton: {
+    width: '30%',
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2F398A',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  timeSlotButtonSelected: {
+    backgroundColor: '#2F398A',
+  },
+  timeSlotButtonDisabled: {
+    borderColor: '#ddd',
+    backgroundColor: '#f5f5f5',
+  },
+  timeSlotText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#2F398A',
+  },
+  timeSlotTextSelected: {
+    color: '#fff',
+  },
+  timeSlotTextDisabled: {
+    color: '#ccc',
+  },
+
+  // ── Reserve Bar ──
   reservecontainer: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -573,6 +564,8 @@ const styles = StyleSheet.create({
     marginTop: -12,
     borderRadius: 100,
   },
+
+  // ── Modals ──
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
