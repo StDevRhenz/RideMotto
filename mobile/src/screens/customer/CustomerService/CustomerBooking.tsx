@@ -458,10 +458,10 @@ const CustomerBooking = () => {
             <>
               {/* Slot legend */}
               <View style={styles.legendRow}>
-                <View style={styles.legendItem}>
+                {/* <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#2F398A' }]} />
                   <Text style={styles.legendText}>Selected</Text>
-                </View>
+                </View> */}
                 <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#FFFFFF', borderColor: '#2F398A', borderWidth: 1  }]} />
                   <Text style={styles.legendText}>Available</Text>
