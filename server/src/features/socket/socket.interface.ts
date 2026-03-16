@@ -43,6 +43,7 @@ export interface LocationUpdateData {
 
 export interface CancelRequestData {
   customer_id: string | number;
+  tracking_id?: number | null;
 }
 
 export interface FinishJobData {

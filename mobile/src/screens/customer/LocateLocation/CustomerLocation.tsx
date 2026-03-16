@@ -34,6 +34,29 @@ const PROBLEM_TYPES = [
 
 const VEHICLE_TYPES = ["Motorcycle", "Car"];
 
+const VEHICLE_SUGGESTIONS: Record<string, string[]> = {
+  Motorcycle: [
+    "Yamaha Aerox 155",
+    "Honda ADV160",
+    "Suzuki Raider R150 Fi",
+    "Honda Click 125i",
+    "Suzuki Burgman Street",
+    "Honda Click 160",
+    "Yamaha Sniper 155",
+    "Honda Giorno",
+    "Yamaha Mio Fazzio",
+    "Yamaha Xmax",
+  ],
+  Car: [
+    "Mitsubishi Xpander",
+    "Toyota Vios",
+    "Toyota Avanza",
+    "Toyota Hilux",
+    "Toyota Innova",
+    "Toyota Fortuner",
+  ],
+};
+
 const PulseRing = ({ delay = 0 }: { delay?: number }) => {
   const scale = useRef(new Animated.Value(0)).current;
   const opacity = useRef(new Animated.Value(0.6)).current;
@@ -93,6 +116,8 @@ const CustomerLocation = () => {
   const [showProblemDropdown, setShowProblemDropdown] = useState(false);
   const [problemDescription, setProblemDescription] = useState<string>("");
   const [problemImage, setProblemImage] = useState<string | null>(null);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [filteredSuggestions, setFilteredSuggestions] = useState<string[]>([]);
 
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
     const R = 6371;
@@ -124,6 +149,35 @@ const CustomerLocation = () => {
   const resetForm = () => {
     setVehicleType(""); setVehicleUnit(""); setProblemType("");
     setProblemDescription(""); setProblemImage(null); setShowProblemDropdown(false);
+    setShowSuggestions(false); setFilteredSuggestions([]);
+  };
+
+  const handleVehicleUnitChange = (text: string) => {
+    setVehicleUnit(text);
+    if (vehicleType) {
+      const pool = VEHICLE_SUGGESTIONS[vehicleType] || [];
+      const filtered = text.trim().length > 0
+        ? pool.filter((s) => s.toLowerCase().includes(text.toLowerCase()))
+        : pool;
+      setFilteredSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
+    }
+  };
+
+  const handleVehicleUnitFocus = () => {
+    if (vehicleType) {
+      const pool = VEHICLE_SUGGESTIONS[vehicleType] || [];
+      const filtered = vehicleUnit.trim().length > 0
+        ? pool.filter((s) => s.toLowerCase().includes(vehicleUnit.toLowerCase()))
+        : pool;
+      setFilteredSuggestions(filtered);
+      setShowSuggestions(filtered.length > 0);
+    }
+  };
+
+  const handleSelectSuggestion = (suggestion: string) => {
+    setVehicleUnit(suggestion);
+    setShowSuggestions(false);
   };
 
   const pickImage = async () => {
@@ -270,16 +324,52 @@ const CustomerLocation = () => {
     }
   };
 
-  const handleCancel = () => {
-    if (!isSocketReady) { Alert.alert("Connection Error", "Not connected to server."); return; }
-    try {
-      cancelRequest();
-      setShowInfo(false);
-      Animated.timing(slideAnim, { toValue: 300, duration: 400, useNativeDriver: true }).start();
-    } catch (error) {
-      Alert.alert("Error", "Failed to cancel request.");
-    }
-  };
+const handleCancel = () => {
+  if (!isSocketReady) {
+    Alert.alert("Connection Error", "Not connected to server.");
+    return;
+  }
+
+  // First Alert
+  Alert.alert(
+    "Cancel Request",
+    "Are you sure you want to cancel your request?",
+    [
+      { text: "No", style: "cancel" },
+      {
+        text: "Yes",
+        style: "destructive",
+        onPress: () => {
+          // Second Alert for double-check
+          Alert.alert(
+            "Confirm Cancellation",
+            "This action can be undone. Do you really want to cancel?",
+            [
+              { text: "No", style: "cancel" },
+              {
+                text: "Yes, Cancel",
+                style: "destructive",
+                onPress: () => {
+                  try {
+                    cancelRequest();
+                    setShowInfo(false);
+                    Animated.timing(slideAnim, {
+                      toValue: 300,
+                      duration: 400,
+                      useNativeDriver: true
+                    }).start();
+                  } catch (error) {
+                    Alert.alert("Error", "Failed to cancel request.");
+                  }
+                },
+              },
+            ]
+          );
+        },
+      },
+    ]
+  );
+};
 
   return (
     <SafeAreaView style={styles.container}>
@@ -410,7 +500,7 @@ const CustomerLocation = () => {
           <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={closeRequestSheet} />
           <Animated.View style={[styles.sheet, { transform: [{ translateY: sheetAnim }] }]}>
             <View style={styles.sheetHandle} />
-            <ScrollView showsVerticalScrollIndicator={false}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <Text style={styles.sheetTitle}>Request Assistance</Text>
               <Text style={styles.sheetSubtitle}>Fill in your details so we can help you faster.</Text>
 
@@ -420,7 +510,12 @@ const CustomerLocation = () => {
                   <TouchableOpacity
                     key={type}
                     style={[styles.vehicleBtn, vehicleType === type && styles.vehicleBtnActive]}
-                    onPress={() => setVehicleType(type)}
+                    onPress={() => {
+                      setVehicleType(type);
+                      setVehicleUnit("");
+                      setShowSuggestions(false);
+                      setFilteredSuggestions([]);
+                    }}
                   >
                     <Text style={[styles.vehicleBtnText, vehicleType === type && styles.vehicleBtnTextActive]}>
                       {type}
@@ -433,10 +528,25 @@ const CustomerLocation = () => {
               <TextInput
                 style={styles.textInput}
                 value={vehicleUnit}
-                onChangeText={setVehicleUnit}
+                onChangeText={handleVehicleUnitChange}
+                onFocus={handleVehicleUnitFocus}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
                 placeholder="e.g. Honda Click 125i, Toyota Vios"
                 placeholderTextColor="#aaa"
               />
+              {showSuggestions && (
+                <View style={styles.suggestionsContainer}>
+                  {filteredSuggestions.map((item) => (
+                    <TouchableOpacity
+                      key={item}
+                      style={styles.suggestionItem}
+                      onPress={() => handleSelectSuggestion(item)}
+                    >
+                      <Text style={styles.suggestionText}>{item}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
 
               <Text style={styles.fieldLabel}>Problem Type <Text style={styles.required}>*</Text></Text>
               <TouchableOpacity style={styles.dropdown} onPress={() => setShowProblemDropdown(!showProblemDropdown)}>
@@ -664,5 +774,27 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff", width: 45, height: 45, borderRadius: 25,
     justifyContent: "center", alignItems: "center",
     shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.3, shadowRadius: 3, elevation: 3,
+  },
+  suggestionsContainer: {
+    borderWidth: 1.5,
+    borderColor: "#e0e0e0",
+    borderRadius: 10,
+    backgroundColor: "#fff",
+    marginTop: 4,
+    elevation: 4,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  suggestionItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+  },
+  suggestionText: {
+    fontSize: 14,
+    color: "#333",
   },
 });

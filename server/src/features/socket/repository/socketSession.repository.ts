@@ -54,6 +54,28 @@ export async function getActiveMechanics(): Promise<any[]> {
   }
 }
 
+/** For admin: active mechanics with user info (name, phone) */
+export async function getActiveMechanicsWithUserInfo(): Promise<any[]> {
+  try {
+    const query = `
+      SELECT s.user_id, s.socket_id, s.lat, s.lng, s.connected_at, s.last_activity,
+             u.firstname, u.lastname, u.phone,
+             mu.specialty, mu.availability
+      FROM socket_sessions s
+      LEFT JOIN users u ON s.user_id = u.user_id
+      LEFT JOIN mechanics_users mu ON s.user_id = mu.user_id
+      WHERE s.role = 'mechanic'
+        AND s.last_activity > NOW() - INTERVAL '5 minutes'
+      ORDER BY s.last_activity DESC
+    `;
+    const result = await pool.query(query);
+    return result.rows || [];
+  } catch (error) {
+    console.error("Error getting active mechanics with user info:", error);
+    return [];
+  }
+}
+
 export async function getCustomerSession(customerId: string): Promise<any | null> {
   try {
     const query = `

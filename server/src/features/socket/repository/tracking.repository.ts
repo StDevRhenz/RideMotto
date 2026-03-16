@@ -105,6 +105,44 @@ export async function updateTrackingStatus(
 }
 
 /**
+ * Cancel latest requesting tracking for a customer (admin/customer cancel).
+ * This fixes "still shows as requesting" in admin after cancel.
+ */
+export async function cancelLatestRequestingTracking(
+  customerId: number,
+  trackingId?: number | null
+): Promise<any | null> {
+  try {
+    const idResult = trackingId
+      ? { rows: [{ tracking_id: trackingId }] }
+      : await pool.query(
+          `SELECT tracking_id
+           FROM tracking
+           WHERE customer_id = $1
+             AND status = 'requesting'
+           ORDER BY created_at DESC
+           LIMIT 1`,
+          [customerId]
+        );
+
+    const id = idResult.rows?.[0]?.tracking_id;
+    if (!id) return null;
+
+    const result = await pool.query(
+      `UPDATE tracking
+       SET status = 'Cancelled', updated_at = NOW()
+       WHERE tracking_id = $1
+       RETURNING *`,
+      [id]
+    );
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error("Error cancelling requesting tracking:", error);
+    return null;
+  }
+}
+
+/**
  * Create rescue payment record
  */
 export async function createRescuePayment(
@@ -272,4 +310,78 @@ export async function getMechanicInfo(mechanicId: number): Promise<any | null> {
   }
 }
 
+/**
+ * Get all trackings with status = 'requesting' (need rescue) for admin dashboard
+ */
+export async function getNeedRescueTrackings(): Promise<any[]> {
+  try {
+    const result = await pool.query(
+      `SELECT t.tracking_id, t.customer_id, t.customer_lat, t.customer_long,
+              t.problem_description, t.problem_type, t.vehicle_type, t.vehicle_unit,
+              t.problem_image_url, t.status, t.created_at,
+              u.firstname AS customer_firstname, u.lastname AS customer_lastname,
+              u.phone AS customer_phone
+       FROM tracking t
+       LEFT JOIN users u ON t.customer_id = u.user_id
+       WHERE t.status = 'requesting'
+       ORDER BY t.created_at DESC`
+    );
+    return result.rows || [];
+  } catch (error) {
+    console.error("Error getting need-rescue trackings:", error);
+    return [];
+  }
+}
 
+/**
+ * Get active jobs (en route / arrived) for admin — mechanic & customer going to each other
+ */
+export async function getActiveJobsForAdmin(): Promise<any[]> {
+  try {
+    const result = await pool.query(
+      `SELECT t.tracking_id, t.customer_id, t.mechanic_id,
+              t.customer_lat, t.customer_long, t.mechanic_lat, t.mechanic_long,
+              t.status, t.problem_description, t.problem_type, t.vehicle_type, t.vehicle_unit,
+              t.created_at, t.updated_at,
+              c.firstname AS customer_firstname, c.lastname AS customer_lastname, c.phone AS customer_phone,
+              m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname, m.phone AS mechanic_phone
+       FROM tracking t
+       LEFT JOIN users c ON t.customer_id = c.user_id
+       LEFT JOIN users m ON t.mechanic_id = m.user_id
+       WHERE t.status IN ('en route', 'arrived')
+       ORDER BY t.updated_at DESC`
+    );
+    return result.rows || [];
+  } catch (error) {
+    console.error("Error getting active jobs for admin:", error);
+    return [];
+  }
+}
+
+/**
+ * Get recent rescues (all statuses) for admin — previous rescued & other stuff
+ */
+export async function getRecentRescuesForAdmin(limit: number = 50): Promise<any[]> {
+  try {
+    const result = await pool.query(
+      `SELECT t.tracking_id, t.customer_id, t.mechanic_id,
+              t.customer_lat, t.customer_long, t.mechanic_lat, t.mechanic_long,
+              t.status, t.problem_description, t.problem_type, t.vehicle_type, t.vehicle_unit,
+              t.problem_image_url, t.created_at, t.updated_at,
+              c.firstname AS customer_firstname, c.lastname AS customer_lastname, c.phone AS customer_phone,
+              m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname, m.phone AS mechanic_phone,
+              rp.rescue_fee, rp.payment_status
+       FROM tracking t
+       LEFT JOIN users c ON t.customer_id = c.user_id
+       LEFT JOIN users m ON t.mechanic_id = m.user_id
+       LEFT JOIN rescue_payments rp ON t.tracking_id = rp.tracking_id
+       ORDER BY t.updated_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+    return result.rows || [];
+  } catch (error) {
+    console.error("Error getting recent rescues for admin:", error);
+    return [];
+  }
+}
