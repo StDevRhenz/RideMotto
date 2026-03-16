@@ -145,3 +145,21 @@ export interface IGetAllAppointmentsResponse {
   error?: string;
 }
 
+
+// get available appointments for a specific date and time slots
+export interface IGetAvailableAppointmentsRequest {
+  date: string; // "YYYY-MM-DD"
+}
+
+export interface ITimeSlotAvailability {
+  time: string;       // "8:00 AM"
+  available: boolean; // false kung puno na (>= 3)
+  count: number;      // ilang booked na sa slot na yan
+  remaining: number;  // 3 - count
+}
+
+export interface IGetAvailableAppointmentsResponse {
+  date: string;
+  slots: ITimeSlotAvailability[];
+  error?: string;
+}

@@ -1,5 +1,6 @@
 // Dito na ung page na mag bobook si Customer #2
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Modal, RefreshControl } from 'react-native';
+// tatanggalin ko pa ung 
+import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Modal, RefreshControl, ActivityIndicator } from 'react-native';
 import React, { useState, useEffect } from 'react';
 
 // Navigation
@@ -9,9 +10,9 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 // Safe area + Calendar
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Calendar } from 'react-native-calendars';
-import { Service, IMechanic } from '../../../types/serviceInterface';
-import { getMechanics } from '../../../services/workingservice.Service';
+import { Calendar, DateData } from 'react-native-calendars';
+import { Service, IMechanic, ITimeSlotAvailability } from '../../../types/serviceInterface';
+import { getMechanics, getAvailableSlots } from '../../../services/workingservice.Service';
 
 // Default image for Custom Package
 import CustomizeServiceImage from "../../../../assets/images/customizeService.jpg";
@@ -20,15 +21,43 @@ import IP_ADDRESS from "../../../api/IpAddress";
 
 const BASE_URL = `${IP_ADDRESS}`;
 
-const SHIFT_START = 8;  // 8 AM
-const SHIFT_END = 20;   // 8 PM
+// ─── Date helpers ─────────────────────────────────────────────────────────────
 
-const timeSlots = Array.from({ length: SHIFT_END - SHIFT_START + 1 }, (_, i) => {
-  const hour = SHIFT_START + i;
-  const ampm = hour >= 12 ? 'PM' : 'AM';
-  const display = `${hour % 12 || 12}:00 ${ampm}`;
-  return display;
-});
+const formatDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getBookingWeekStart = (date: Date): Date => {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  const dayOfWeek = d.getDay();
+  if (dayOfWeek === 0) {
+    d.setDate(d.getDate() + 1); // Sunday → next Monday
+  } else {
+    d.setDate(d.getDate() - (dayOfWeek - 1)); // roll back to Monday
+  }
+  return d;
+};
+
+const getBookingWeekEnd = (start: Date): Date => {
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return end;
+};
+
+const timeStringToHour = (time: string): number => {
+  const [hourStr, rest] = time.split(':');
+  const ampm = rest.split(' ')[1];
+  let hour = parseInt(hourStr, 10);
+  if (ampm === 'PM' && hour !== 12) hour += 12;
+  if (ampm === 'AM' && hour === 12) hour = 0;
+  return hour;
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 const CustomerBooking = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
@@ -52,9 +81,17 @@ const CustomerBooking = () => {
     return isNaN(num) ? '' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
   };
 
+  // ── Booking window ──
+  const today = new Date();
+  const todayString = formatDate(today);
+  const isSunday = today.getDay() === 0;
+  const weekStart = getBookingWeekStart(today);
+  const weekEnd = getBookingWeekEnd(weekStart);
+  const weekStartString = formatDate(weekStart);
+  const weekEndString = formatDate(weekEnd);
+
   const [mechanics, setMechanics] = useState<IMechanic[]>([]);
   const [loading, setLoading] = useState(true);
-  const today = new Date();
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [selectedTime, setSelectedTime] = useState<string>('');
   const [selectedMechanic, setSelectedMechanic] = useState<IMechanic | null>(null);
@@ -64,6 +101,19 @@ const CustomerBooking = () => {
   const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [slots, setSlots] = useState<ITimeSlotAvailability[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string>('');
+  const [fullyBookedDays, setFullyBookedDays] = useState<Record<string, boolean>>({});
+
+  // ── Filter out past slots when selected date is today ──
+  const getVisibleSlots = (allSlots: ITimeSlotAvailability[]): ITimeSlotAvailability[] => {
+    if (selectedDate !== todayString) return allSlots;
+    const currentHour = new Date().getHours();
+    return allSlots.filter(slot => timeStringToHour(slot.time) > currentHour);
+  };
+
+  // ── Fetch mechanics on mount ──
   useEffect(() => {
     const fetchMechanics = async () => {
       setLoading(true);
@@ -80,11 +130,72 @@ const CustomerBooking = () => {
     fetchMechanics();
   }, []);
 
+  // ── Pre-fetch all 7 days of booking window ──
+  useEffect(() => {
+    const prefetchWeek = async () => {
+      const results: Record<string, boolean> = {};
+
+      const days: string[] = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart);
+        d.setDate(weekStart.getDate() + i);
+        days.push(formatDate(d));
+      }
+
+      await Promise.all(
+        days.map(async (day) => {
+          if (!isSunday && day < todayString) return;
+          try {
+            const data = await getAvailableSlots(day);
+            const relevantSlots = day === todayString
+              ? data.slots.filter(s => timeStringToHour(s.time) > new Date().getHours())
+              : data.slots;
+            const allFull = relevantSlots.length > 0 && relevantSlots.every(s => !s.available);
+            results[day] = allFull;
+          } catch {
+            results[day] = false;
+          }
+        })
+      );
+
+      setFullyBookedDays(results);
+    };
+
+    prefetchWeek();
+  }, []);
+
+  // ── Fetch slots whenever selected date changes ──
+  useEffect(() => {
+    if (!selectedDate) {
+      setSlots([]);
+      return;
+    }
+    const fetchSlots = async () => {
+      setSlotsLoading(true);
+      setSlotsError('');
+      try {
+        const data = await getAvailableSlots(selectedDate);
+        setSlots(data.slots);
+      } catch (error: any) {
+        console.error('Error fetching slots:', error.message || error);
+        setSlotsError('Failed to load available slots. Pull down to retry.');
+        setSlots([]);
+      } finally {
+        setSlotsLoading(false);
+      }
+    };
+    fetchSlots();
+  }, [selectedDate]);
+
   const onRefresh = async () => {
     setRefreshing(true);
     try {
       const mechanicsList = await getMechanics();
       setMechanics(mechanicsList);
+      if (selectedDate) {
+        const data = await getAvailableSlots(selectedDate);
+        setSlots(data.slots);
+      }
     } catch (error) {
       console.log('Refresh error:', error);
     } finally {
@@ -92,30 +203,17 @@ const CustomerBooking = () => {
     }
   };
 
-  const formatDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  const todayString = formatDate(today);
-  const currentMonthEnd = formatDate(
-    new Date(today.getFullYear(), today.getMonth() + 1, 0)
-  );
-
   const handleReserve = () => {
     const errors = {
       date: !selectedDate,
       time: !selectedTime,
       payment: !paymentMethod,
     };
-
     setErrorMsg(errors);
     if (errors.date || errors.time || errors.payment) return;
 
     navigation.navigate('CustomerBookingConfirmation', {
-      services: services,
+      services,
       selectedMechanic,
       selectedDate,
       selectedTime,
@@ -123,6 +221,76 @@ const CustomerBooking = () => {
       paymentMethod,
     });
   };
+
+  // ── Build markedDates ──
+  // markingType="multi-dot" — supports both dots and selected highlight simultaneously
+  const buildMarkedDates = () => {
+    const marked: Record<string, any> = {};
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(weekStart);
+      d.setDate(weekStart.getDate() + i);
+      const day = formatDate(d);
+
+      // Skip past days
+      if (!isSunday && day < todayString) continue;
+
+      if (fullyBookedDays[day]) {
+        // Fully booked → gray, disabled, no dot
+        marked[day] = {
+          disabled: true,
+          disableTouchEvent: true,
+          customStyles: {
+            container: { backgroundColor: '#f0f0f0' },
+            text: { color: '#bbb', textDecorationLine: 'line-through' },
+          },
+        };
+      } else {
+        // Available → green dot
+        marked[day] = {
+          dots: [{ key: 'available', color: '#22c55e' }],
+        };
+      }
+    }
+
+    // Selected date always wins — preserve green dot underneath blue highlight
+    if (selectedDate) {
+      const wasFullyBooked = fullyBookedDays[selectedDate];
+      marked[selectedDate] = {
+        selected: true,
+        selectedColor: '#2F398A',
+        selectedTextColor: '#FFFFFF',
+        disableTouchEvent: false,
+        // Keep green dot even when selected, unless it was fully booked
+        dots: wasFullyBooked ? [] : [{ key: 'available', color: '#22c55e' }],
+      };
+    }
+
+    return marked;
+  };
+
+  // ── Slot style helpers ──
+  const getSlotContainerStyle = (slot: ITimeSlotAvailability) => {
+    if (!slot.available) return styles.timeSlotButtonFull;
+    if (selectedTime === slot.time) return styles.timeSlotButtonSelected;
+    if (slot.remaining <= 2) return styles.timeSlotButtonAlmostFull;
+    return styles.timeSlotButton;
+  };
+
+  const getSlotTimeTextStyle = (slot: ITimeSlotAvailability) => {
+    if (!slot.available) return styles.timeSlotTextFull;
+    if (selectedTime === slot.time) return styles.timeSlotTextSelected;
+    if (slot.remaining <= 2) return styles.timeSlotTextAlmostFull;
+    return styles.timeSlotText;
+  };
+
+  const getSlotSubLabelStyle = (slot: ITimeSlotAvailability) => {
+    if (!slot.available) return styles.slotFullLabel;
+    if (selectedTime === slot.time) return styles.slotSubLabelSelected;
+    return styles.slotAlmostFullLabel;
+  };
+
+  const visibleSlots = getVisibleSlots(slots);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -134,30 +302,20 @@ const CustomerBooking = () => {
         {/* ── Header Image ── */}
         <View style={styles.headersection}>
           {isMultiple ? (
-            <Image
-              source={CustomizeServiceImage}
-              style={styles.serviceImage}
-              resizeMode="cover"
-            />
+            <Image source={CustomizeServiceImage} style={styles.serviceImage} resizeMode="cover" />
           ) : primaryService?.image_url ? (
-            <Image
-              source={{ uri: `${BASE_URL}${primaryService.image_url}` }}
-              style={styles.serviceImage}
-              resizeMode="cover"
-            />
+            <Image source={{ uri: `${BASE_URL}${primaryService.image_url}` }} style={styles.serviceImage} resizeMode="cover" />
           ) : (
             <View style={styles.noImage}>
               <Text style={styles.noImageText}>No image available</Text>
             </View>
           )}
-
-          {isMultiple && (
-            <View style={styles.imageOverlay} />
-          )}
+          {isMultiple && <View style={styles.imageOverlay} />}
         </View>
 
         <View style={styles.booking}>
 
+          {/* ── Service Info ── */}
           {!isMultiple ? (
             <>
               <Text style={styles.serviceTitle}>{primaryService.name}</Text>
@@ -168,11 +326,7 @@ const CustomerBooking = () => {
           ) : (
             <>
               <Text style={styles.serviceTitle}>Custom Package</Text>
-              <Text style={styles.serviceDescription}>
-                {services.length} services selected
-              </Text>
-
-              {/* Service tags with price beside each name */}
+              <Text style={styles.serviceDescription}>{services.length} services selected</Text>
               <View style={styles.serviceTagsContainer}>
                 {services.map((s) => (
                   <View key={String(s.service_id)} style={styles.serviceTag}>
@@ -183,8 +337,6 @@ const CustomerBooking = () => {
                   </View>
                 ))}
               </View>
-
-              {/* Subtotal row for multi-service */}
               <View style={styles.subtotalRow}>
                 <Text style={styles.subtotalLabel}>Subtotal</Text>
                 <Text style={styles.subtotalValue}>
@@ -208,12 +360,7 @@ const CustomerBooking = () => {
           </View>
 
           {/* Mechanic Modal */}
-          <Modal
-            visible={modalVisible}
-            animationType="slide"
-            transparent
-            onRequestClose={() => setModalVisible(false)}
-          >
+          <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
             <View style={styles.modalOverlay}>
               <View style={styles.modalContent}>
                 <View style={styles.modalHeader}>
@@ -247,20 +394,38 @@ const CustomerBooking = () => {
           <Text style={styles.sectionLabel}>
             Schedule Date {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
           </Text>
-          <View style={{ alignItems: 'center', marginVertical: 20 }}>
+          <Text style={styles.timeHint}>
+            {isSunday
+              ? `Booking for next week (${weekStartString} – ${weekEndString})`
+              : `Booking for this week (${weekStartString} – ${weekEndString})`}
+          </Text>
+
+          {/* Calendar legend */}
+          {/* <View style={styles.calendarLegendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: '#22c55e' }]} />
+              <Text style={styles.legendText}>Available</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: '#bbb' }]} />
+              <Text style={styles.legendText}>Fully booked</Text>
+            </View>
+          </View> */}
+
+          <View style={{ alignItems: 'center', marginVertical: 12 }}>
             <Calendar
               style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
-              onDayPress={(day) => {
+              onDayPress={(day: DateData) => {
+                if (fullyBookedDays[day.dateString]) return;
                 setSelectedDate(day.dateString);
-                setSelectedTime(''); // reset time when date changes
+                setSelectedTime('');
               }}
-              markedDates={
-                selectedDate
-                  ? { [selectedDate]: { selected: true, selectedColor: '#2F398A', selectedTextColor: '#FFFFFF' } }
-                  : {}
-              }
-              minDate={todayString}
-              maxDate={currentMonthEnd}
+              markedDates={buildMarkedDates()}
+              // multi-dot allows green dot + selected blue highlight to coexist
+              markingType="multi-dot"
+              minDate={weekStartString}
+              maxDate={weekEndString}
+              hideArrows={true}
               enableSwipeMonths={false}
               theme={{
                 todayTextColor: '#2F398A',
@@ -275,33 +440,64 @@ const CustomerBooking = () => {
           <Text style={styles.sectionLabel}>
             Schedule Time {errorMsg.time && <Text style={{ color: 'red' }}>*</Text>}
           </Text>
-          {!selectedDate && (
-            <Text style={styles.timeHint}>Select a date first to pick a time.</Text>
+
+          {!selectedDate ? (
+            <Text style={styles.timeHint}>Select a date first to see available slots.</Text>
+          ) : slotsLoading ? (
+            <View style={styles.slotsLoadingContainer}>
+              <ActivityIndicator size="small" color="#2F398A" />
+              <Text style={styles.slotsLoadingText}>Checking available slots...</Text>
+            </View>
+          ) : slotsError ? (
+            <Text style={styles.slotsErrorText}>{slotsError}</Text>
+          ) : visibleSlots.length === 0 ? (
+            <Text style={styles.slotsErrorText}>
+              No more available slots for today. Please select another day.
+            </Text>
+          ) : (
+            <>
+              {/* Slot legend */}
+              <View style={styles.legendRow}>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: '#2F398A' }]} />
+                  <Text style={styles.legendText}>Selected</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: '#FFFFFF', borderColor: '#2F398A', borderWidth: 1  }]} />
+                  <Text style={styles.legendText}>Available</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: '#F9833A' }]} />
+                  <Text style={styles.legendText}>Almost full</Text>
+                </View>
+                <View style={styles.legendItem}>
+                  <View style={[styles.legendDot, { backgroundColor: '#ddd' }]} />
+                  <Text style={styles.legendText}>Full</Text>
+                </View>
+              </View>
+
+              <View style={styles.timeSlotGrid}>
+                {visibleSlots.map((slot) => (
+                  <TouchableOpacity
+                    key={slot.time}
+                    disabled={!slot.available}
+                    style={getSlotContainerStyle(slot)}
+                    onPress={() => setSelectedTime(slot.time)}
+                  >
+                    <Text style={getSlotTimeTextStyle(slot)}>{slot.time}</Text>
+                    {!slot.available && (
+                      <Text style={styles.slotFullLabel}>Full</Text>
+                    )}
+                    {slot.available && slot.remaining <= 2 && (
+                      <Text style={getSlotSubLabelStyle(slot)}>
+                        {slot.remaining} {slot.remaining === 1 ? 'slot' : 'slots'} left
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
           )}
-          <View style={styles.timeSlotGrid}>
-            {timeSlots.map((slot) => (
-              <TouchableOpacity
-                key={slot}
-                disabled={!selectedDate}
-                style={[
-                  styles.timeSlotButton,
-                  selectedTime === slot && styles.timeSlotButtonSelected,
-                  !selectedDate && styles.timeSlotButtonDisabled,
-                ]}
-                onPress={() => setSelectedTime(slot)}
-              >
-                <Text
-                  style={[
-                    styles.timeSlotText,
-                    selectedTime === slot && styles.timeSlotTextSelected,
-                    !selectedDate && styles.timeSlotTextDisabled,
-                  ]}
-                >
-                  {slot}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
 
           {/* ── Payment Method ── */}
           <Text style={[styles.sectionLabel, { marginTop: 8 }]}>
@@ -313,12 +509,7 @@ const CustomerBooking = () => {
           </TouchableOpacity>
 
           {/* Payment Modal */}
-          <Modal
-            visible={paymentModalVisible}
-            animationType="slide"
-            transparent
-            onRequestClose={() => setPaymentModalVisible(false)}
-          >
+          <Modal visible={paymentModalVisible} animationType="slide" transparent onRequestClose={() => setPaymentModalVisible(false)}>
             <View style={styles.modalOverlay}>
               <View style={styles.modalContent}>
                 <View style={styles.modalHeader}>
@@ -467,7 +658,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 16,
     fontWeight: '600',
-    marginBottom: 10,
+    // marginBottom: 10,
     marginTop: 4,
   },
   selectButton: {
@@ -493,12 +684,51 @@ const styles = StyleSheet.create({
   mechanicSection: {
     marginBottom: 20,
   },
-
-  // ── Time Styles ──
   timeHint: {
     fontSize: 12,
     color: '#aaa',
     marginBottom: 8,
+  },
+  // Calendar legend (above calendar)
+  calendarLegendRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 8,
+  },
+  slotsLoadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginVertical: 12,
+  },
+  slotsLoadingText: {
+    fontSize: 13,
+    color: '#888',
+  },
+  slotsErrorText: {
+    fontSize: 13,
+    color: '#e05252',
+    marginVertical: 8,
+  },
+  // Slot legend (above slot grid)
+  legendRow: {
+    flexDirection: 'row',
+    gap: 16,
+    marginBottom: 10,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  legendDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  legendText: {
+    fontSize: 11,
+    color: '#666',
   },
   timeSlotGrid: {
     flexDirection: 'row',
@@ -515,26 +745,72 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#fff',
   },
-  timeSlotButtonSelected: {
-    backgroundColor: '#2F398A',
-  },
-  timeSlotButtonDisabled: {
-    borderColor: '#ddd',
-    backgroundColor: '#f5f5f5',
-  },
   timeSlotText: {
     fontSize: 13,
     fontWeight: '600',
     color: '#2F398A',
   },
+  timeSlotButtonSelected: {
+    width: '30%',
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2F398A',
+    alignItems: 'center',
+    backgroundColor: '#2F398A',
+  },
   timeSlotTextSelected: {
+    fontSize: 13,
+    fontWeight: '600',
     color: '#fff',
   },
-  timeSlotTextDisabled: {
-    color: '#ccc',
+  slotSubLabelSelected: {
+    fontSize: 10,
+    color: '#fff',
+    fontWeight: '600',
+    marginTop: 2,
+    opacity: 0.85,
   },
-
-  // ── Reserve Bar ──
+  timeSlotButtonAlmostFull: {
+    width: '30%',
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#F9833A',
+    alignItems: 'center',
+    backgroundColor: '#fff8f4',
+  },
+  timeSlotTextAlmostFull: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#F9833A',
+  },
+  slotAlmostFullLabel: {
+    fontSize: 10,
+    color: '#F9833A',
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  timeSlotButtonFull: {
+    width: '30%',
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+  },
+  timeSlotTextFull: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#bbb',
+  },
+  slotFullLabel: {
+    fontSize: 10,
+    color: '#bbb',
+    fontWeight: '600',
+    marginTop: 2,
+  },
   reservecontainer: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -564,8 +840,6 @@ const styles = StyleSheet.create({
     marginTop: -12,
     borderRadius: 100,
   },
-
-  // ── Modals ──
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

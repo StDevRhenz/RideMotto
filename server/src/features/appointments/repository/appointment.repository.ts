@@ -142,8 +142,35 @@ export const createAppointmentRepository = async (
 //   }
 // };
 
+const TIME_SLOTS = [
+  "08:00:00", "09:00:00", "10:00:00", "11:00:00",
+  "12:00:00", "13:00:00", "14:00:00", "15:00:00",
+  "16:00:00", "17:00:00", "18:00:00", "19:00:00",
+  "20:00:00",
+];
 
+const MAX_PER_SLOT = 3;
 
+export const getAvailableAppointmentsRepository = async (date: string) => {
+  // Kunin lahat ng booked appointments sa given date na hindi cancelled/failed
+  const result = await pool.query(
+    `SELECT schedule_time, COUNT(*) as count
+     FROM appointments
+     WHERE schedule_date = $1
+       AND status NOT IN ('Cancelled', 'Failed')
+     GROUP BY schedule_time`,
+    [date]
+  );
+
+  // Map to { "08:00:00": 2, "09:00:00": 1, ... }
+  const bookedCounts: Record<string, number> = {};
+  for (const row of result.rows) {
+    // normalize — DB returns "08:00:00"
+    bookedCounts[row.schedule_time] = parseInt(row.count, 10);
+  }
+
+  return { bookedCounts, TIME_SLOTS, MAX_PER_SLOT };
+};
 
 
 export const getAllAppointmentByCustomerId = async (customer_id: number) => {

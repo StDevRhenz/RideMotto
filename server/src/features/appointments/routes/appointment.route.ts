@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { createAppointmentController } from "../controllers/createAppointment.controller";
-import { getAllAppointmentsController, getAppointmentUserHistoryController, getMechanicHistoryController, getMechanicReservationsController } from "../controllers/getAppointmentUser.controller";
+import { getAllAppointmentsController, getAppointmentUserHistoryController, getAvailableAppointmentsController, getMechanicHistoryController, getMechanicReservationsController } from "../controllers/getAppointmentUser.controller";
 import { requestCancellationController } from "../controllers/requestCancellation.controller";
 import { updateAppointmentController } from "../controllers/updateAppointment.controller";
 import { upload } from "../utils/fileUpload";
@@ -24,6 +24,8 @@ router.post("/getAllAppointments", getAllAppointmentsController );
 router.post("/getMechanicReservations/:id", getMechanicReservationsController);
 
 router.post("/getMechanicHistory/:id", getMechanicHistoryController);
+
+router.post("/getAvailableAppointments", getAvailableAppointmentsController);
 
 // router.get("/getAllAppointments", );
 // router.patch("/updateAppointmentStatus", );

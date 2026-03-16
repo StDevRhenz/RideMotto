@@ -3,8 +3,9 @@ import { IGetAppointmentUserRequest,
   IGetAllAppointmentsResponse,
   Appointment,
   IAppointmentResponse,
+  ITimeSlotAvailability,
  } from "../appointment.interface";
-import { getAllAppointmentByCustomerId, getAllAppointmentsRepository, getMechanicHistoryRepository, getMechanicReservationsRepository } from "../repository/appointment.repository";
+import { getAllAppointmentByCustomerId, getAllAppointmentsRepository, getAvailableAppointmentsRepository, getMechanicHistoryRepository, getMechanicReservationsRepository } from "../repository/appointment.repository";
 
 
 
@@ -30,6 +31,34 @@ export const getAppointmentUserHistoryService = async ({
   } catch (error: any) {
     return { message: "Error retrieving appointments", error: error.message, data: [] };
   }
+};
+
+//move ito mamaya
+const formatTimeSlot = (time24: string): string => {
+  const [hourStr, minuteStr] = time24.split(":");
+  const hour = parseInt(hourStr, 10);
+  const ampm = hour >= 12 ? "PM" : "AM";
+  const hour12 = hour % 12 || 12;
+  return `${hour12}:${minuteStr} ${ampm}`;
+};
+
+export const getAvailableAppointmentsService = async (date: string) => {
+  const { bookedCounts, TIME_SLOTS, MAX_PER_SLOT } =
+    await getAvailableAppointmentsRepository(date);
+
+  const slots: ITimeSlotAvailability[] = TIME_SLOTS.map((slot) => {
+    const count = bookedCounts[slot] ?? 0;
+    const remaining = MAX_PER_SLOT - count;
+
+    return {
+      time: formatTimeSlot(slot),
+      available: remaining > 0,
+      count,
+      remaining: Math.max(remaining, 0),
+    };
+  });
+
+  return { date, slots };
 };
 
 // admin can access this feature

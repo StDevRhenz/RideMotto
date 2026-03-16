@@ -69,8 +69,8 @@ const CustomerBookingPayment = () => {
     }
 
     Alert.alert(
-      "Confirm Booking",
-      "Are you sure all the information provided is correct? This action cannot be undone.",
+      "Confirm Appointment",
+      "Are you sure all the information you provided is correct? This action cannot be undone.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -218,9 +218,9 @@ const CustomerBookingPayment = () => {
           <View style={styles.content}>
             <View style={styles.cashCard}>
               <Logo width={80} height={80} />
-              <Text style={styles.cashTitle}>Booking Received</Text>
+              <Text style={styles.cashTitle}>Confirm Appointment</Text>
               <Text style={styles.cashSubtitle}>
-                Your reservation is being processed. We'll notify your mechanic right away. Expect approval within 24 hours between 5:00 AM - 5:00 PM.
+                Review your services carefully and make sure everything is correct. Prepare the exact cash ready for payment.
               </Text>
               <View style={styles.cashInfo}>
                 <Text style={styles.cashInfoText}>Check your history for updates!</Text>
@@ -245,7 +245,7 @@ const CustomerBookingPayment = () => {
           disabled={loading}
         >
           <Text style={styles.actionBtnText}>
-            {loading ? 'Processing...' : 'Complete'}
+            {loading ? 'Processing...' : 'Confirm'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   cashTitle: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: '700',
     color: '#2F398A',
     marginTop: 16,

@@ -10,7 +10,8 @@ import { ISelectServiceResponse,
   IMechanic,
   Service,
   // IGetAllAppointmentsRequest,
-  IGetAllAppointmentsResponse
+  IGetAllAppointmentsResponse,
+  IGetAvailableSlotsResponse
 } from '../types/serviceInterface';
 
 // Helper function to filter available services only
@@ -49,6 +50,25 @@ export const getMechanics = async (): Promise<IMechanic[]> => {
   } catch (error) {
     console.error('Get Mechanics API error:', error);
     return [];
+  }
+};
+
+
+export const getAvailableSlots = async (date: string): Promise<IGetAvailableSlotsResponse> => {
+  try {
+    const response = await apiFetch('/appointment/getAvailableAppointments', {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    });
+ 
+    return response as IGetAvailableSlotsResponse;
+  } catch (error: any) {
+    console.error('Get Available Slots API error:', error);
+    return {
+      date,
+      slots: [],
+      error: error.message || 'Failed to fetch available slots',
+    };
   }
 };
 

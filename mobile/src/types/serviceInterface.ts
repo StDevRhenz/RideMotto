@@ -246,3 +246,16 @@ export interface IGetAllAppointmentsResponse {
     error?: string;
 }
 
+
+export interface ITimeSlotAvailability {
+  time: string;
+  available: boolean;
+  count: number;
+  remaining: number;
+}
+ 
+export interface IGetAvailableSlotsResponse {
+  date: string;
+  slots: ITimeSlotAvailability[];
+  error?: string;
+}
