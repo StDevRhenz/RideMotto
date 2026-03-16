@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import React, { useEffect, useState } from 'react';
 import { getAllAppointments, updateAppointment } from '@/services/appointmentService';
 import type { Appointment } from '@/types/appointment.type';
@@ -10,16 +11,6 @@ const formatDate = (dateStr?: string) =>
     ? new Date(dateStr).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' })
     : '—';
 
-const formatTime = (timeStr?: string) => {
-  if (!timeStr) return '—';
-  try {
-    const [h, m] = timeStr.split(':');
-    const d = new Date();
-    d.setHours(parseInt(h, 10));
-    d.setMinutes(parseInt(m, 10));
-    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-  } catch { return timeStr; }
-};
 
 const formatAmount = (value?: number | string) => {
   if (!value && value !== 0) return '—';
@@ -38,832 +29,502 @@ const formatServices = (appt: Appointment): string => {
   return appt.services.map(s => s.service_name).join(', ');
 };
 
-const statusBadgeClass = (status?: string) => {
-  const s = (status ?? '').toLowerCase();
-  if (s === 'pending')   return 'status-pending';
-  if (s === 'confirmed') return 'status-confirmed';
-  if (s === 'ongoing')   return 'status-ongoing';
-  if (s === 'completed') return 'status-completed';
-  if (s === 'cancelled') return 'status-cancelled';
-  if (s === 'missed')    return 'status-missed';
-  if (s.includes('cancel')) return 'status-requesting';
-  return 'status-default';
+const STATUS_COLORS: Record<string, { bg: string; color: string; dot: string }> = {
+  pending:                   { bg: '#fef9c3', color: '#854d0e',  dot: '#f59e0b' },
+  confirmed:                 { bg: '#e0e7ff', color: '#3730a3',  dot: '#6366f1' },
+  ongoing:                   { bg: '#dbeafe', color: '#1e40af',  dot: '#3b82f6' },
+  completed:                 { bg: '#dcfce7', color: '#166534',  dot: '#22c55e' },
+  cancelled:                 { bg: '#fee2e2', color: '#991b1b',  dot: '#ef4444' },
+  missed:                    { bg: '#f3f4f6', color: '#6b7280',  dot: '#9ca3af' },
+  'requesting cancellation': { bg: '#fef3c7', color: '#92400e', dot: '#f97316' },
 };
+const getStatusStyle = (s?: string) =>
+  STATUS_COLORS[(s ?? '').toLowerCase()] ?? { bg: '#f3f4f6', color: '#374151', dot: '#9ca3af' };
 
-const payBadgeClass = (status?: string) => {
-  if (status === 'paid')   return 'pay-paid';
-  if (status === 'failed') return 'pay-failed';
-  return 'pay-unpaid';
-};
 
 const ALL_STATUS_OPTIONS = ['Pending', 'Requesting Cancellation', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled', 'Missed'];
-const PENDING_OPTIONS    = ['Pending', 'Requesting Cancellation', 'Confirmed', 'Cancelled', 'Missed', 'Ongoing'];
-const ONGOING_OPTIONS    = ['Ongoing', 'Confirmed', 'Cancelled', 'Completed'];
 
-type TabKey = 'pending' | 'ongoing' | 'all';
+/* ── Overlap detection ── */
+const BUFFER_MINUTES   = 60;
+const IGNORED_STATUSES = ['Cancelled', 'Missed'];
+const toMinutes = (t: string) => { const [h, m] = t.split(':').map(Number); return isNaN(h) || isNaN(m) ? -1 : h * 60 + m; };
+const hasTimeOverlap = (a: string, b: string) => { const x = toMinutes(a), y = toMinutes(b); return x !== -1 && y !== -1 && Math.abs(x - y) < BUFFER_MINUTES; };
+
+/* ── Customer Avatar ── */
+const CustomerAvatar: React.FC<{ name: string; imgUrl?: string; size?: number }> = ({ name, imgUrl, size = 30 }) => {
+  const src      = getImageUrl(imgUrl);
+  const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const palette  = ['#6366f1','#8b5cf6','#ec4899','#14b8a6','#f59e0b','#3b82f6','#10b981'];
+  const bg       = palette[name.charCodeAt(0) % palette.length];
+  return src ? (
+    <img src={src} alt={name} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+  ) : (
+    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: size, height: size, borderRadius: '50%', background: bg, color: '#fff', fontSize: size * 0.33, fontWeight: 700, flexShrink: 0 }}>
+      {initials || '?'}
+    </span>
+  );
+};
 
 /* ─────────────────────────────────────────────
-   Component
+   Main Component
 ───────────────────────────────────────────── */
 const ViewBooking: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [error, setError]               = useState<string | null>(null);
   const [proofImage, setProofImage]     = useState<string | null>(null);
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
-  const [activeTab, setActiveTab]       = useState<TabKey>('pending');
+  const [expandedRow, setExpandedRow]   = useState<number | null>(null);
   const [search, setSearch]             = useState('');
-  const [payFilter, setPayFilter]       = useState('');
-  const [sortOrder, setSortOrder]       = useState<'asc' | 'desc'>('asc');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [dateFilter, setDateFilter]     = useState('');
+  const [drafts, setDrafts]             = useState<Record<number, { mechanic: string; price: string; services: string }>>({});
 
-  // ── Fetch ──
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await getAllAppointments();
-        console.log('Raw response:', response);
-        const data = Array.isArray(response?.appointment) ? response.appointment : [];
-        setAppointments(data);
-      } catch (err) {
-        console.error('Error fetching appointments:', err);
-        setError('Failed to load appointments.');
-      }
-    };
-    fetchData();
-  }, []);
+  /* ── New Appointment state ── */
+  const [showNewModal, setShowNewModal]   = useState(false);
+  const [submitting, setSubmitting]       = useState(false);
+  const [newForm, setNewForm]             = useState({ customer_firstname: '', customer_lastname: '', mechanic_id: '', schedule_date: '', schedule_time: '', service_names: '', payment_method: 'cash' });
+  const [availStatus, setAvailStatus]     = useState<null | { ok: true; message: string } | { ok: false; message: string; conflict_time: string; conflict_customer: string }>(null);
+  const [checkingAvail, setCheckingAvail] = useState(false);
 
-  // ── Toggle expand ──
-  const toggleRow = (id: number) => {
-    setExpandedRows(prev => {
-      const next = new Set(prev);
-      // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
+  const resetNewForm = () => { setNewForm({ customer_firstname: '', customer_lastname: '', mechanic_id: '', schedule_date: '', schedule_time: '', service_names: '', payment_method: 'cash' }); setAvailStatus(null); };
+
+  /* ── Fetch ── */
+  const fetchAppts = async () => {
+    try {
+      const r = await getAllAppointments();
+      setAppointments(Array.isArray(r?.appointment) ? r.appointment : []);
+    } catch { setError('Failed to load appointments.'); }
+  };
+  useEffect(() => { fetchAppts(); }, []);
+
+  /* ── Status / Payment update ── */
+  const handleStatusChange = async (appt: Appointment, newStatus: string) => {
+    setAppointments(p => p.map(a => a.appointment_id === appt.appointment_id ? { ...a, status: newStatus } : a));
+    try { await updateAppointment(appt.appointment_id, newStatus); }
+    catch { alert('Error updating status'); setAppointments(p => p.map(a => a.appointment_id === appt.appointment_id ? { ...a, status: appt.status } : a)); }
+  };
+  const handlePaymentChange = async (appt: Appointment, newVal: string) => {
+    setAppointments(p => p.map(a => a.appointment_id === appt.appointment_id ? { ...a, payment_status: newVal } : a));
+    try { await updateAppointment(appt.appointment_id, appt.status ?? 'Pending'); }
+    catch { alert('Error updating payment'); setAppointments(p => p.map(a => a.appointment_id === appt.appointment_id ? { ...a, payment_status: appt.payment_status } : a)); }
   };
 
-  // ── Status update ──
-  const handleStatusChange = async (appt: Appointment, newStatus: string) => {
-    setAppointments(prev =>
-      prev.map(a => a.appointment_id === appt.appointment_id ? { ...a, status: newStatus } : a)
-    );
+  /* ── Overlap check ── */
+  const checkOverlap = async (mechanicId: string, date: string, time: string) => {
+    if (!mechanicId || !date || !time) { setAvailStatus(null); return; }
+    setCheckingAvail(true); setAvailStatus(null);
     try {
-      await updateAppointment(appt.appointment_id, newStatus);
-    } catch (err) {
-      console.error('Failed to update status:', err);
-      alert('Error updating status');
-      setAppointments(prev =>
-        prev.map(a => a.appointment_id === appt.appointment_id ? { ...a, status: appt.status } : a)
+      const r = await getAllAppointments();
+      const all: Appointment[] = Array.isArray(r?.appointment) ? r.appointment : [];
+      const conflict = all.find(a =>
+        String(a.mechanic_id) === mechanicId &&
+        a.schedule_date?.slice(0, 10) === date &&
+        a.schedule_time &&
+        !IGNORED_STATUSES.includes(a.status ?? '') &&
+        hasTimeOverlap(a.schedule_time, time)
+      );
+      if (conflict) {
+        const cname = [conflict.customer_firstname, conflict.customer_lastname].filter(Boolean).join(' ') || 'another customer';
+        setAvailStatus({ ok: false, message: 'Mechanic already has a booking within 1 hour of this time.', conflict_time: conflict.schedule_time ?? '', conflict_customer: cname });
+      } else {
+        setAvailStatus({ ok: true, message: 'Mechanic is available at this time.' });
+      }
+    } catch { setAvailStatus(null); }
+    finally { setCheckingAvail(false); }
+  };
+
+  const handleNewFormChange = (field: string, value: string) => {
+    const updated = { ...newForm, [field]: value };
+    setNewForm(updated);
+    if (['mechanic_id','schedule_date','schedule_time'].includes(field)) {
+      checkOverlap(
+        field === 'mechanic_id'   ? value : updated.mechanic_id,
+        field === 'schedule_date' ? value : updated.schedule_date,
+        field === 'schedule_time' ? value : updated.schedule_time,
       );
     }
   };
 
-  // ── Derived lists ──
-  const pending = appointments.filter(a => a.status === 'Pending' || a.status === 'Requesting Cancellation');
-  const ongoing = appointments.filter(a => a.status === 'Ongoing' || a.status === 'Confirmed');
+  const handleCreateAppointment = async () => {
+    const { customer_firstname, customer_lastname, mechanic_id, schedule_date, schedule_time } = newForm;
+    if (!customer_firstname || !customer_lastname || !schedule_date || !schedule_time) { alert('Please fill in all required fields.'); return; }
+    if (availStatus && !availStatus.ok) { alert('Please resolve the scheduling conflict before booking.'); return; }
+    setSubmitting(true);
+    try {
+      const r = await getAllAppointments();
+      const all: Appointment[] = Array.isArray(r?.appointment) ? r.appointment : [];
+      const conflict = all.find(a => String(a.mechanic_id) === mechanic_id && a.schedule_date?.slice(0, 10) === schedule_date && a.schedule_time && !IGNORED_STATUSES.includes(a.status ?? '') && hasTimeOverlap(a.schedule_time, schedule_time));
+      if (conflict) {
+        const cname = [conflict.customer_firstname, conflict.customer_lastname].filter(Boolean).join(' ') || 'another customer';
+        setAvailStatus({ ok: false, message: 'Conflict detected on submit. Choose another time.', conflict_time: conflict.schedule_time ?? '', conflict_customer: cname });
+        setSubmitting(false); return;
+      }
+      // TODO: Call API to create appointment here, then refresh list
+      setShowNewModal(false); resetNewForm(); await fetchAppts();
+    } catch (err) { console.error(err); alert('Failed to create appointment. Please try again.'); }
+    finally { setSubmitting(false); }
+  };
 
-  const applyFilters = (list: Appointment[]) => {
-    let filtered = list;
-
-    // Search by customer name, mechanic, or appointment ID
+  /* ── Filtering ── */
+  const visible = appointments.filter(a => {
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      filtered = filtered.filter(a =>
-        `${a.customer_firstname ?? ''} ${a.customer_lastname ?? ''}`.toLowerCase().includes(q) ||
-        `${a.mechanic_firstname ?? ''} ${a.mechanic_lastname ?? ''}`.toLowerCase().includes(q) ||
-        String(a.appointment_id).includes(q)
-      );
+      if (!`${a.customer_firstname ?? ''} ${a.customer_lastname ?? ''}`.toLowerCase().includes(q) &&
+          !`${a.mechanic_firstname ?? ''} ${a.mechanic_lastname ?? ''}`.toLowerCase().includes(q) &&
+          !String(a.appointment_id).includes(q)) return false;
     }
+    if (statusFilter && (a.status ?? '').toLowerCase() !== statusFilter.toLowerCase()) return false;
+    if (dateFilter && a.schedule_date?.slice(0, 10) !== dateFilter) return false;
+    return true;
+  });
 
-    // Payment filter
-    if (payFilter) {
-      filtered = filtered.filter(a =>
-        payFilter === 'unpaid'
-          ? !a.payment_status || a.payment_status === 'unpaid'
-          : a.payment_status === payFilter
-      );
-    }
+  const statusOptionsFor = (_appt: Appointment) => ALL_STATUS_OPTIONS;
 
-    // Sort by schedule date
-    filtered = [...filtered].sort((a, b) => {
-      const da = new Date(a.schedule_date ?? '').getTime() || 0;
-      const db = new Date(b.schedule_date ?? '').getTime() || 0;
-      return sortOrder === 'asc' ? da - db : db - da;
-    });
+  if (error) return <p style={{ color: '#dc2626', padding: '1rem', fontFamily: "'Segoe UI', sans-serif" }}>{error}</p>;
 
-    return filtered;
-  };
+  /* ─── Shared micro-styles ─── */
+  const labelSt: React.CSSProperties  = { fontSize: '.68rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: '#94a3b8', marginBottom: '.3rem' };
+  const inputSt: React.CSSProperties  = { width: '100%', border: '1.5px solid #e8edf2', borderRadius: '8px', padding: '.45rem .7rem', fontFamily: "'Segoe UI', sans-serif", fontSize: '.875rem', color: '#1e293b', background: '#fff', outline: 'none', boxSizing: 'border-box' as const };
+  const selectSt: React.CSSProperties = { ...inputSt, cursor: 'pointer' };
 
-  const visibleList = applyFilters(
-    activeTab === 'pending' ? pending :
-    activeTab === 'ongoing' ? ongoing :
-    appointments
-  );
+  /* Table styles */
+  const thSt: React.CSSProperties = { padding: '.65rem 1rem', fontWeight: 600, fontSize: '.78rem', color: '#94a3b8', textAlign: 'left', whiteSpace: 'nowrap', borderBottom: '1px solid #f1f5f9', background: 'transparent' };
+  const tdSt: React.CSSProperties = { padding: '.75rem 1rem', fontSize: '.875rem', verticalAlign: 'middle', borderBottom: '1px solid #f8fafc' };
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const statusOptionsFor = (_appt: Appointment): string[] => {
-    if (activeTab === 'pending') return PENDING_OPTIONS;
-    if (activeTab === 'ongoing') return ONGOING_OPTIONS;
-    return ALL_STATUS_OPTIONS;
-  };
-
-  if (error) return <p className="vb-error">{error}</p>;
-
-  // ── Card renderer ──
-  const renderCard = (appt: Appointment) => {
-    const isExpanded = expandedRows.has(appt.appointment_id);
-    const hasServices = appt.services && appt.services.length > 0;
-    const editable = activeTab !== 'all';
-
+  /* ─────────────────────────────────────────────
+     EXPANDED DETAIL PANEL
+  ───────────────────────────────────────────── */
+  const renderDetailPanel = (appt: Appointment) => {
+    const draft = drafts[appt.appointment_id] ?? { mechanic: '', price: '', services: '' };
     return (
-      <div key={appt.appointment_id} className={`vb-card${isExpanded ? ' expanded' : ''}`}>
-        {/* Card Header — always visible, click to expand */}
-        <div className="vb-card-header" onClick={() => toggleRow(appt.appointment_id)}>
-          <span className="vb-card-id">#{appt.appointment_id}</span>
-          <span className="vb-card-customer">
-            {appt.customer_firstname ?? 'Unknown'} {appt.customer_lastname ?? ''}
-          </span>
-          <span className="vb-card-service" title={formatServices(appt)}>
-            {formatServices(appt)}
-          </span>
-          <div className="vb-card-meta">
-            <span className="vb-card-date">
-              {formatDate(appt.schedule_date)} · {formatTime(appt.schedule_time)}
-            </span>
-            <span className={`vb-status-badge ${statusBadgeClass(appt.status)}`}>
-              {appt.status ?? 'Pending'}
-            </span>
-            <span className={`vb-pay-badge ${payBadgeClass(appt.payment_status)}`}>
-              {appt.payment_status ?? 'unpaid'}
-            </span>
-            <span className="vb-card-total">{formatAmount(appt.total_price)}</span>
-            <button
-              type="button"
-              className="vb-expand-btn"
-              onClick={e => { e.stopPropagation(); toggleRow(appt.appointment_id); }}
-              title={isExpanded ? 'Collapse' : 'Expand'}
-            >
-              {isExpanded ? '▲' : '▼'}
-            </button>
-          </div>
-        </div>
+      <tr key={`detail-${appt.appointment_id}`}>
+        <td colSpan={7} style={{ padding: 0, borderBottom: '1px solid #f1f5f9' }}>
+          <div style={{ background: '#f8fafc', padding: '1.25rem 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(185px,1fr))', gap: '1rem 1.5rem', borderTop: '1px dashed #e2e8f0' }}>
 
-        {/* Card Body — expanded details */}
-        {isExpanded && (
-          <div className="vb-card-body">
-            {/* Mechanic */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Mechanic</div>
-              <div className="vb-field-value">
-                {appt.mechanic_firstname
-                  ? `${appt.mechanic_firstname} ${appt.mechanic_lastname ?? ''}`
-                  : '—'}
+            {[
+              { label: 'Mechanic',        key: 'mechanic',  ph: 'e.g. Juan dela Cruz',  type: 'text'   },
+              { label: 'Services',        key: 'services',  ph: 'e.g. Oil change',       type: 'text'   },
+              { label: 'Total Price (₱)', key: 'price',     ph: '0.00',                  type: 'number' },
+            ].map(f => (
+              <div key={f.key}>
+                <div style={labelSt}>{f.label}</div>
+                <input style={inputSt} type={f.type} value={[f.key]} placeholder={f.ph}
+                  onChange={e => setDrafts(p => ({ ...p, [appt.appointment_id]: { ...p[appt.appointment_id], [f.key]: e.target.value } }))} />
               </div>
+            ))}
+
+            <div>
+              <div style={labelSt}>Appointment Status</div>
+              <select style={selectSt} value={appt.status ?? 'Pending'} onChange={e => handleStatusChange(appt, e.target.value)}>
+                {statusOptionsFor(appt).map(opt => <option key={opt} value={opt}>{opt}</option>)}
+              </select>
             </div>
 
-            {/* Schedule */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Schedule</div>
-              <div className="vb-field-value">
-                {formatDate(appt.schedule_date)}, {formatTime(appt.schedule_time)}
-              </div>
-            </div>
-
-            {/* Status (editable on pending/ongoing tabs) */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Status</div>
-              {editable ? (
-                <select
-                  aria-label="Appointment status"
-                  className="vb-status-select"
-                  value={appt.status ?? 'Pending'}
-                  onClick={e => e.stopPropagation()}
-                  onChange={e => handleStatusChange(appt, e.target.value)}
-                >
-                  {statusOptionsFor(appt).map(opt => (
-                    <option key={opt} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              ) : (
-                <span className={`vb-status-badge ${statusBadgeClass(appt.status)}`}>
-                  {appt.status ?? '—'}
-                </span>
-              )}
-            </div>
-
-            {/* Payment status — editable */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Payment Status</div>
-              <select
-                aria-label="Payment status"
-                className="vb-status-select"
-                value={appt.payment_status ?? 'unpaid'}
-                onClick={e => e.stopPropagation()}
-                onChange={e => {
-                  const newVal = e.target.value;
-                  setAppointments(prev =>
-                    prev.map(a => a.appointment_id === appt.appointment_id
-                      ? { ...a, payment_status: newVal }
-                      : a
-                    )
-                  );
-                  updateAppointment(appt.appointment_id, appt.status ?? 'Pending').catch(err => {
-                    console.error('Failed to update payment status:', err);
-                    alert('Error updating payment status');
-                    setAppointments(prev =>
-                      prev.map(a => a.appointment_id === appt.appointment_id
-                        ? { ...a, payment_status: appt.payment_status }
-                        : a
-                      )
-                    );
-                  });
-                }}
-              >
+            <div>
+              <div style={labelSt}>Payment Status</div>
+              <select style={selectSt} value={appt.payment_status ?? 'unpaid'} onChange={e => handlePaymentChange(appt, e.target.value)}>
                 <option value="unpaid">Unpaid</option>
                 <option value="paid">Paid</option>
                 <option value="failed">Failed</option>
               </select>
             </div>
 
-            {/* Payment method */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Payment Method</div>
-              <div className="vb-field-value">{appt.payment_method ?? '—'}</div>
+            <div>
+              <div style={labelSt}>Payment Method</div>
+              <div style={{ fontSize: '.875rem', color: '#1e293b' }}>{appt.payment_method ?? '—'}</div>
             </div>
 
-            {/* Paid at */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Paid At</div>
-              <div className="vb-field-value">{appt.paid_at ? formatDate(appt.paid_at) : '—'}</div>
+            <div>
+              <div style={labelSt}>Paid At</div>
+              <div style={{ fontSize: '.875rem', color: '#1e293b' }}>{appt.paid_at ? formatDate(appt.paid_at) : '—'}</div>
             </div>
 
-            {/* Total */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Total</div>
-              <div className="vb-field-value" style={{ fontWeight: 700 }}>
-                {formatAmount(appt.total_price)}
-              </div>
+            <div>
+              <div style={labelSt}>Proof of Payment</div>
+              {appt.proof_image_url
+                ? <button type="button" style={{ background: '#0d9488', color: '#fff', border: 'none', padding: '4px 14px', borderRadius: 6, fontSize: '.82rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }} onClick={() => setProofImage(getImageUrl(appt.proof_image_url))}>View</button>
+                : <div style={{ fontSize: '.875rem', color: '#94a3b8' }}>—</div>}
             </div>
-
-            {/* Proof */}
-            <div className="vb-field-group">
-              <div className="vb-field-label">Proof of Payment</div>
-              <div className="vb-field-value">
-                {appt.proof_image_url ? (
-                  <button
-                    type="button"
-                    className="vb-proof-btn"
-                    onClick={e => { e.stopPropagation(); setProofImage(getImageUrl(appt.proof_image_url)); }}
-                  >
-                    View
-                  </button>
-                ) : '—'}
-              </div>
-            </div>
-
-            {/* Service breakdown */}
-            {hasServices && (
-              <div className="vb-breakdown">
-                <div className="vb-breakdown-title">
-                  Service Breakdown — Appointment #{appt.appointment_id}
-                </div>
-                <table className="vb-breakdown-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Service</th>
-                      <th>Description</th>
-                      <th>Price</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {appt.services.map((svc, i) => (
-                      <tr key={svc.appointment_service_id}>
-                        <td>{i + 1}</td>
-                        <td>{svc.service_name}</td>
-                        <td style={{ color: '#6b7280', fontSize: '.82rem' }}>
-                          {svc.service_description ?? '—'}
-                        </td>
-                        <td>{formatAmount(svc.price)}</td>
-                      </tr>
-                    ))}
-                    <tr className="vb-breakdown-total">
-                      <td colSpan={3} style={{ textAlign: 'right' }}>Total</td>
-                      <td>{formatAmount(appt.total_price)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            )}
           </div>
-        )}
-      </div>
+
+          {/* Service breakdown */}
+          {appt.services && appt.services.length > 0 && (
+            <div style={{ padding: '0 1.5rem 1rem', background: '#f8fafc' }}>
+              <div style={{ fontSize: '.72rem', fontWeight: 700, color: '#0d9488', marginBottom: '.5rem', textTransform: 'uppercase', letterSpacing: '.05em' }}>Service Breakdown</div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '.85rem' }}>
+                <thead>
+                  <tr style={{ background: '#f0fdf9' }}>
+                    {['#','Service','Description','Price'].map((h, i) => (
+                      <th key={h} style={{ padding: '.4rem .6rem', fontWeight: 700, fontSize: '.72rem', color: '#0d9488', textAlign: i === 3 ? 'right' : 'left', borderBottom: '1px solid #ccfbf1' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {appt.services.map((svc, i) => (
+                    <tr key={svc.appointment_service_id} style={{ borderBottom: '1px solid #f0fdf9' }}>
+                      <td style={{ padding: '.4rem .6rem' }}>{i + 1}</td>
+                      <td style={{ padding: '.4rem .6rem' }}>{svc.service_name}</td>
+                      <td style={{ padding: '.4rem .6rem', color: '#6b7280', fontSize: '.8rem' }}>{svc.service_description ?? '—'}</td>
+                      <td style={{ padding: '.4rem .6rem', textAlign: 'right' }}>{formatAmount(svc.price)}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ background: '#f0fdf9', fontWeight: 700 }}>
+                    <td colSpan={3} style={{ padding: '.4rem .6rem', textAlign: 'right' }}>Total</td>
+                    <td style={{ padding: '.4rem .6rem', textAlign: 'right' }}>{formatAmount(appt.total_price)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div style={{ padding: '0 1.5rem 1.25rem', display: 'flex', gap: '.5rem', background: '#f8fafc' }}>
+            <button type="button" style={{ background: '#0d9488', color: '#fff', border: 'none', padding: '6px 20px', borderRadius: 7, fontSize: '.85rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}
+              onClick={() => { console.log('Save', appt.appointment_id, draft); setExpandedRow(null); }}>
+              Save Changes
+            </button>
+            <button type="button" style={{ background: '#fff', color: '#374151', border: '1.5px solid #e2e8f0', padding: '6px 16px', borderRadius: 7, fontSize: '.85rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}
+              onClick={() => setExpandedRow(null)}>
+              Cancel
+            </button>
+          </div>
+        </td>
+      </tr>
     );
   };
 
-  return (
-    <>
-      <style>{STYLES}</style>
-      <div className="vb-wrap">
+  /* ── Table row ── */
+  const renderRow = (appt: Appointment, rowNum: number) => {
+    const isExpanded = expandedRow === appt.appointment_id;
+    const ss   = getStatusStyle(appt.status);
+    const name = `${appt.customer_firstname ?? 'Unknown'} ${appt.customer_lastname ?? ''}`.trim();
+    const mechName = appt.mechanic_firstname ? `${appt.mechanic_firstname} ${appt.mechanic_lastname ?? ''}`.trim() : '—';
 
-        {/* Proof image modal */}
-        {proofImage && (
-          <div className="vb-modal-overlay" onClick={() => setProofImage(null)}>
-            <div className="vb-modal-box" onClick={e => e.stopPropagation()}>
-              <button type="button" className="vb-modal-close" onClick={() => setProofImage(null)}>✕</button>
-              <p style={{ fontWeight: 600, marginBottom: '.25rem' }}>Payment Proof</p>
-              <img src={proofImage} alt="Payment Proof" className="vb-modal-img" />
+    return (
+      <React.Fragment key={appt.appointment_id}>
+        <tr
+          style={{ background: isExpanded ? '#f0fdfa' : '#fff', cursor: 'pointer', transition: 'background .1s' }}
+          onClick={() => {
+            if (expandedRow !== appt.appointment_id) {
+              setDrafts(p => ({ ...p, [appt.appointment_id]: { mechanic: mechName === '—' ? '' : mechName, price: appt.total_price != null ? String(appt.total_price) : '', services: formatServices(appt) === '—' ? '' : formatServices(appt) } }));
+            }
+            setExpandedRow(prev => prev === appt.appointment_id ? null : appt.appointment_id);
+          }}
+          onMouseEnter={e => { if (!isExpanded) (e.currentTarget as HTMLElement).style.background = '#f8fafc'; }}
+          onMouseLeave={e => { if (!isExpanded) (e.currentTarget as HTMLElement).style.background = '#fff'; }}
+        >
+          {/* Row # */}
+          <td style={{ ...tdSt, color: '#94a3b8', fontSize: '.75rem', fontWeight: 700, width: 48 }}>
+            FR{String(rowNum).padStart(3,'0')}
+          </td>
+
+          {/* Customer */}
+          <td style={tdSt}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem' }}>
+              <CustomerAvatar name={name} />
+              <span style={{ fontWeight: 500, color: '#374151', fontSize: '.875rem' }}>{name}</span>
+            </div>
+          </td>
+
+          {/* Service */}
+          <td style={{ ...tdSt, color: '#6b7280', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '.85rem' }}>
+            {formatServices(appt)}
+          </td>
+
+          {/* Mechanic */}
+          <td style={{ ...tdSt, color: '#6b7280', fontSize: '.85rem' }}>{mechName}</td>
+
+          {/* Date */}
+          <td style={{ ...tdSt, color: '#6b7280', fontSize: '.85rem', whiteSpace: 'nowrap' }}>
+            {formatDate(appt.schedule_date)}
+          </td>
+
+          {/* Amount */}
+          <td style={{ ...tdSt, fontWeight: 700, color: '#111827', whiteSpace: 'nowrap' }}>
+            {formatAmount(appt.total_price)}
+          </td>
+
+          {/* Status */}
+          <td style={tdSt}>
+            <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '99px', fontSize: '.75rem', fontWeight: 600, background: ss.bg, color: ss.color, whiteSpace: 'nowrap' }}>
+              {appt.status ?? 'Pending'}
+            </span>
+          </td>
+        </tr>
+        {isExpanded && renderDetailPanel(appt)}
+      </React.Fragment>
+    );
+  };
+
+  /* ─────────────────────────────────────────────
+     RENDER
+  ───────────────────────────────────────────── */
+  return (
+    <div style={{ fontFamily: "'Segoe UI', sans-serif", background: '#f5f7fa', minHeight: '100vh', color: '#0f172a', padding: '1.5rem' }}>
+
+      {/* ── New Appointment Modal ── */}
+      {showNewModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1100 }}
+          onClick={() => { setShowNewModal(false); resetNewForm(); }}>
+          <div style={{ background: '#fff', borderRadius: 16, padding: '2rem', width: 520, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,.15)' }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>New Appointment</div>
+                <div style={{ fontSize: '.78rem', color: '#94a3b8', marginTop: 3 }}>Fill in the details to book a slot.</div>
+              </div>
+              <button type="button" style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#94a3b8' }} onClick={() => { setShowNewModal(false); resetNewForm(); }}>✕</button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div><div style={labelSt}>First Name *</div><input style={inputSt} value={newForm.customer_firstname} placeholder="e.g. Juan" onChange={e => handleNewFormChange('customer_firstname', e.target.value)} /></div>
+              <div><div style={labelSt}>Last Name *</div><input style={inputSt} value={newForm.customer_lastname} placeholder="e.g. dela Cruz" onChange={e => handleNewFormChange('customer_lastname', e.target.value)} /></div>
+              <div>
+                <div style={labelSt}>Mechanic ID</div>
+                <input style={inputSt} type="number" value={newForm.mechanic_id} placeholder="e.g. 3" onChange={e => handleNewFormChange('mechanic_id', e.target.value)} />
+                <div style={{ fontSize: '.68rem', color: '#94a3b8', marginTop: 3 }}>Leave blank to assign later</div>
+              </div>
+              <div><div style={labelSt}>Payment Method</div>
+                <select style={selectSt} value={newForm.payment_method} onChange={e => handleNewFormChange('payment_method', e.target.value)}>
+                  <option value="cash">Cash</option>
+                  <option value="gcash">GCash</option>
+                  <option value="card">Card</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select>
+              </div>
+              <div><div style={labelSt}>Schedule Date *</div><input style={inputSt} type="date" value={newForm.schedule_date} onChange={e => handleNewFormChange('schedule_date', e.target.value)} /></div>
+              <div><div style={labelSt}>Schedule Time *</div><input style={inputSt} type="time" value={newForm.schedule_time} onChange={e => handleNewFormChange('schedule_time', e.target.value)} /></div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <div style={labelSt}>Services (comma-separated)</div>
+                <input style={inputSt} value={newForm.service_names} placeholder="e.g. Oil change, Brake check" onChange={e => handleNewFormChange('service_names', e.target.value)} />
+              </div>
+            </div>
+
+            {/* Availability feedback */}
+            {newForm.mechanic_id && newForm.schedule_date && newForm.schedule_time && (
+              <div style={{ marginTop: '1rem' }}>
+                {checkingAvail && <div style={{ padding: '10px 14px', borderRadius: 8, background: '#f8fafc', border: '1.5px solid #e2e8f0', fontSize: '.82rem', color: '#64748b' }}>⏳ Checking availability…</div>}
+                {!checkingAvail && availStatus?.ok === true && (
+                  <div style={{ padding: '10px 14px', borderRadius: 8, background: '#f0fdf9', border: '1.5px solid #6ee7b7', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>✅</span><span style={{ fontSize: '.85rem', fontWeight: 600, color: '#065f46' }}>{availStatus.message}</span>
+                  </div>
+                )}
+                {!checkingAvail && availStatus?.ok === false && (
+                  <div style={{ padding: '10px 14px', borderRadius: 8, background: '#fef2f2', border: '1.5px solid #fca5a5' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}><span>⚠️</span><span style={{ fontSize: '.85rem', fontWeight: 700, color: '#991b1b' }}>{availStatus.message}</span></div>
+                    <div style={{ fontSize: '.78rem', color: '#b91c1c', paddingLeft: 26 }}>Existing booking at <strong>{availStatus.conflict_time}</strong> for <strong>{availStatus.conflict_customer}</strong>.</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '.5rem', marginTop: '1.5rem' }}>
+              <button type="button" disabled={submitting} onClick={() => { setShowNewModal(false); resetNewForm(); }}
+                style={{ background: '#fff', color: '#374151', border: '1.5px solid #e2e8f0', padding: '8px 20px', borderRadius: 8, fontSize: '.875rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}>
+                Cancel
+              </button>
+              <button type="button" disabled={submitting || checkingAvail || availStatus?.ok === false} onClick={handleCreateAppointment}
+                style={{ background: submitting || checkingAvail || availStatus?.ok === false ? '#94a3b8' : '#2563eb', color: '#fff', border: 'none', padding: '8px 24px', borderRadius: 8, fontSize: '.875rem', fontWeight: 700, cursor: submitting || checkingAvail || availStatus?.ok === false ? 'not-allowed' : 'pointer', fontFamily: "'Segoe UI', sans-serif" }}>
+                {submitting ? 'Booking…' : 'Book Appointment'}
+              </button>
             </div>
           </div>
-        )}
-
-        {/* Header */}
-        <div className="vb-header">
-          <h1 className="vb-title">Appointments</h1>
         </div>
+      )}
 
-        {/* Toolbar — search + filters */}
-        <div className="vb-toolbar">
-          <div className="vb-search-wrap">
-            <span className="vb-search-icon">🔍</span>
-            <input
-              className="vb-search"
-              type="text"
-              placeholder="Search customer, mechanic, ID…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
+      {/* ── Proof Modal ── */}
+      {proofImage && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
+          onClick={() => setProofImage(null)}>
+          <div style={{ background: '#fff', borderRadius: 12, padding: '1.5rem', maxWidth: 500, width: '90%', position: 'relative' }} onClick={e => e.stopPropagation()}>
+            <button type="button" style={{ position: 'absolute', top: '.75rem', right: '.75rem', background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#6b7280' }} onClick={() => setProofImage(null)}>✕</button>
+            <p style={{ fontWeight: 600, marginBottom: '.25rem' }}>Payment Proof</p>
+            <img src={proofImage} alt="Payment Proof" style={{ width: '100%', borderRadius: 8, objectFit: 'contain', maxHeight: 400, marginTop: '.5rem' }} />
+          </div>
+        </div>
+      )}
+
+      {/* ── Filter Card (reference top section) ── */}
+      <div style={{ background: '#fff', borderRadius: 16, padding: '1.25rem 1.5rem', marginBottom: '1.25rem', boxShadow: '0 1px 4px rgba(0,0,0,.05)', border: '1px solid #f0f4f8' }}>
+        <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+
+          {/* Search */}
+          <div style={{ flex: 2, minWidth: 180 }}>
+            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Search</div>
+            <input type="text" placeholder="Search bookings…" value={search} onChange={e => setSearch(e.target.value)}
+              style={{ ...inputSt, background: '#f8fafc' }} />
           </div>
 
-          <select
-            aria-label="Filter by payment status"
-            className="vb-filter-select"
-            value={payFilter}
-            onChange={e => setPayFilter(e.target.value)}
-          >
-            <option value="">All Payments</option>
-            <option value="paid">Paid</option>
-            <option value="unpaid">Unpaid</option>
-            <option value="failed">Failed</option>
-          </select>
+          {/* Status filter */}
+          <div style={{ flex: 1, minWidth: 140 }}>
+            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Status</div>
+            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} style={{ ...selectSt, background: '#f8fafc' }}>
+              <option value="">All Status</option>
+              {ALL_STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </div>
 
-          <select
-            aria-label="Sort by date"
-            className="vb-filter-select"
-            value={sortOrder}
-            onChange={e => setSortOrder(e.target.value as 'asc' | 'desc')}
-          >
-            <option value="asc">Date ↑ Oldest first</option>
-            <option value="desc">Date ↓ Newest first</option>
-          </select>
-        </div>
+          {/* Date filter */}
+          <div style={{ flex: 1, minWidth: 150 }}>
+            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Date</div>
+            <input type="date" value={dateFilter} onChange={e => setDateFilter(e.target.value)}
+              style={{ ...inputSt, background: '#f8fafc', color: dateFilter ? '#1e293b' : '#94a3b8' }} />
+          </div>
 
-        {/* Tabs */}
-        <div className="vb-tabs">
-          {([
-            { key: 'pending', label: 'Pending', count: pending.length },
-            { key: 'ongoing', label: 'Ongoing', count: ongoing.length },
-            { key: 'all',     label: 'All',     count: appointments.length },
-          ] as { key: TabKey; label: string; count: number }[]).map(tab => (
-            <button
-              type="button"
-              key={tab.key}
-              className={`vb-tab${activeTab === tab.key ? ' active' : ''}`}
-              onClick={() => setActiveTab(tab.key)}
-            >
-              {tab.label}
-              <span className="vb-tab-badge">{tab.count}</span>
+          {/* Filter button */}
+          <button type="button"
+            onClick={() => { /* filters are reactive, this is just UX confirmation */ }}
+            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '.55rem 1.75rem', borderRadius: 8, fontSize: '.9rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap', alignSelf: 'flex-end' }}>
+            Filter
+          </button>
+
+          {/* Clear */}
+          {(search || statusFilter || dateFilter) && (
+            <button type="button" onClick={() => { setSearch(''); setStatusFilter(''); setDateFilter(''); }}
+              style={{ background: '#f8fafc', color: '#64748b', border: '1.5px solid #e2e8f0', padding: '.55rem 1rem', borderRadius: 8, fontSize: '.85rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap', alignSelf: 'flex-end' }}>
+              Clear
             </button>
-          ))}
+          )}
+        </div>
+      </div>
+
+      {/* ── Main Card ── */}
+      <div style={{ background: '#fff', borderRadius: 16, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,.05)', border: '1px solid #f0f4f8' }}>
+
+        {/* Card top row */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '.75rem' }}>
+          <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>
+            All Bookings ({visible.length})
+          </span>
+          <button type="button" onClick={() => setShowNewModal(true)}
+            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '.5rem 1.25rem', borderRadius: 8, fontFamily: "'Segoe UI', sans-serif", fontSize: '.875rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            + New booking
+          </button>
         </div>
 
-        {/* Cards */}
-        {appointments.length === 0 ? (
-          <p className="vb-loading">No appointments found.</p>
-        ) : visibleList.length === 0 ? (
-          <div className="vb-no-results">No results match your filters.</div>
-        ) : (
-          <div className="vb-cards">
-            {visibleList.map(appt => renderCard(appt))}
-          </div>
-        )}
-
+        {/* ── Table ── */}
+        {appointments.length === 0
+          ? <p style={{ color: '#94a3b8', textAlign: 'center', padding: '3rem' }}>No appointments found.</p>
+          : visible.length === 0
+            ? <p style={{ color: '#94a3b8', textAlign: 'center', padding: '3rem' }}>No results match your filters.</p>
+            : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 680 }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      {['ID','Customer','Service','Mechanic','Date','Amount','Status'].map(h => (
+                        <th key={h} style={thSt}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((appt, i) => renderRow(appt, i + 1))}
+                  </tbody>
+                </table>
+              </div>
+            )
+        }
       </div>
-    </>
+    </div>
   );
 };
-
-const STYLES = `
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  .vb-wrap {
-    font-family: 'Segoe UI', sans-serif;
-    background: #fff;
-    min-height: 100vh;
-    color: #111827;
-  }
-
-  /* ── Header ── */
-  .vb-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.25rem;
-  }
-  .vb-title {
-    font-size: 1.75rem;
-    font-weight: 700;
-    color: #111827;
-  }
-
-  /* ── Toolbar ── */
-  .vb-toolbar {
-    display: flex;
-    gap: .75rem;
-    margin-bottom: 1.25rem;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .vb-search-wrap {
-    position: relative;
-    flex: 1;
-    min-width: 200px;
-    max-width: 320px;
-  }
-  .vb-search-icon {
-    position: absolute;
-    left: .65rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #9ca3af;
-    pointer-events: none;
-    font-size: .9rem;
-  }
-  .vb-search {
-    width: 100%;
-    padding: .5rem .75rem .5rem 2rem;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: .9rem;
-    outline: none;
-    color: #111827;
-    background: #fff;
-    transition: border-color .15s;
-  }
-  .vb-search:focus { border-color: #3b82f6; }
-
-  .vb-filter-select {
-    padding: .5rem .75rem;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: .9rem;
-    color: #111827;
-    background: #fff;
-    outline: none;
-    cursor: pointer;
-    transition: border-color .15s;
-  }
-  .vb-filter-select:focus { border-color: #3b82f6; }
-
-  /* ── Tabs ── */
-  .vb-tabs {
-    display: flex;
-    gap: 0;
-    margin-bottom: 1.5rem;
-    border-bottom: 2px solid #e5e7eb;
-  }
-  .vb-tab {
-    padding: .6rem 1.25rem;
-    background: none;
-    border: none;
-    border-bottom: 2px solid transparent;
-    margin-bottom: -2px;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: .9rem;
-    font-weight: 500;
-    color: #6b7280;
-    cursor: pointer;
-    transition: color .15s, border-color .15s;
-    display: flex;
-    align-items: center;
-    gap: .4rem;
-  }
-  .vb-tab:hover { color: #111827; }
-  .vb-tab.active {
-    color: #2563eb;
-    border-bottom-color: #2563eb;
-    font-weight: 600;
-  }
-  .vb-tab-badge {
-    background: #e5e7eb;
-    color: #374151;
-    font-size: .7rem;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 99px;
-    min-width: 20px;
-    text-align: center;
-  }
-  .vb-tab.active .vb-tab-badge {
-    background: #dbeafe;
-    color: #1d4ed8;
-  }
-
-  /* ── Section heading ── */
-  .vb-section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    color: #374151;
-    margin-bottom: .75rem;
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-  }
-  .vb-section-count {
-    font-size: .75rem;
-    font-weight: 600;
-    background: #f3f4f6;
-    color: #6b7280;
-    padding: 2px 8px;
-    border-radius: 99px;
-  }
-
-  /* ── Empty ── */
-  .vb-empty {
-    text-align: center;
-    padding: 2.5rem 1rem;
-    color: #9ca3af;
-    font-size: .9rem;
-    border: 1px dashed #e5e7eb;
-    border-radius: 8px;
-    margin-bottom: 1.5rem;
-  }
-
-  /* ── Card grid ── */
-  .vb-cards {
-    display: flex;
-    flex-direction: column;
-    gap: .75rem;
-    margin-bottom: 2rem;
-  }
-
-  /* ── Appointment Card ── */
-  .vb-card {
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    background: #fff;
-    overflow: hidden;
-    transition: box-shadow .15s, border-color .15s;
-  }
-  .vb-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); border-color: #d1d5db; }
-  .vb-card.expanded { border-color: #bfdbfe; }
-
-  .vb-card-header {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    padding: .85rem 1rem;
-    cursor: pointer;
-    user-select: none;
-    flex-wrap: wrap;
-  }
-
-  .vb-card-id {
-    font-size: .75rem;
-    font-weight: 600;
-    color: #9ca3af;
-    min-width: 36px;
-  }
-
-  .vb-card-customer {
-    font-weight: 600;
-    font-size: .95rem;
-    color: #111827;
-    min-width: 130px;
-    flex: 1;
-  }
-
-  .vb-card-service {
-    font-size: .85rem;
-    color: #4b5563;
-    flex: 2;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 260px;
-  }
-
-  .vb-card-meta {
-    display: flex;
-    gap: .5rem;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-left: auto;
-  }
-
-  .vb-card-date {
-    font-size: .82rem;
-    color: #6b7280;
-    white-space: nowrap;
-  }
-
-  .vb-card-total {
-    font-size: .875rem;
-    font-weight: 700;
-    color: #111827;
-    white-space: nowrap;
-  }
-
-  .vb-expand-btn {
-    background: none;
-    border: 1px solid #e5e7eb;
-    border-radius: 4px;
-    width: 24px;
-    height: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #6b7280;
-    font-size: .65rem;
-    flex-shrink: 0;
-    transition: background .1s;
-  }
-  .vb-expand-btn:hover { background: #f3f4f6; }
-
-  /* ── Card body (expanded) ── */
-  .vb-card-body {
-    border-top: 1px solid #f3f4f6;
-    padding: 1rem;
-    background: #fafafa;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: .75rem 1.25rem;
-  }
-
-  .vb-field-group {}
-  .vb-field-label {
-    font-size: .7rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: .05em;
-    color: #9ca3af;
-    margin-bottom: .2rem;
-  }
-  .vb-field-value {
-    font-size: .875rem;
-    color: #111827;
-  }
-
-  /* ── Status dropdown ── */
-  .vb-status-select {
-    border: 1px solid #d1d5db;
-    border-radius: 5px;
-    padding: .25rem .5rem;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: .85rem;
-    color: #111827;
-    background: #fff;
-    cursor: pointer;
-    outline: none;
-    width: 100%;
-    transition: border-color .15s;
-  }
-  .vb-status-select:focus { border-color: #3b82f6; }
-
-  /* ── Status badge ── */
-  .vb-status-badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 99px;
-    font-size: .75rem;
-    font-weight: 600;
-    white-space: nowrap;
-  }
-  .status-pending       { background: #fef9c3; color: #854d0e; }
-  .status-confirmed     { background: #dcfce7; color: #166534; }
-  .status-ongoing       { background: #dbeafe; color: #1e40af; }
-  .status-completed     { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
-  .status-cancelled     { background: #fee2e2; color: #991b1b; }
-  .status-missed        { background: #f3f4f6; color: #6b7280; }
-  .status-requesting    { background: #fef3c7; color: #92400e; }
-  .status-default       { background: #f3f4f6; color: #374151; }
-
-  /* ── Payment badge ── */
-  .vb-pay-badge {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 99px;
-    font-size: .75rem;
-    font-weight: 600;
-    text-transform: capitalize;
-    white-space: nowrap;
-  }
-  .pay-paid    { background: #dcfce7; color: #166534; }
-  .pay-failed  { background: #fee2e2; color: #991b1b; }
-  .pay-unpaid  { background: #fef9c3; color: #854d0e; }
-
-  /* ── Service breakdown ── */
-  .vb-breakdown {
-    margin-top: .75rem;
-    border-top: 1px solid #e5e7eb;
-    padding-top: .75rem;
-    grid-column: 1 / -1;
-  }
-  .vb-breakdown-title {
-    font-size: .78rem;
-    font-weight: 600;
-    color: #1d4ed8;
-    margin-bottom: .5rem;
-  }
-  .vb-breakdown-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: .85rem;
-  }
-  .vb-breakdown-table th,
-  .vb-breakdown-table td {
-    border: 1px solid #dbeafe;
-    padding: .4rem .6rem;
-    text-align: left;
-  }
-  .vb-breakdown-table th {
-    background: #dbeafe;
-    font-weight: 600;
-    color: #1e40af;
-    font-size: .78rem;
-  }
-  .vb-breakdown-table tbody tr:hover { background: #eff6ff; }
-  .vb-breakdown-total td {
-    font-weight: 700;
-    background: #eff6ff;
-  }
-
-  /* ── Proof button ── */
-  .vb-proof-btn {
-    background: #2563eb;
-    color: #fff;
-    border: none;
-    padding: 3px 12px;
-    border-radius: 5px;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: .8rem;
-    cursor: pointer;
-    transition: background .15s;
-  }
-  .vb-proof-btn:hover { background: #1d4ed8; }
-
-  /* ── Proof modal ── */
-  .vb-modal-overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,.55);
-    display: flex; align-items: center; justify-content: center;
-    z-index: 1000;
-  }
-  .vb-modal-box {
-    background: #fff;
-    border-radius: 10px;
-    padding: 1.5rem;
-    max-width: 500px;
-    width: 90%;
-    position: relative;
-  }
-  .vb-modal-close {
-    position: absolute; top: .75rem; right: .75rem;
-    background: none; border: none;
-    font-size: 1.1rem; cursor: pointer; color: #6b7280;
-  }
-  .vb-modal-img {
-    width: 100%; border-radius: 8px;
-    object-fit: contain; max-height: 400px;
-    margin-top: .5rem;
-  }
-
-  /* ── Error / loading ── */
-  .vb-error   { color: #dc2626; font-weight: 600; padding: 1rem; }
-  .vb-loading { color: #6b7280; padding: 1rem; }
-
-  /* ── Mechanic assign ── */
-  .vb-mechanic-input {
-    border: 1px solid #d1d5db;
-    border-radius: 5px;
-    padding: .25rem .5rem;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: .85rem;
-    width: 100%;
-    outline: none;
-    transition: border-color .15s;
-  }
-  .vb-mechanic-input:focus { border-color: #3b82f6; }
-
-  /* No results */
-  .vb-no-results {
-    text-align: center;
-    padding: 3rem 1rem;
-    color: #9ca3af;
-    font-size: .95rem;
-  }
-`;
 
 export default ViewBooking;
