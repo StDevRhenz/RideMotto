@@ -223,7 +223,6 @@ const CustomerBooking = () => {
   };
 
   // ── Build markedDates ──
-  // markingType="multi-dot" — supports both dots and selected highlight simultaneously
   const buildMarkedDates = () => {
     const marked: Record<string, any> = {};
 
@@ -232,11 +231,9 @@ const CustomerBooking = () => {
       d.setDate(weekStart.getDate() + i);
       const day = formatDate(d);
 
-      // Skip past days
       if (!isSunday && day < todayString) continue;
 
       if (fullyBookedDays[day]) {
-        // Fully booked → gray, disabled, no dot
         marked[day] = {
           disabled: true,
           disableTouchEvent: true,
@@ -246,14 +243,12 @@ const CustomerBooking = () => {
           },
         };
       } else {
-        // Available → green dot
         marked[day] = {
           dots: [{ key: 'available', color: '#22c55e' }],
         };
       }
     }
 
-    // Selected date always wins — preserve green dot underneath blue highlight
     if (selectedDate) {
       const wasFullyBooked = fullyBookedDays[selectedDate];
       marked[selectedDate] = {
@@ -261,7 +256,6 @@ const CustomerBooking = () => {
         selectedColor: '#2F398A',
         selectedTextColor: '#FFFFFF',
         disableTouchEvent: false,
-        // Keep green dot even when selected, unless it was fully booked
         dots: wasFullyBooked ? [] : [{ key: 'available', color: '#22c55e' }],
       };
     }
@@ -458,18 +452,18 @@ const CustomerBooking = () => {
             <>
               {/* Slot legend */}
               <View style={styles.legendRow}>
-                {/* <View style={styles.legendItem}>
+                <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#2F398A' }]} />
                   <Text style={styles.legendText}>Selected</Text>
-                </View> */}
+                </View>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#FFFFFF', borderColor: '#2F398A', borderWidth: 1  }]} />
                   <Text style={styles.legendText}>Available</Text>
                 </View>
-                <View style={styles.legendItem}>
+                {/* <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#F9833A' }]} />
                   <Text style={styles.legendText}>Almost full</Text>
-                </View>
+                </View> */}
                 <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#ddd' }]} />
                   <Text style={styles.legendText}>Full</Text>
@@ -537,14 +531,17 @@ const CustomerBooking = () => {
       </ScrollView>
 
       {/* Reserve Bar */}
-      <View style={[styles.reservecontainer, { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom }]}>
+    <View style={[styles.reservecontainer, { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom }]}>
+      <View style={styles.reserveLeft}>
+        <Text style={styles.reserveLabel}>Total</Text>
         <Text style={styles.reservetext}>
-          Total: ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+          ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
         </Text>
-        <TouchableOpacity style={styles.reservebutton} onPress={handleReserve}>
-          <Text style={styles.buttonText}>Reserve</Text>
-        </TouchableOpacity>
       </View>
+      <TouchableOpacity style={styles.reservebutton} onPress={handleReserve}>
+        <Text style={styles.buttonText}>Reserve</Text>
+      </TouchableOpacity>
+    </View>
     </SafeAreaView>
   );
 };
@@ -776,18 +773,18 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#F9833A',
+    borderColor: '#2F398A',
     alignItems: 'center',
     backgroundColor: '#fff8f4',
   },
   timeSlotTextAlmostFull: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#F9833A',
+    color: '#2F398A',
   },
   slotAlmostFullLabel: {
     fontSize: 10,
-    color: '#F9833A',
+    color: '#2F398A',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -812,12 +809,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   reservecontainer: {
-    justifyContent: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',  // LEFT: price  |  RIGHT: button
     alignItems: 'center',
     width: '100%',
     backgroundColor: '#2F398A',
-    paddingHorizontal: '20%',
-    flexDirection: 'row',
+    paddingHorizontal: 24,
     position: 'absolute',
     bottom: 0,
     left: 0,
@@ -825,20 +822,26 @@ const styles = StyleSheet.create({
     zIndex: 1,
     elevation: 1,
   },
+  reserveLeft: {
+    flexDirection: 'column',
+    gap: 2,
+  },
+  reserveLabel: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.6)',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
   reservetext: {
     color: '#FFFFFF',
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '600',
-    marginRight: '10%',
   },
   reservebutton: {
     backgroundColor: '#F9833A',
-    justifyContent: 'center',
-    paddingHorizontal: 30,
-    paddingVertical: 10,
-    height: 40,
-    marginTop: -12,
-    borderRadius: 100,
+    paddingHorizontal: 28,
+    paddingVertical: 12,
+    borderRadius: 10,
   },
   modalOverlay: {
     flex: 1,
