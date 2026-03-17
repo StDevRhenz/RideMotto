@@ -358,7 +358,7 @@ const ViewBooking: React.FC = () => {
      RENDER
   ───────────────────────────────────────────── */
   return (
-    <div style={{ fontFamily: "'Segoe UI', sans-serif", background: '#f5f7fa', minHeight: '100vh', color: '#0f172a', padding: '1.5rem' }}>
+    <div style={{ fontFamily: "'Segoe UI', sans-serif", minHeight: '100vh', color: '#0f172a', padding: '1.5rem' }}>
 
       {/* ── New Appointment Modal ── */}
       {showNewModal && (
