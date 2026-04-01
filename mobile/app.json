@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "mobile",
+    "name": "RideMotto",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icons/icon.png",
+    "icon": "./assets/icons/icon.png", //icon1.png
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
