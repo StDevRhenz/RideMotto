@@ -169,6 +169,7 @@ const CustomerProfile = () => {
           ...result.user,
           user_id: result.user.user_id?.toString() ?? "",
         });
+        await fetchUserInfo();
         setIsEditing(false);
         Alert.alert("Success", "Profile updated successfully!");
       } else {
