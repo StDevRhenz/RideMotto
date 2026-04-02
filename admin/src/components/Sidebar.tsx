@@ -55,10 +55,10 @@ const Sidebar: React.FC = () => {
 
       <div
         onClick={() => goTo('/dashboard')}
-        style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20, cursor: 'pointer' }}
+        style={{ display: "flex", alignItems: "center", marginBottom: 20, cursor: 'pointer' }}
       >
         <img src={Logo} alt="Logo" style={{ width: 50, height: 50 }} />
-        <h1 style={{ margin: 0, color: "#2F398A" }}>RIDEMOTO</h1>
+        <h1 style={{ margin: 0, color: "#2F398A" }}>RIDEMOTTO</h1>
       </div>
 
       <h3 style={{ color: "#828181", marginBottom: 5, fontSize: 12, fontWeight: 600 }}>Admin Dashboard</h3>

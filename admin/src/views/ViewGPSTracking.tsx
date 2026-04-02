@@ -1,92 +1,104 @@
-// BAWAL GALAWIN
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 
-import { getAdminSocket, disconnectAdminSocket } from '@/config/socket';
-import {
-  getNeedRescueTrackings,
-  getActiveMechanics,
-  getActiveJobs,
-  getRecentRescues,
-  type NeedRescueItem,
-  type ActiveMechanicItem,
-  type ActiveJobItem,
-  type RecentRescueItem,
-} from '@/services/trackingService';
+import { useTrackingData } from '@/hooks/useTrackingData';
+import { useGPSSocket } from '@/hooks/useGPSSocket';
+import { useMapMarkers } from '@/hooks/useMapMarkers';
+import type { TabId, TabConfig } from '@/types/tracking.types';
 
-// Taguig area (BGC / C-6) — default map view
+const UPLOADS_BASE = import.meta.env.VITE_UPLOADS_URL;
 const TAGUIG_CENTER: L.LatLngTuple = [14.5176, 121.0509];
 const DEFAULT_ZOOM = 14;
 
-const UPLOADS_BASE =
-  import.meta.env.VITE_UPLOADS_URL ||
-  (import.meta.env.VITE_BASE_URL ? new URL(import.meta.env.VITE_BASE_URL).origin : 'http://localhost:5000');
-
-type TabId = 'need-rescue' | 'active' | 'mechanics' | 'history';
-
-// Custom marker icons (simple colored circles for customer vs mechanic)
-function createMarkerIcon(color: string, label: string) {
-  return L.divIcon({
-    className: 'custom-marker',
-    html: `<div style="background:${color};width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:bold;">${label}</div>`,
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
-  });
+function getFullName(firstname: string | null | undefined,lastname: string | null | undefined,fallback: string) {
+  if (firstname && lastname) {
+    return `${firstname} ${lastname}`;
+  }
+  if (firstname) {
+    return firstname;
+  }
+  if (lastname) {
+    return lastname;
+  }
+  return fallback;
 }
 
-const NEED_RESCUE_ICON = createMarkerIcon('#dc2626', '!'); // red — need rescue
-const CUSTOMER_ICON = createMarkerIcon('#2563eb', 'C'); // blue — customer (active job)
-const MECHANIC_ICON = createMarkerIcon('#16a34a', 'M'); // green — mechanic
-const DEFAULT_ICON = L.icon({
-  iconUrl: icon,
-  shadowUrl: iconShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-});
+function getImageSrc(url: string | null | undefined) {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  return `${UPLOADS_BASE}${url}`;
+}
+
+
+const StatCard = ({ label, count, sub, accent }: {label: string; count: number; sub: string; accent: string;}) => (
+  <div
+    className="bg-white border border-[#e5e2d9] rounded-2xl px-4 py-3 flex flex-col gap-1"
+    style={{ borderLeft: `3px solid ${accent}` }}
+  >
+    <p className="text-[10px] uppercase tracking-widest text-[#aaa]">{label}</p>
+    <p className="text-3xl font-medium text-[#1a1a1a] leading-none">{count}</p>
+    <p className="text-[10px] text-[#bbb]">{sub}</p>
+  </div>
+);
+
+const CTag = ({ children, variant }: {children: React.ReactNode; variant: 'gray' | 'red' | 'green' | 'blue';}) => {
+  let className = 'inline-block text-[10px] px-2 py-0.5 rounded-full border ';
+
+  if (variant === 'red')   className += 'bg-[#fef2f2] text-[#b91c1c] border-[#fecaca]';
+  if (variant === 'green') className += 'bg-[#f0fdf4] text-[#15803d] border-[#bbf7d0]';
+  if (variant === 'blue')  className += 'bg-[#eff6ff] text-[#1d4ed8] border-[#bfdbfe]';
+  if (variant === 'gray')  className += 'bg-[#f0ede6] text-[#777] border-[#e5e2d9]';
+
+  return <span className={className}>{children}</span>;
+};
+
+const StatusBadge = ({ status }: { status: string }) => {
+  if (status === 'Completed') return <CTag variant="green">{status}</CTag>;
+  if (status === 'En Route' || status === 'en_route' || status === 'Arrived') return <CTag variant="blue">{status}</CTag>;
+  if (status === 'requesting' || status === 'Cancelled') return <CTag variant="red">{status}</CTag>;
+  return <CTag variant="gray">{status}</CTag>;
+};
+
+const EmptyState = ({ text }: { text: string }) => (
+  <div className="flex items-center justify-center py-12 text-sm text-[#bbb]">{text}</div>
+);
+
+const SkeletonCard = () => (
+  <div className="rounded-xl border border-[#ede9e0] bg-[#faf9f7] p-3 animate-pulse h-20" />
+);
 
 const ViewGPSTracking: React.FC = () => {
   const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<Map<string, L.Marker>>(new Map());
-
-  const [activeTab, setActiveTab] = useState<TabId>('need-rescue');
-  const [needRescueList, setNeedRescueList] = useState<NeedRescueItem[]>([]);
-  const [activeJobs, setActiveJobs] = useState<ActiveJobItem[]>([]);
-  const [mechanics, setMechanics] = useState<ActiveMechanicItem[]>([]);
-  const [recentRescues, setRecentRescues] = useState<RecentRescueItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [activeTab,  setActiveTab]  = useState<TabId>('need-rescue');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const fetchAll = useCallback(async () => {
-    setError(null);
-    setLoading(true);
-    try {
-      const [needRescue, jobs, mech, rescues] = await Promise.all([
-        getNeedRescueTrackings(),
-        getActiveJobs(),
-        getActiveMechanics(),
-        getRecentRescues(30),
-      ]);
-      setNeedRescueList(needRescue);
-      setActiveJobs(jobs);
-      setMechanics(mech);
-      setRecentRescues(rescues);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    needRescueList, activeJobs, mechanics, recentRescues,
+    loading, error,
+    fetchAll, setNeedRescueList, setActiveJobs, setError,
+  } = useTrackingData();
 
-  // Map init — Taguig center
+  const markersRef = useMapMarkers({
+    mapRef, activeTab, needRescueList, activeJobs, mechanics,
+    onMarkerClick: setSelectedId,
+  });
+
+  useGPSSocket({ fetchAll, setNeedRescueList, setActiveJobs, setError, markersRef });
+
+  // Map init
   useEffect(() => {
-    L.Marker.prototype.options.icon = DEFAULT_ICON;
     if (!mapRef.current) {
-      mapRef.current = L.map('map').setView(TAGUIG_CENTER, DEFAULT_ZOOM);
+      // Leaflet broken image fix for Vite bundlers
+      L.Marker.prototype.options.icon = L.icon({
+        iconUrl: icon,
+        shadowUrl: iconShadow,
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+      });
+      mapRef.current = L.map('gps-map').setView(TAGUIG_CENTER, DEFAULT_ZOOM);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap contributors',
       }).addTo(mapRef.current);
@@ -94,416 +106,284 @@ const ViewGPSTracking: React.FC = () => {
     fetchAll();
   }, [fetchAll]);
 
-  // Socket: real-time updates
-  useEffect(() => {
-    const socket = getAdminSocket();
-
-    socket.on('new_customer_request', (data: {
-      customerId: string;
-      lat: number;
-      lng: number;
-      problem: string;
-      problemType?: string | null;
-      vehicleType?: string | null;
-      vehicleUnit?: string | null;
-      problemImageUrl?: string | null;
-      customerName?: string | null;
-      tracking_id?: number | null;
-    }) => {
-      const nameParts = (data.customerName || 'Unknown').trim().split(/\s+/);
-      const item: NeedRescueItem = {
-        tracking_id: data.tracking_id ?? null,
-        customer_id: Number(data.customerId),
-        customer_lat: data.lat,
-        customer_long: data.lng,
-        problem_description: data.problem || 'Need roadside assistance',
-        problem_type: data.problemType ?? null,
-        vehicle_type: data.vehicleType ?? null,
-        vehicle_unit: data.vehicleUnit ?? null,
-        problem_image_url: data.problemImageUrl ?? null,
-        status: 'requesting',
-        created_at: new Date().toISOString(),
-        customer_firstname: nameParts[0] || null,
-        customer_lastname: nameParts.slice(1).join(' ') || null,
-      };
-      setNeedRescueList((prev) => {
-        const exists = prev.some((r) => r.customer_id === item.customer_id && r.status === 'requesting');
-        if (exists) return prev;
-        return [item, ...prev];
-      });
-    });
-
-    socket.on('customer_cancelled', (data: { customerId: string }) => {
-      setNeedRescueList((prev) => prev.filter((r) => String(r.customer_id) !== data.customerId));
-    });
-
-    socket.on('tracking_status_update', (data: { customerId: string; status: string }) => {
-      if (data.status === 'requesting') return;
-      const cid = data.customerId;
-      setNeedRescueList((prev) => prev.filter((r) => String(r.customer_id) !== cid));
-      if (data.status === 'Completed') {
-        setActiveJobs((prev) => prev.filter((j) => String(j.customer_id) !== cid));
-        fetchAll();
-      }
-    });
-
-    socket.on('mechanic_accepted', (data: { customerId: string; trackingId?: number }) => {
-      setNeedRescueList((prev) => prev.filter((r) => String(r.customer_id) !== data.customerId));
-      fetchAll(); // refresh active jobs so new job appears
-    });
-
-    socket.on('customer_location_update', (data: { customerId: string; lat: number; lng: number }) => {
-      setActiveJobs((prev) =>
-        prev.map((j) =>
-          String(j.customer_id) === data.customerId
-            ? { ...j, customer_lat: data.lat, customer_long: data.lng }
-            : j
-        )
-      );
-      const key = `job-c-${data.customerId}`;
-      const m = markersRef.current.get(key);
-      if (m) m.setLatLng([data.lat, data.lng]);
-    });
-
-    socket.on('mechanic_location_update', (data: { mechanicId: string; lat: number; lng: number }) => {
-      setActiveJobs((prev) =>
-        prev.map((j) =>
-          String(j.mechanic_id) === data.mechanicId
-            ? { ...j, mechanic_lat: data.lat, mechanic_long: data.lng }
-            : j
-        )
-      );
-      const key = `job-m-${data.mechanicId}`;
-      const m = markersRef.current.get(key);
-      if (m) m.setLatLng([data.lat, data.lng]);
-    });
-
-    socket.on('job_completed', (data: { customerId: string }) => {
-      const cid = data.customerId;
-      setActiveJobs((prev) => prev.filter((j) => String(j.customer_id) !== cid));
-      markersRef.current.get(`job-c-${cid}`)?.remove();
-      markersRef.current.delete(`job-c-${cid}`);
-      fetchAll();
-    });
-
-    socket.on('connect_error', () => setError('Socket disconnected. Reconnecting…'));
-    socket.on('connect', () => setError(null));
-
-    return () => {
-      socket.off('new_customer_request');
-      socket.off('customer_cancelled');
-      socket.off('tracking_status_update');
-      socket.off('mechanic_accepted');
-      socket.off('customer_location_update');
-      socket.off('mechanic_location_update');
-      socket.off('job_completed');
-      socket.off('connect_error');
-      socket.off('connect');
-    };
-  }, [fetchAll]);
-
-  // Sync markers to map based on tab and data
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    const toRemove: string[] = [];
-    markersRef.current.forEach((_, key) => {
-      if (key.startsWith('need-') && activeTab !== 'need-rescue') toRemove.push(key);
-      if ((key.startsWith('job-c-') || key.startsWith('job-m-')) && activeTab !== 'active') toRemove.push(key);
-      if (key.startsWith('mech-') && activeTab !== 'mechanics') toRemove.push(key);
-    });
-    toRemove.forEach((key) => {
-      markersRef.current.get(key)?.remove();
-      markersRef.current.delete(key);
-    });
-
-    if (activeTab === 'need-rescue') {
-      const needRescueKeys = new Set(
-        needRescueList.map((item) =>
-          item.tracking_id != null ? `need-t-${item.tracking_id}` : `need-c-${item.customer_id}`
-        )
-      );
-      markersRef.current.forEach((_, key) => {
-        if (key.startsWith('need-') && !needRescueKeys.has(key)) {
-          markersRef.current.get(key)?.remove();
-          markersRef.current.delete(key);
-        }
-      });
-      needRescueList.forEach((item) => {
-        const key = item.tracking_id != null ? `need-t-${item.tracking_id}` : `need-c-${item.customer_id}`;
-        if (markersRef.current.has(key)) return;
-        const lat = Number(item.customer_lat);
-        const lng = Number(item.customer_long);
-        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-        const marker = L.marker([lat, lng], { icon: NEED_RESCUE_ICON })
-          .addTo(map)
-          .bindPopup(
-            `<strong>Need rescue</strong><br/>${item.problem_description || '—'}<br/>` +
-              (item.problem_type ? `Type: ${item.problem_type}<br/>` : '') +
-              (item.vehicle_type ? `Vehicle: ${item.vehicle_type}${item.vehicle_unit ? ` – ${item.vehicle_unit}` : ''}<br/>` : '') +
-              (item.customer_firstname || item.customer_lastname
-                ? `Customer: ${[item.customer_firstname, item.customer_lastname].filter(Boolean).join(' ')}`
-                : '')
-          );
-        marker.on('click', () => setSelectedId(key));
-        markersRef.current.set(key, marker);
-      });
-    }
-
-    if (activeTab === 'active') {
-      const activeJobKeys = new Set<string>();
-      activeJobs.forEach((job) => {
-        activeJobKeys.add(`job-c-${job.customer_id}`);
-        activeJobKeys.add(`job-m-${job.mechanic_id}`);
-      });
-      markersRef.current.forEach((_, key) => {
-        if ((key.startsWith('job-c-') || key.startsWith('job-m-')) && !activeJobKeys.has(key)) {
-          markersRef.current.get(key)?.remove();
-          markersRef.current.delete(key);
-        }
-      });
-      activeJobs.forEach((job) => {
-        const cid = String(job.customer_id);
-        const mid = String(job.mechanic_id);
-        const latC = job.customer_lat != null ? Number(job.customer_lat) : null;
-        const lngC = job.customer_long != null ? Number(job.customer_long) : null;
-        const latM = job.mechanic_lat != null ? Number(job.mechanic_lat) : null;
-        const lngM = job.mechanic_long != null ? Number(job.mechanic_long) : null;
-        const nameC = [job.customer_firstname, job.customer_lastname].filter(Boolean).join(' ') || `Customer #${cid}`;
-        const nameM = [job.mechanic_firstname, job.mechanic_lastname].filter(Boolean).join(' ') || `Mechanic #${mid}`;
-        if (latC != null && !Number.isNaN(latC) && lngC != null && !Number.isNaN(lngC)) {
-          const key = `job-c-${cid}`;
-          let marker = markersRef.current.get(key);
-          if (!marker) {
-            marker = L.marker([latC, lngC], { icon: CUSTOMER_ICON })
-              .addTo(map)
-              .bindPopup(`<strong>Customer</strong> ${nameC}<br/>Status: ${job.status}`);
-            marker.on('click', () => setSelectedId(key));
-            markersRef.current.set(key, marker);
-          } else {
-            marker.setLatLng([latC, lngC]);
-          }
-        }
-        if (latM != null && !Number.isNaN(latM) && lngM != null && !Number.isNaN(lngM)) {
-          const key = `job-m-${mid}`;
-          let marker = markersRef.current.get(key);
-          if (!marker) {
-            marker = L.marker([latM, lngM], { icon: MECHANIC_ICON })
-              .addTo(map)
-              .bindPopup(`<strong>Mechanic</strong> ${nameM}<br/>Status: ${job.status}`);
-            marker.on('click', () => setSelectedId(key));
-            markersRef.current.set(key, marker);
-          } else {
-            marker.setLatLng([latM, lngM]);
-          }
-        }
-      });
-    }
-
-    if (activeTab === 'mechanics') {
-      mechanics.forEach((m) => {
-        if (m.lat == null || m.lng == null) return;
-        const lat = Number(m.lat);
-        const lng = Number(m.lng);
-        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-        const key = `mech-${m.user_id}`;
-        if (markersRef.current.has(key)) return;
-        const name = [m.firstname, m.lastname].filter(Boolean).join(' ') || `Mechanic #${m.user_id}`;
-        const marker = L.marker([lat, lng], { icon: MECHANIC_ICON })
-          .addTo(map)
-          .bindPopup(`<strong>Available</strong><br/>${name}`);
-        marker.on('click', () => setSelectedId(key));
-        markersRef.current.set(key, marker);
-      });
-    }
-  }, [activeTab, needRescueList, activeJobs, mechanics]);
-
+  // Map cleanup
   useEffect(() => {
     return () => {
-      markersRef.current.forEach((m) => m.remove());
-      markersRef.current.clear();
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
       }
-      disconnectAdminSocket();
     };
   }, []);
 
-  const tabs: { id: TabId; label: string }[] = [
-    { id: 'need-rescue', label: 'Need Rescue' },
-    { id: 'active', label: 'Active (En Route)' },
-    { id: 'mechanics', label: 'Available Mechanics' },
-    { id: 'history', label: 'Previous Rescued' },
+  const tabs: TabConfig[] = [
+    { id: 'need-rescue', label: 'Need rescue', count: needRescueList.length },
+    { id: 'active',      label: 'En route',    count: activeJobs.length     },
+    { id: 'mechanics',   label: 'Mechanics',   count: mechanics.length      },
+    { id: 'history',     label: 'History',     count: recentRescues.length  },
   ];
 
+  const activeTabConfig = tabs.find((t) => t.id === activeTab);
+
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">GPS Tracking – Taguig Area</h1>
+    <div className="flex flex-col gap-5">
+
+      {/* Error */}
       {error && (
-        <div className="rounded-md bg-amber-100 text-amber-800 px-3 py-2 text-sm">{error}</div>
+        <div className="flex items-center gap-2 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-2.5 text-sm text-[#b91c1c]">
+          <svg className="w-4 h-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
+            <path fillRule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 6a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 6zm0 9a1 1 0 100-2 1 1 0 000 2z" clipRule="evenodd" />
+          </svg>
+          {error}
+        </div>
       )}
-      <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <StatCard label="Need rescue" count={needRescueList.length} sub="active requests" accent="#ef4444" />
+        <StatCard label="En route"    count={activeJobs.length}     sub="ongoing jobs"    accent="#3b82f6" />
+        <StatCard label="Mechanics"   count={mechanics.length}      sub="available now"   accent="#10b981" />
+        <StatCard label="History"     count={recentRescues.length}  sub="last 30 days"    accent="#a855f7" />
+      </div>
+
+      {/* Tabs */}
+      <div className="flex border-b border-[#e5e2d9]">
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+            className={`flex items-center gap-2 px-5 py-2.5 text-sm border-b-2 -mb-px transition-all duration-150 whitespace-nowrap ${
               activeTab === tab.id
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                ? 'border-[#1a1a1a] text-[#1a1a1a] font-medium'
+                : 'border-transparent text-[#999] hover:text-[#555]'
             }`}
           >
             {tab.label}
+            <span className={`inline-flex items-center justify-center w-[18px] h-[18px] rounded-full text-[10px] font-medium transition-all ${
+              activeTab === tab.id ? 'bg-[#1a1a1a] text-white' : 'bg-[#f0ede6] text-[#888]'
+            }`}>
+              {tab.count}
+            </span>
           </button>
         ))}
       </div>
+
+      {/* Body */}
       <div className="flex flex-col lg:flex-row gap-4">
-        <div className="flex-1 min-h-[400px] lg:min-h-[500px] rounded-lg border border-gray-300 overflow-hidden">
-          <div
-            id="map"
-            style={{
-              height: '100%',
-              minHeight: '400px',
-              width: '100%',
-              borderRadius: '8px',
-            }}
-          />
+
+        {/* Map */}
+        <div className="flex-1 rounded-2xl border border-[#e5e2d9] overflow-hidden" style={{ minHeight: 440 }}>
+          <div id="gps-map" style={{ width: '100%', height: '100%', minHeight: 440 }} />
         </div>
-        <div className="w-full lg:w-96 flex flex-col gap-2 max-h-[500px] overflow-hidden">
-          <h2 className="font-medium text-gray-700">
-            {activeTab === 'need-rescue' && `Need rescue (${needRescueList.length})`}
-            {activeTab === 'active' && `En route / Arrived (${activeJobs.length})`}
-            {activeTab === 'mechanics' && `Available mechanics (${mechanics.length})`}
-            {activeTab === 'history' && `Recent rescues (${recentRescues.length})`}
-          </h2>
-          {loading ? (
-            <p className="text-sm text-gray-500">Loading…</p>
-          ) : (
-            <>
-              {activeTab === 'need-rescue' && (
-                <ul className="space-y-2 overflow-y-auto pr-1">
-                  {needRescueList.length === 0 ? (
-                    <p className="text-sm text-gray-500">No active rescue requests.</p>
-                  ) : (
-                    needRescueList.map((item) => {
-                      const key = item.tracking_id != null ? `need-t-${item.tracking_id}` : `need-c-${item.customer_id}`;
-                      const imgSrc = item.problem_image_url
-                        ? item.problem_image_url.startsWith('http')
-                          ? item.problem_image_url
-                          : `${UPLOADS_BASE}${item.problem_image_url}`
-                        : null;
-                      return (
-                        <li
-                          key={key}
-                          onClick={() => setSelectedId(key)}
-                          className={`rounded-lg border p-3 cursor-pointer text-left transition ${
-                            selectedId === key ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:bg-gray-50'
-                          }`}
-                        >
-                          <div className="flex gap-2">
-                            {imgSrc && (
-                              <img src={imgSrc} alt="Problem" className="w-14 h-14 object-cover rounded" />
-                            )}
-                            <div className="flex-1 min-w-0">
-                              <div className="font-medium text-gray-900 truncate">
-                                {[item.customer_firstname, item.customer_lastname].filter(Boolean).join(' ') || `Customer #${item.customer_id}`}
+
+        {/* Sidebar */}
+        <div className="w-full lg:w-80 xl:w-[320px] flex flex-col gap-3">
+
+          {/* Legend */}
+          <div className="bg-white border border-[#e5e2d9] rounded-2xl px-4 py-2.5 flex items-center gap-4 flex-wrap">
+            <span className="text-[10px] uppercase tracking-widest text-[#aaa]">Legend</span>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#ef4444]" />
+              <span className="text-xs text-[#666]">Rescue</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#3b82f6]" />
+              <span className="text-xs text-[#666]">Customer</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#10b981]" />
+              <span className="text-xs text-[#666]">Mechanic</span>
+            </div>
+          </div>
+
+          {/* List panel */}
+          <div className="bg-white border border-[#e5e2d9] rounded-2xl overflow-hidden flex flex-col" style={{ maxHeight: 390 }}>
+            <div className="flex items-center justify-between px-4 py-3 border-b border-[#f0ede6] shrink-0">
+              <span className="text-sm font-medium text-[#1a1a1a]">{activeTabConfig?.label}</span>
+              <span className="text-xs text-[#bbb]">{activeTabConfig?.count} items</span>
+            </div>
+
+            <div
+              className="overflow-y-auto flex-1 p-2.5 space-y-1.5"
+              style={{ scrollbarWidth: 'thin', scrollbarColor: '#e0ddd6 transparent' }}
+            >
+              {loading ? (
+                <div className="space-y-2">
+                  <SkeletonCard />
+                  <SkeletonCard />
+                  <SkeletonCard />
+                </div>
+              ) : (
+                <>
+                  {/* Need Rescue */}
+                  {activeTab === 'need-rescue' && needRescueList.length === 0 && (
+                    <EmptyState text="No active rescue requests" />
+                  )}
+                  {activeTab === 'need-rescue' && needRescueList.length > 0 && (
+                    <div className="space-y-1.5">
+                      {needRescueList.map((item) => {
+                        const key = item.tracking_id != null
+                          ? `need-t-${item.tracking_id}`
+                          : `need-c-${item.customer_id}`;
+                        const imgSrc = getImageSrc(item.problem_image_url);
+                        const name = getFullName(item.customer_firstname, item.customer_lastname, `Customer #${item.customer_id}`);
+
+                        return (
+                          <div
+                            key={key}
+                            onClick={() => setSelectedId(key)}
+                            className={`rounded-xl border p-3 cursor-pointer transition-all duration-150 ${
+                              selectedId === key
+                                ? 'border-[#ef4444] bg-[#fff8f8]'
+                                : 'border-[#ede9e0] bg-[#faf9f7] hover:border-[#d0cdc4] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex gap-2.5">
+                              {imgSrc ? (
+                                <img src={imgSrc} alt="" className="w-11 h-11 object-cover rounded-lg shrink-0" />
+                              ) : (
+                                <div className="w-11 h-11 rounded-lg bg-[#fef2f2] shrink-0" />
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-sm font-medium text-[#1a1a1a] truncate">{name}</span>
+                                  {item.tracking_id != null && (
+                                    <span className="text-[10px] text-[#ccc] font-mono shrink-0">#{item.tracking_id}</span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-[#888] mt-0.5 line-clamp-2 leading-relaxed">
+                                  {item.problem_description || '—'}
+                                </p>
+                                <div className="flex gap-1 flex-wrap mt-1.5">
+                                  {item.problem_type && <CTag variant="red">{item.problem_type}</CTag>}
+                                  {item.vehicle_type && (
+                                    <CTag variant="gray">
+                                      {item.vehicle_type}{item.vehicle_unit ? ` · ${item.vehicle_unit}` : ''}
+                                    </CTag>
+                                  )}
+                                </div>
                               </div>
-                              {item.tracking_id != null && <div className="text-xs text-gray-500">#{item.tracking_id}</div>}
-                              <p className="text-sm text-gray-600 mt-0.5 line-clamp-2">{item.problem_description || '—'}</p>
-                              <div className="flex flex-wrap gap-1 mt-1">
-                                {item.problem_type && (
-                                  <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700">{item.problem_type}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Active Jobs */}
+                  {activeTab === 'active' && activeJobs.length === 0 && (
+                    <EmptyState text="No active jobs right now" />
+                  )}
+                  {activeTab === 'active' && activeJobs.length > 0 && (
+                    <div className="space-y-1.5">
+                      {activeJobs.map((job) => {
+                        const key = `job-c-${job.customer_id}`;
+                        const customerName = getFullName(job.customer_firstname, job.customer_lastname, `Customer #${job.customer_id}`);
+                        const mechanicName = getFullName(job.mechanic_firstname, job.mechanic_lastname, `Mechanic #${job.mechanic_id}`);
+
+                        return (
+                          <div
+                            key={job.tracking_id}
+                            onClick={() => setSelectedId(key)}
+                            className={`rounded-xl border p-3 cursor-pointer transition-all duration-150 ${
+                              selectedId === key
+                                ? 'border-[#3b82f6] bg-[#f8fbff]'
+                                : 'border-[#ede9e0] bg-[#faf9f7] hover:border-[#d0cdc4] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-[#1a1a1a] truncate">{customerName}</p>
+                                <div className="flex items-center gap-1.5 mt-0.5">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                  <span className="text-xs text-[#888] truncate">{mechanicName}</span>
+                                </div>
+                                <p className="text-xs text-[#888] mt-1.5 line-clamp-2">{job.problem_description || '—'}</p>
+                              </div>
+                              <StatusBadge status={job.status} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Mechanics */}
+                  {activeTab === 'mechanics' && mechanics.length === 0 && (
+                    <EmptyState text="No mechanics online" />
+                  )}
+                  {activeTab === 'mechanics' && mechanics.length > 0 && (
+                    <div className="space-y-1.5">
+                      {mechanics.map((m) => {
+                        const name = getFullName(m.firstname, m.lastname, `Mechanic #${m.user_id}`);
+                        const firstLetter = name.charAt(0).toUpperCase();
+
+                        return (
+                          <div
+                            key={m.user_id}
+                            className="rounded-xl border border-[#ede9e0] bg-[#faf9f7] p-3 hover:border-[#d0cdc4] hover:bg-white transition-all duration-150"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-8 h-8 rounded-full bg-[#e8f5f0] flex items-center justify-center text-xs font-medium text-[#0f6e56] shrink-0">
+                                {firstLetter}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-[#1a1a1a] truncate">{name}</p>
+                                {m.specialty && <p className="text-xs text-[#888]">{m.specialty}</p>}
+                              </div>
+                              {m.availability && <CTag variant="green">{m.availability}</CTag>}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* History */}
+                  {activeTab === 'history' && recentRescues.length === 0 && (
+                    <EmptyState text="No rescue history yet" />
+                  )}
+                  {activeTab === 'history' && recentRescues.length > 0 && (
+                    <div className="space-y-1.5">
+                      {recentRescues.map((r) => {
+                        const customerName = getFullName(r.customer_firstname, r.customer_lastname, `Customer #${r.customer_id}`);
+                        const mechanicName = r.mechanic_id
+                          ? getFullName(r.mechanic_firstname, r.mechanic_lastname, `#${r.mechanic_id}`)
+                          : null;
+
+                        return (
+                          <div
+                            key={r.tracking_id}
+                            className="rounded-xl border border-[#ede9e0] bg-[#faf9f7] p-3 hover:border-[#d0cdc4] hover:bg-white transition-all duration-150"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-[#1a1a1a] truncate">{customerName}</p>
+                                {mechanicName && (
+                                  <div className="flex items-center gap-1.5 mt-0.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                    <span className="text-xs text-[#888] truncate">{mechanicName}</span>
+                                  </div>
                                 )}
-                                {item.vehicle_type && (
-                                  <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700">
-                                    {item.vehicle_type}
-                                    {item.vehicle_unit ? ` · ${item.vehicle_unit}` : ''}
-                                  </span>
+                                <p className="text-xs text-[#888] mt-1.5 line-clamp-2">{r.problem_description || '—'}</p>
+                              </div>
+                              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                <StatusBadge status={r.status} />
+                                {r.rescue_fee != null && (
+                                  <span className="text-xs font-medium text-amber-600">₱{r.rescue_fee}</span>
                                 )}
                               </div>
                             </div>
                           </div>
-                        </li>
-                      );
-                    })
+                        );
+                      })}
+                    </div>
                   )}
-                </ul>
+                </>
               )}
-              {activeTab === 'active' && (
-                <ul className="space-y-2 overflow-y-auto pr-1">
-                  {activeJobs.length === 0 ? (
-                    <p className="text-sm text-gray-500">No active jobs. Mechanic and customer will appear here when en route.</p>
-                  ) : (
-                    activeJobs.map((job) => (
-                      <li
-                        key={job.tracking_id}
-                        onClick={() => setSelectedId(`job-c-${job.customer_id}`)}
-                        className={`rounded-lg border p-3 cursor-pointer text-left transition ${
-                          selectedId === `job-c-${job.customer_id}` ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-white hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className="font-medium text-gray-900">
-                          {[job.customer_firstname, job.customer_lastname].filter(Boolean).join(' ') || `Customer #${job.customer_id}`}
-                        </div>
-                        <div className="text-xs text-gray-500">→ Mechanic: {[job.mechanic_firstname, job.mechanic_lastname].filter(Boolean).join(' ') || `#${job.mechanic_id}`}</div>
-                        <p className="text-sm text-gray-600 mt-0.5">{job.problem_description || '—'}</p>
-                        <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded bg-green-100 text-green-800">{job.status}</span>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              )}
-              {activeTab === 'mechanics' && (
-                <ul className="space-y-2 overflow-y-auto pr-1">
-                  {mechanics.length === 0 ? (
-                    <p className="text-sm text-gray-500">No mechanics online.</p>
-                  ) : (
-                    mechanics.map((m) => (
-                      <li key={m.user_id} className="rounded-lg border border-gray-200 bg-white p-3">
-                        <div className="font-medium text-gray-900">
-                          {[m.firstname, m.lastname].filter(Boolean).join(' ') || `Mechanic #${m.user_id}`}
-                        </div>
-                        {m.specialty && <div className="text-xs text-gray-600">{m.specialty}</div>}
-                        {m.availability && (
-                          <span className="inline-block mt-1 text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700">{m.availability}</span>
-                        )}
-                      </li>
-                    ))
-                  )}
-                </ul>
-              )}
-              {activeTab === 'history' && (
-                <ul className="space-y-2 overflow-y-auto pr-1">
-                  {recentRescues.length === 0 ? (
-                    <p className="text-sm text-gray-500">No rescue history yet.</p>
-                  ) : (
-                    recentRescues.map((r) => (
-                      <li key={r.tracking_id} className="rounded-lg border border-gray-200 bg-white p-3">
-                        <div className="font-medium text-gray-900">
-                          {[r.customer_firstname, r.customer_lastname].filter(Boolean).join(' ') || `Customer #${r.customer_id}`}
-                        </div>
-                        <div className="text-xs text-gray-500">
-                          {r.mechanic_id
-                            ? `Mechanic: ${[r.mechanic_firstname, r.mechanic_lastname].filter(Boolean).join(' ') || `#${r.mechanic_id}`}`
-                            : '—'}
-                        </div>
-                        <p className="text-sm text-gray-600 mt-0.5">{r.problem_description || '—'}</p>
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700">{r.status}</span>
-                          {r.rescue_fee != null && (
-                            <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800">₱{r.rescue_fee}</span>
-                          )}
-                        </div>
-                      </li>
-                    ))
-                  )}
-                </ul>
-              )}
-            </>
-          )}
+            </div>
+          </div>
         </div>
       </div>
     </div>
