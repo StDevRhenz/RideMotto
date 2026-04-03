@@ -32,9 +32,11 @@ router.get("/getUnavailableDates", getUnavailableDatesController);
 
 router.post("/createUnavailableDate", createUnavailableDateController);
 
-router.delete("/deleteUnavailableDate/:id", deleteUnavailableDateController);
+// delete
+router.post("/deleteUnavailableDate/:id", deleteUnavailableDateController);
 
-router.put("/updateUnavailableDate/:id", updateUnavailableDateController);
+// update
+router.post("/updateUnavailableDate/:id", updateUnavailableDateController);
 
 export default router;
 
