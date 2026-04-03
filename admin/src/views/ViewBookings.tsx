@@ -23,14 +23,23 @@ import {
 import type { Appointment, BookingTableRow } from "@/types/appointment.type";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
 
-// FIX 1: Always use parseISO + format for date-only strings to avoid
-// UTC→local timezone shift (e.g. "2026-04-22" becoming Apr 21 in PH timezone).
 const formatDateLabel = (dateString: string): string => {
-  return format(parseISO(dateString), "MMM d, yyyy");
+  const parsedDate = safeParseISO(dateString);
+  return parsedDate ? format(parsedDate, "MMM d, yyyy") : "Invalid date";
 };
 
 const formatDateLabelLong = (dateString: string): string => {
-  return format(parseISO(dateString), "MMMM d, yyyy");
+  const parsedDate = safeParseISO(dateString);
+  return parsedDate ? format(parsedDate, "MMMM d, yyyy") : "Invalid date";
+};
+
+const safeParseISO = (dateString?: string | null): Date | null => {
+  if (typeof dateString !== "string" || !dateString.trim()) {
+    return null;
+  }
+
+  const parsedDate = parseISO(dateString);
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
 };
 
 const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
@@ -39,6 +48,9 @@ const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
   }
   return `${formatDateLabel(entry.start_date)} – ${formatDateLabel(entry.end_date)}`;
 };
+
+const BOOKING_PER_PAGE = 6;
+const UD_PER_PAGE = 5;
 
 const ViewBooking: React.FC = () => {
 
@@ -53,11 +65,17 @@ const ViewBooking: React.FC = () => {
   const [selectionEnd, setSelectionEnd] = useState<Date | null>(null);
   const [selectedDates, setSelectedDates] = useState<Date[]>([]);
   const [reason, setReason] = useState("");
-  const [selectionMode, setSelectionMode] = useState<"range" | "dates">("range");
+  const [selectionMode, setSelectionMode] = useState<"range" | "dates">("dates");
   const [unavailableDates, setUnavailableDates] = useState<StoreUnavailableDate[]>([]);
   const [unavailableLoading, setUnavailableLoading] = useState(false);
   const [unavailableError, setUnavailableError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Pagination for bookings table
+  const [bookingPage, setBookingPage] = useState(0);
+
+  // Pagination for upcoming unavailable dates table
+  const [udPage, setUdPage] = useState(0);
 
   // Confirm modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
@@ -67,13 +85,40 @@ const ViewBooking: React.FC = () => {
   // Unavailable day info modal
   const [unavailableInfoModal, setUnavailableInfoModal] = useState<StoreUnavailableDate | null>(null);
 
-  // FIX 3: Store the delete target ID separately so delete always uses the
-  // correct entry regardless of modal state timing issues.
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
   // Edit mode inside info modal
   const [editingEntry, setEditingEntry] = useState<StoreUnavailableDate | null>(null);
   const [editReason, setEditReason] = useState("");
+
+  const loadUnavailableDates = async (): Promise<void> => {
+    setUnavailableLoading(true);
+    setUnavailableError(null);
+    try {
+      const data = await getUnavailableDates();
+      const normalizedDates = Array.isArray(data)
+        ? data.filter((entry): entry is StoreUnavailableDate => {
+            return (
+              typeof entry?.id === "number" &&
+              typeof entry?.created_at === "string" &&
+              safeParseISO(entry.start_date) !== null &&
+              safeParseISO(entry.end_date) !== null
+            );
+          })
+        : [];
+
+      if (Array.isArray(data) && normalizedDates.length !== data.length) {
+        console.warn("Some unavailable date entries were ignored because they had invalid dates.");
+      }
+
+      setUnavailableDates(normalizedDates);
+    } catch (error) {
+      console.error("Failed to fetch unavailable dates:", error);
+      setUnavailableError("Failed to load unavailable dates.");
+    } finally {
+      setUnavailableLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fetchBookings = async (): Promise<void> => {
@@ -135,21 +180,7 @@ const ViewBooking: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const fetchUnavailableDates = async (): Promise<void> => {
-      setUnavailableLoading(true);
-      setUnavailableError(null);
-      try {
-        const data = await getUnavailableDates();
-        setUnavailableDates(Array.isArray(data) ? data : []);
-      } catch (error) {
-        console.error("Failed to fetch unavailable dates:", error);
-        setUnavailableError("Failed to load unavailable dates.");
-      } finally {
-        setUnavailableLoading(false);
-      }
-    };
-
-    fetchUnavailableDates();
+    void loadUnavailableDates();
   }, []);
 
   const filteredBookings = bookings.filter((booking) => {
@@ -162,6 +193,13 @@ const ViewBooking: React.FC = () => {
     );
   });
 
+  const bookingTotalPages = Math.max(1, Math.ceil(filteredBookings.length / BOOKING_PER_PAGE));
+  const bookingSafePage = Math.min(bookingPage, bookingTotalPages - 1);
+  const pagedBookings = filteredBookings.slice(
+    bookingSafePage * BOOKING_PER_PAGE,
+    bookingSafePage * BOOKING_PER_PAGE + BOOKING_PER_PAGE
+  );
+
   const goToPrevMonth = (): void => setCurrentMonth(subMonths(currentMonth, 1));
   const goToNextMonth = (): void => setCurrentMonth(addMonths(currentMonth, 1));
 
@@ -171,8 +209,9 @@ const ViewBooking: React.FC = () => {
     if (isBefore(day, todayAtMidnight)) return;
 
     const matchedEntry = unavailableDates.find((entry) => {
-      const rangeStart = parseISO(entry.start_date);
-      const rangeEnd   = parseISO(entry.end_date);
+      const rangeStart = safeParseISO(entry.start_date);
+      const rangeEnd   = safeParseISO(entry.end_date);
+      if (!rangeStart || !rangeEnd) return false;
       return isWithinInterval(day, { start: rangeStart, end: rangeEnd });
     });
     if (matchedEntry) {
@@ -235,18 +274,16 @@ const ViewBooking: React.FC = () => {
         : `Mark ${startLabel} – ${endLabel} as unavailable?`;
       if (reason.trim()) message += `\n\nReason: "${reason.trim()}"`;
     }
-
     setConfirmMessage(message);
     setConfirmAction("save");
     setShowConfirmModal(true);
   };
 
   const askConfirmDeleteFromModal = (entry: StoreUnavailableDate): void => {
-    // FIX 3: Accept entry directly instead of reading from modal state.
     const dateLabel = formatEntryDateLabel(entry);
     setConfirmMessage(`Remove "${dateLabel}" from unavailable dates?`);
     setConfirmAction("delete");
-    setDeleteTargetId(entry.id); // store ID explicitly
+    setDeleteTargetId(entry.id);
     setShowConfirmModal(true);
   };
 
@@ -280,24 +317,22 @@ const ViewBooking: React.FC = () => {
     try {
       if (selectionMode === "dates") {
         const sortedDates = selectedDates.slice().sort((a, b) => a.getTime() - b.getTime());
-        const createdEntries: StoreUnavailableDate[] = [];
         for (const date of sortedDates) {
           const dateString = format(date, "yyyy-MM-dd");
-          const created = await createUnavailableDate(dateString, dateString, reason.trim());
-          createdEntries.push(created);
+          await createUnavailableDate(dateString, dateString, reason.trim());
         }
-        setUnavailableDates((prev) => [...prev, ...createdEntries]);
+        await loadUnavailableDates();
         clearSelection();
         return;
       }
 
       const finalEndDate = selectionEnd ?? selectionStart!;
-      const created = await createUnavailableDate(
+      await createUnavailableDate(
         format(selectionStart!, "yyyy-MM-dd"),
         format(finalEndDate, "yyyy-MM-dd"),
         reason.trim()
       );
-      setUnavailableDates((prev) => [...prev, created]);
+      await loadUnavailableDates();
       clearSelection();
     } catch (error) {
       console.error("Failed to save unavailable date:", error);
@@ -308,15 +343,12 @@ const ViewBooking: React.FC = () => {
   };
 
   const doDeleteFromModal = async (): Promise<void> => {
-    // FIX 3: Use deleteTargetId instead of reading unavailableInfoModal.id
-    // to avoid stale closure / timing issues from the table's inline delete.
     const targetId = deleteTargetId;
     if (targetId === null) return;
     try {
       await deleteUnavailableDate(targetId);
-      setUnavailableDates((prev) => prev.filter((e) => e.id !== targetId));
-      // Close info modal only if it was showing the deleted entry
-      setUnavailableInfoModal((prev) => (prev?.id === targetId ? null : prev));
+      await loadUnavailableDates();
+      setUnavailableInfoModal(null);
       setEditingEntry(null);
       setDeleteTargetId(null);
     } catch (error) {
@@ -328,22 +360,21 @@ const ViewBooking: React.FC = () => {
   const doUpdateFromModal = async (): Promise<void> => {
     if (!editingEntry) return;
     try {
-      // FIX 2: Always send plain date strings (yyyy-MM-dd) to the backend.
-      // editingEntry.start_date / end_date may already be ISO timestamps
-      // if they came back from the server that way, so normalize with parseISO + format.
-      const normalizedStart = format(parseISO(editingEntry.start_date), "yyyy-MM-dd");
-      const normalizedEnd   = format(parseISO(editingEntry.end_date),   "yyyy-MM-dd");
+      const normalizedStart = safeParseISO(editingEntry.start_date);
+      const normalizedEnd   = safeParseISO(editingEntry.end_date);
+      if (!normalizedStart || !normalizedEnd) {
+        alert("This unavailable date has invalid start or end date.");
+        return;
+      }
 
-      const updated = await updateUnavailableDate(
+      await updateUnavailableDate(
         editingEntry.id,
-        normalizedStart,
-        normalizedEnd,
+        format(normalizedStart, "yyyy-MM-dd"),
+        format(normalizedEnd, "yyyy-MM-dd"),
         editReason.trim()
       );
-      setUnavailableDates((prev) =>
-        prev.map((e) => (e.id === updated.id ? updated : e))
-      );
-      setUnavailableInfoModal(updated);
+      await loadUnavailableDates();
+      setUnavailableInfoModal(null);
       setEditingEntry(null);
     } catch (error) {
       console.error("Failed to update unavailable date:", error);
@@ -353,8 +384,9 @@ const ViewBooking: React.FC = () => {
 
   const isUnavailableDay = (day: Date): boolean => {
     return unavailableDates.some((entry) => {
-      const rangeStart = parseISO(entry.start_date);
-      const rangeEnd   = parseISO(entry.end_date);
+      const rangeStart = safeParseISO(entry.start_date);
+      const rangeEnd   = safeParseISO(entry.end_date);
+      if (!rangeStart || !rangeEnd) return false;
       return isWithinInterval(day, { start: rangeStart, end: rangeEnd });
     });
   };
@@ -370,6 +402,19 @@ const ViewBooking: React.FC = () => {
   const monthEnd       = endOfMonth(currentMonth);
   const daysInMonth    = eachDayOfInterval({ start: monthStart, end: monthEnd });
   const leadingEmpties = monthStart.getDay();
+  const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
+    const rangeStart = safeParseISO(entry.start_date);
+    const rangeEnd = safeParseISO(entry.end_date);
+    if (!rangeStart || !rangeEnd) return false;
+    return !(isBefore(rangeEnd, monthStart) || isAfter(rangeStart, monthEnd));
+  }).length;
+  const upcomingUnavailableCount = unavailableDates.filter((entry) => {
+    const todayMid = new Date();
+    todayMid.setHours(0, 0, 0, 0);
+    const rangeEnd = safeParseISO(entry.end_date);
+    if (!rangeEnd) return false;
+    return !isBefore(rangeEnd, todayMid);
+  }).length;
 
   return (
     <div style={{ fontFamily: "'Segoe UI', sans-serif", color: "#0f172a" }}>
@@ -458,7 +503,6 @@ const ViewBooking: React.FC = () => {
 
             <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
               {[
-                // FIX 1: Use parseISO + format instead of new Date(string) to avoid day shift.
                 { label: "Start Date", value: formatDateLabelLong(unavailableInfoModal.start_date) },
                 { label: "End Date",   value: formatDateLabelLong(unavailableInfoModal.end_date) },
                 { label: "Created At", value: new Date(unavailableInfoModal.created_at).toLocaleString("en-PH", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) },
@@ -530,7 +574,6 @@ const ViewBooking: React.FC = () => {
                   }}>
                     Edit Reason
                   </button>
-                  {/* FIX 3: Pass entry directly to avoid stale state */}
                   <button onClick={() => askConfirmDeleteFromModal(unavailableInfoModal)} style={{
                     flex: 1, background: "#fee2e2", color: "#ef4444",
                     border: "1.5px solid #fca5a5", borderRadius: "8px",
@@ -580,7 +623,10 @@ const ViewBooking: React.FC = () => {
             type="text"
             placeholder="Search customer, mechanic, or service…"
             value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              setBookingPage(0);
+            }}
             style={{
               width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
               padding: "8px 12px", fontSize: "14px", outline: "none",
@@ -588,7 +634,8 @@ const ViewBooking: React.FC = () => {
             }}
           />
 
-          <div style={{ overflowX: "auto" }}>
+          <div style={{ display: "flex", flexDirection: "column", height: "480px" }}>
+            <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
             {bookingsError && (
               <div style={{ marginBottom: "0.75rem", color: "#b91c1c", fontSize: "13px" }}>
                 {bookingsError}
@@ -613,7 +660,7 @@ const ViewBooking: React.FC = () => {
                 {!bookingsLoading && filteredBookings.length === 0 && (
                   <tr><td colSpan={8} style={{ textAlign: "center", padding: "2rem", color: "#94a3b8" }}>No results found.</td></tr>
                 )}
-                {!bookingsLoading && filteredBookings.map((booking, rowIndex) => {
+                {!bookingsLoading && pagedBookings.map((booking, rowIndex) => {
                   const statusMap: Record<string, { bg: string; color: string }> = {
                     Pending:   { bg: "#fef9c3", color: "#854d0e" },
                     Confirmed: { bg: "#e0e7ff", color: "#3730a3" },
@@ -629,7 +676,7 @@ const ViewBooking: React.FC = () => {
                   return (
                     <tr key={booking.id} style={{ borderBottom: "1px solid #f8fafc" }}>
                       <td style={{ padding: "12px", color: "#94a3b8", fontSize: "12px", fontWeight: 700 }}>
-                        FR{String(rowIndex + 1).padStart(3, "0")}
+                        FR{String(bookingSafePage * BOOKING_PER_PAGE + rowIndex + 1).padStart(3, "0")}
                       </td>
                       <td style={{ padding: "12px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -677,6 +724,54 @@ const ViewBooking: React.FC = () => {
                 })}
               </tbody>
             </table>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingTop: "12px", marginTop: "12px", borderTop: "1px solid #f1f5f9", flexShrink: 0 }}>
+              <button
+                onClick={() => setBookingPage((p) => Math.max(0, p - 1))}
+                disabled={bookingSafePage === 0}
+                style={{
+                  background: bookingSafePage === 0 ? "#f8fafc" : "#eef1fb",
+                  color: bookingSafePage === 0 ? "#cbd5e1" : "#2F398A",
+                  border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                  padding: "5px 12px", fontSize: "11px", fontWeight: 700,
+                  cursor: bookingSafePage === 0 ? "not-allowed" : "pointer",
+                }}
+              >
+                ← Prev
+              </button>
+
+              <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
+                {Array.from({ length: bookingTotalPages }).map((_, i) => (
+                  <div
+                    key={i}
+                    onClick={() => setBookingPage(i)}
+                    style={{
+                      width: i === bookingSafePage ? "18px" : "6px",
+                      height: "6px",
+                      borderRadius: "99px",
+                      background: i === bookingSafePage ? "#2F398A" : "#cbd5e1",
+                      cursor: bookingTotalPages > 1 ? "pointer" : "default",
+                      transition: "width 0.2s, background 0.2s",
+                    }}
+                  />
+                ))}
+              </div>
+
+              <button
+                onClick={() => setBookingPage((p) => Math.min(bookingTotalPages - 1, p + 1))}
+                disabled={bookingSafePage >= bookingTotalPages - 1}
+                style={{
+                  background: bookingSafePage >= bookingTotalPages - 1 ? "#f8fafc" : "#eef1fb",
+                  color: bookingSafePage >= bookingTotalPages - 1 ? "#cbd5e1" : "#2F398A",
+                  border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                  padding: "5px 12px", fontSize: "11px", fontWeight: 700,
+                  cursor: bookingSafePage >= bookingTotalPages - 1 ? "not-allowed" : "pointer",
+                }}
+              >
+                Next →
+              </button>
+            </div>
           </div>
         </div>
 
@@ -689,14 +784,21 @@ const ViewBooking: React.FC = () => {
           display: "flex", alignItems: "center", justifyContent: "center",
           zIndex: 9997, padding: "16px", boxSizing: "border-box",
         }}>
+          {/* Modal container — fixed size, flex column so header is sticky and body scrolls */}
           <div style={{
             background: "#ffffff", borderRadius: "16px",
-            width: "100%", maxWidth: "900px", maxHeight: "90vh",
-            overflowY: "auto", boxShadow: "0 24px 64px rgba(0,0,0,0.2)",
+            width: "100%", maxWidth: "900px",
+            height: "99vh",
+            display: "flex", flexDirection: "column",
+            boxShadow: "0 24px 64px rgba(0,0,0,0.2)",
+            overflow: "hidden",
           }}>
+            {/* ── Sticky Modal Header ── */}
             <div style={{
               display: "flex", justifyContent: "space-between", alignItems: "center",
-              padding: "20px 24px 0",
+              padding: "18px 24px",
+              borderBottom: "1px solid #f1f5f9",
+              flexShrink: 0,
             }}>
               <span style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>Store Calendar</span>
               <button
@@ -710,290 +812,387 @@ const ViewBooking: React.FC = () => {
                 Close
               </button>
             </div>
-            <div style={{ padding: "16px 24px 24px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem" }}>
 
-          {/* ── Calendar ── */}
-          <div style={{
-            background: "#ffffff", borderRadius: "12px",
-            border: "1px solid #f0f4f8", padding: "0.75rem",
-            maxHeight: "fit-content",
-          }}>
-            {/* Month nav */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <button onClick={goToPrevMonth} style={{
-                background: "none", border: "1.5px solid #e2e8f0",
-                borderRadius: "8px", padding: "4px 12px",
-                fontSize: "13px", cursor: "pointer", color: "#374151",
-              }}>Prev</button>
-              <span style={{ fontWeight: 700, fontSize: "13px" }}>
-                {format(currentMonth, "MMMM yyyy")}
-              </span>
-              <button onClick={goToNextMonth} style={{
-                background: "none", border: "1.5px solid #e2e8f0",
-                borderRadius: "8px", padding: "4px 12px",
-                fontSize: "13px", cursor: "pointer", color: "#374151",
-              }}>Next</button>
-            </div>
+            {/* ── Modal Body ── */}
+            <div style={{
+              flex: 1,
+              overflow: "hidden",
+              padding: "16px 24px 20px",
+            } as React.CSSProperties}>
+              <div className="calendar-modal-body" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem" }}>
 
-            {/* Day headers */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "2px" }}>
-              {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => (
-                <div key={d} style={{
-                  textAlign: "center", fontSize: "10px",
-                  fontWeight: 700, color: "#94a3b8", padding: "2px 0",
-                }}>{d}</div>
-              ))}
-            </div>
+                {/* ── Left: Calendar + Upcoming Table ── */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
 
-            {unavailableLoading && (
-              <div style={{ textAlign: "center", padding: "1rem", fontSize: "12px", color: "#94a3b8" }}>
-                Loading calendar...
-              </div>
-            )}
-            {unavailableError && (
-              <div style={{ textAlign: "center", padding: "0.5rem", fontSize: "12px", color: "#b91c1c" }}>
-                {unavailableError}
-              </div>
-            )}
-
-            {!unavailableLoading && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
-                {Array.from({ length: leadingEmpties }).map((_, i) => <div key={"e" + i} />)}
-                {daysInMonth.map((day) => {
-                  const todayMid = new Date(); todayMid.setHours(0,0,0,0);
-                  const isPastDay              = isBefore(day, todayMid);
-                  const isTodayDay             = isToday(day);
-                  const isMarkedUnavailable    = isUnavailableDay(day);
-                  const isRangeStart           = selectionStart ? isSameDay(day, selectionStart) : false;
-                  const isRangeEnd             = selectionEnd   ? isSameDay(day, selectionEnd)   : false;
-                  const isInsideRange          = isInSelectionRange(day);
-                  const isIndividuallySelected = selectedDates.some((d) => isSameDay(d, day));
-
-                  let bg     = "transparent";
-                  let fg     = "#1e293b";
-                  let border = "1.5px solid transparent";
-                  let cursor = "pointer";
-
-                  if (isPastDay) {
-                    fg = "#cbd5e1"; cursor = "default";
-                  } else if (isMarkedUnavailable) {
-                    bg = "#fee2e2"; fg = "#991b1b";
-                    border = "1.5px solid #fca5a5"; cursor = "pointer";
-                  } else if (selectionMode === "dates" && isIndividuallySelected) {
-                    bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A";
-                  } else if (isRangeStart || isRangeEnd) {
-                    bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A";
-                  } else if (isInsideRange) {
-                    bg = "#dde1f5"; fg = "#2F398A";
-                  } else if (isTodayDay) {
-                    border = "1.5px solid #2F398A"; fg = "#2F398A";
-                  }
-
-                  return (
-                    <div
-                      key={day.toISOString()}
-                      onClick={() => { if (!isPastDay) handleDayClick(day); }}
-                      title={isMarkedUnavailable ? "Click to view details" : undefined}
-                      style={{
-                        height: "32px",
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        borderRadius: "6px",
-                        fontSize: "11px",
-                        fontWeight: (isTodayDay || isRangeStart || isRangeEnd || isIndividuallySelected) ? 700 : 500,
-                        cursor,
-                        background: bg,
-                        color: fg,
-                        border,
-                        transition: "background 0.1s",
-                      }}
-                    >
-                      {format(day, "d")}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Legend */}
-            <div style={{ display: "flex", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
-              {[
-                { bg: "#2F398A", border: undefined, label: "Selected" },
-                { bg: "#fee2e2", border: "1px solid #fca5a5", label: "Unavailable (click for info)" },
-                { bg: "transparent", border: "1.5px solid #2F398A", label: "Today" },
-              ].map(({ bg, border, label }) => (
-                <div key={label} style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "10px", color: "#64748b" }}>
-                  <div style={{ width: "11px", height: "11px", borderRadius: "3px", background: bg, border }} />
-                  {label}
-                </div>
-              ))}
-            </div>
-
-            {/* ── Upcoming Unavailable Dates Table ── */}
-            {(() => {
-              const todayMid = new Date();
-              todayMid.setHours(0, 0, 0, 0);
-              const upcoming = unavailableDates
-                .filter((e) => {
-                  const end = parseISO(e.end_date);
-                  return !isBefore(end, todayMid);
-                })
-                .sort((a, b) => parseISO(a.start_date).getTime() - parseISO(b.start_date).getTime());
-
-              if (upcoming.length === 0) return null;
-
-              return (
-                <div style={{ marginTop: "16px" }}>
+                  {/* Calendar card */}
                   <div style={{
-                    fontSize: "11px", fontWeight: 700, textTransform: "uppercase",
-                    letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "8px",
+                    background: "#ffffff", borderRadius: "12px",
+                    border: "1px solid #f0f4f8", padding: "0.75rem",
                   }}>
-                    Upcoming Unavailable Dates
+                    {/* Month nav */}
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                      <button onClick={goToPrevMonth} style={{
+                        background: "none", border: "1.5px solid #e2e8f0",
+                        borderRadius: "8px", padding: "4px 12px",
+                        fontSize: "13px", cursor: "pointer", color: "#374151",
+                      }}>Prev</button>
+                      <span style={{ fontWeight: 700, fontSize: "13px" }}>
+                        {format(currentMonth, "MMMM yyyy")}
+                      </span>
+                      <button onClick={goToNextMonth} style={{
+                        background: "none", border: "1.5px solid #e2e8f0",
+                        borderRadius: "8px", padding: "4px 12px",
+                        fontSize: "13px", cursor: "pointer", color: "#374151",
+                      }}>Next</button>
+                    </div>
+
+                    {/* Day headers */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "2px" }}>
+                      {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => (
+                        <div key={d} style={{
+                          textAlign: "center", fontSize: "10px",
+                          fontWeight: 700, color: "#94a3b8", padding: "2px 0",
+                        }}>{d}</div>
+                      ))}
+                    </div>
+
+                    {unavailableLoading && (
+                      <div style={{ textAlign: "center", padding: "1rem", fontSize: "12px", color: "#94a3b8" }}>
+                        Loading calendar...
+                      </div>
+                    )}
+                    {unavailableError && (
+                      <div style={{ textAlign: "center", padding: "0.5rem", fontSize: "12px", color: "#b91c1c" }}>
+                        {unavailableError}
+                      </div>
+                    )}
+
+                    {!unavailableLoading && (
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
+                        {Array.from({ length: leadingEmpties }).map((_, i) => <div key={"e" + i} />)}
+                        {daysInMonth.map((day) => {
+                          const todayMid = new Date(); todayMid.setHours(0,0,0,0);
+                          const isPastDay              = isBefore(day, todayMid);
+                          const isTodayDay             = isToday(day);
+                          const isMarkedUnavailable    = isUnavailableDay(day);
+                          const isRangeStart           = selectionStart ? isSameDay(day, selectionStart) : false;
+                          const isRangeEnd             = selectionEnd   ? isSameDay(day, selectionEnd)   : false;
+                          const isInsideRange          = isInSelectionRange(day);
+                          const isIndividuallySelected = selectedDates.some((d) => isSameDay(d, day));
+
+                          let bg     = "transparent";
+                          let fg     = "#1e293b";
+                          let border = "1.5px solid transparent";
+                          let cursor = "pointer";
+
+                          if (isPastDay) {
+                            fg = "#cbd5e1"; cursor = "default";
+                          } else if (isMarkedUnavailable) {
+                            bg = "#fee2e2"; fg = "#991b1b";
+                            border = "1.5px solid #fca5a5"; cursor = "pointer";
+                          } else if (selectionMode === "dates" && isIndividuallySelected) {
+                            bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A";
+                          } else if (isRangeStart || isRangeEnd) {
+                            bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A";
+                          } else if (isInsideRange) {
+                            bg = "#dde1f5"; fg = "#2F398A";
+                          } else if (isTodayDay) {
+                            border = "1.5px solid #2F398A"; fg = "#2F398A";
+                          }
+
+                          return (
+                            <div
+                              key={day.toISOString()}
+                              onClick={() => { if (!isPastDay) handleDayClick(day); }}
+                              title={isMarkedUnavailable ? "Click to view details" : undefined}
+                              style={{
+                                height: "32px",
+                                display: "flex", alignItems: "center", justifyContent: "center",
+                                borderRadius: "6px",
+                                fontSize: "11px",
+                                fontWeight: (isTodayDay || isRangeStart || isRangeEnd || isIndividuallySelected) ? 700 : 500,
+                                cursor,
+                                background: bg,
+                                color: fg,
+                                border,
+                                transition: "background 0.1s",
+                              }}
+                            >
+                              {format(day, "d")}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Legend */}
+                    <div style={{ display: "flex", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
+                      {[
+                        { bg: "#2F398A", border: undefined, label: "Selected" },
+                        { bg: "#fee2e2", border: "1px solid #fca5a5", label: "Unavailable (click for info)" },
+                        { bg: "transparent", border: "1.5px solid #2F398A", label: "Today" },
+                      ].map(({ bg, border, label }) => (
+                        <div key={label} style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "10px", color: "#64748b" }}>
+                          <div style={{ width: "11px", height: "11px", borderRadius: "3px", background: bg, border }} />
+                          {label}
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
-                      <thead>
-                        <tr style={{ borderBottom: "1.5px solid #f1f5f9" }}>
-                          {["#", "Start Date", "End Date", "Reason", "Created", "Action"].map((h) => (
-                            <th key={h} style={{
-                              padding: "6px 10px", fontSize: "10px", fontWeight: 700,
-                              textTransform: "uppercase", letterSpacing: "0.05em",
-                              color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap",
-                            }}>{h}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {upcoming.map((entry) => (
-                          <tr
-                            key={entry.id}
-                            style={{ borderBottom: "1px solid #f8fafc", cursor: "pointer" }}
-                            onClick={() => { setUnavailableInfoModal(entry); setEditingEntry(null); }}
+
+                  {/* ── Upcoming Unavailable Dates Table ── */}
+                  {(() => {
+                    const todayMid = new Date();
+                    todayMid.setHours(0, 0, 0, 0);
+                    const upcoming = unavailableDates
+                      .filter((e) => {
+                        const end = safeParseISO(e.end_date);
+                        if (!end) return false;
+                        return !isBefore(end, todayMid);
+                      })
+                      .sort((a, b) => {
+                        const aStart = safeParseISO(a.start_date);
+                        const bStart = safeParseISO(b.start_date);
+                        if (!aStart || !bStart) return 0;
+                        return aStart.getTime() - bStart.getTime();
+                      });
+
+                    if (upcoming.length === 0) return null;
+
+                    const totalPages = Math.ceil(upcoming.length / UD_PER_PAGE);
+                    const safePage   = Math.min(udPage, totalPages - 1);
+                    const paged      = upcoming.slice(safePage * UD_PER_PAGE, safePage * UD_PER_PAGE + UD_PER_PAGE);
+
+                    return (
+                      <div style={{
+                        background: "#ffffff", borderRadius: "12px",
+                        border: "1px solid #f0f4f8", padding: "0.75rem",
+                      }}>
+                        {/* Section Header */}
+                        <div style={{
+                          display: "flex", alignItems: "center",
+                          justifyContent: "space-between", marginBottom: "10px",
+                        }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
+                              Upcoming Unavailable Dates
+                            </span>
+                            {/* <span style={{
+                              background: "#fee2e2", color: "#991b1b",
+                              fontSize: "10px", fontWeight: 700,
+                              padding: "2px 8px", borderRadius: "99px",
+                            }}>
+                              {upcoming.length} {upcoming.length === 1 ? "entry" : "entries"}
+                            </span> */}
+                          </div>
+                          <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                            Page {safePage + 1} of {totalPages}
+                          </span>
+                        </div>
+
+                        <div style={{ height: "235px", overflowY: "auto", overflowX: "auto" }}>
+                          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                            <thead>
+                              <tr style={{ borderBottom: "1.5px solid #f1f5f9" }}>
+                                {["Start Date", "End Date", "Reason", "Created", "Action"].map((h) => (
+                                  <th key={h} style={{
+                                    padding: "6px 10px", fontSize: "10px", fontWeight: 700,
+                                    textTransform: "uppercase", letterSpacing: "0.05em",
+                                    color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap",
+                                  }}>{h}</th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {paged.map((entry) => (
+                                <tr
+                                  key={entry.id}
+                                  style={{ borderBottom: "1px solid #f8fafc", cursor: "pointer" }}
+                                  onClick={() => { setUnavailableInfoModal(entry); setEditingEntry(null); }}
+                                >
+                                  <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
+                                    {formatDateLabel(entry.start_date)}
+                                  </td>
+                                  <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
+                                    {formatDateLabel(entry.end_date)}
+                                  </td>
+                                  <td style={{ padding: "7px 10px", color: entry.reason ? "#475569" : "#cbd5e1", fontStyle: entry.reason ? "normal" : "italic", maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                    {entry.reason || "—"}
+                                  </td>
+                                  <td style={{ padding: "7px 10px", color: "#94a3b8", whiteSpace: "nowrap" }}>
+                                    {new Date(entry.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}
+                                  </td>
+                                  <td style={{ padding: "7px 10px" }}>
+                                    <button
+                                      onClick={(ev) => {
+                                        ev.stopPropagation();
+                                        askConfirmDeleteFromModal(entry);
+                                      }}
+                                      style={{
+                                        background: "#2F398A", color: "#eef1fb",
+                                        border: "1.5px solid #2F398A", borderRadius: "6px",
+                                        padding: "3px 8px", fontSize: "11px",
+                                        fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
+                                      }}
+                                    >
+                                      Delete
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Pagination Controls */}
+                        <div style={{
+                          display: "flex", alignItems: "center",
+                          justifyContent: "space-between",
+                          marginTop: "10px", paddingTop: "10px",
+                          borderTop: "1px solid #f1f5f9",
+                        }}>
+                          <button
+                            onClick={() => setUdPage((p) => Math.max(0, p - 1))}
+                            disabled={safePage === 0}
+                            style={{
+                              background: safePage === 0 ? "#f8fafc" : "#eef1fb",
+                              color: safePage === 0 ? "#cbd5e1" : "#2F398A",
+                              border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                              padding: "4px 12px", fontSize: "11px", fontWeight: 700,
+                              cursor: safePage === 0 ? "not-allowed" : "pointer",
+                            }}
                           >
-                            <td style={{ padding: "7px 10px", color: "#94a3b8", fontWeight: 700, fontSize: "11px" }}>
-                              #{entry.id}
-                            </td>
-                            {/* FIX 1: Use formatDateLabel (parseISO) instead of new Date(string) */}
-                            <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
-                              {formatDateLabel(entry.start_date)}
-                            </td>
-                            <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
-                              {formatDateLabel(entry.end_date)}
-                            </td>
-                            <td style={{ padding: "7px 10px", color: entry.reason ? "#475569" : "#cbd5e1", fontStyle: entry.reason ? "normal" : "italic", maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                              {entry.reason || "—"}
-                            </td>
-                            <td style={{ padding: "7px 10px", color: "#94a3b8", whiteSpace: "nowrap" }}>
-                              {new Date(entry.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}
-                            </td>
-                            <td style={{ padding: "7px 10px" }}>
-                              <div style={{ display: "flex", gap: "4px" }}>
-                                <button
-                                  onClick={(ev) => {
-                                    ev.stopPropagation();
-                                    setUnavailableInfoModal(entry);
-                                    setEditingEntry(entry);
-                                    setEditReason(entry.reason ?? "");
-                                  }}
-                                  style={{
-                                    background: "#eef1fb", color: "#2F398A",
-                                    border: "1.5px solid #c7cef0", borderRadius: "6px",
-                                    padding: "3px 8px", fontSize: "11px",
-                                    fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
-                                  }}
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  onClick={(ev) => {
-                                    ev.stopPropagation();
-                                    askConfirmDeleteFromModal(entry);
-                                  }}
-                                  style={{
-                                    background: "#fee2e2", color: "#ef4444",
-                                    border: "1.5px solid #fca5a5", borderRadius: "6px",
-                                    padding: "3px 8px", fontSize: "11px",
-                                    fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
-                                  }}
-                                >
-                                  Delete
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                            ← Prev
+                          </button>
+
+                          {/* Page dots */}
+                          <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
+                            {Array.from({ length: totalPages }).map((_, i) => (
+                              <div
+                                key={i}
+                                onClick={() => setUdPage(i)}
+                                style={{
+                                  width: i === safePage ? "18px" : "6px",
+                                  height: "6px",
+                                  borderRadius: "99px",
+                                  background: i === safePage ? "#2F398A" : "#cbd5e1",
+                                  cursor: totalPages > 1 ? "pointer" : "default",
+                                  transition: "width 0.2s, background 0.2s",
+                                }}
+                              />
+                            ))}
+                          </div>
+
+                          <button
+                            onClick={() => setUdPage((p) => Math.min(totalPages - 1, p + 1))}
+                            disabled={safePage >= totalPages - 1}
+                            style={{
+                              background: safePage >= totalPages - 1 ? "#f8fafc" : "#eef1fb",
+                              color: safePage >= totalPages - 1 ? "#cbd5e1" : "#2F398A",
+                              border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                              padding: "4px 12px", fontSize: "11px", fontWeight: 700,
+                              cursor: safePage >= totalPages - 1 ? "not-allowed" : "pointer",
+                            }}
+                          >
+                            Next →
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* ── Right Panel: Form only ── */}
+                <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+                  <div style={{
+                    background: "#eef1fb", border: "1.5px solid #c7cef0",
+                    borderRadius: "8px", padding: "8px 12px",
+                    fontSize: "11px", color: "#2F398A",
+                    marginBottom: "0.75rem", lineHeight: 1.5,
+                  }}>
+                    {selectionMode === "range"
+                      ? "Click a date to set start. Click again to set end. Unavailable dates open an info modal."
+                      : "Select Dates mode: click days to toggle, then Save. Unavailable dates open an info modal."
+                    }
                   </div>
-                </div>
-              );
-            })()}
-          </div>
 
-          {/* ── Right Panel: Form only ── */}
-          <div>
-            <div style={{
-              background: "#eef1fb", border: "1.5px solid #c7cef0",
-              borderRadius: "8px", padding: "8px 12px",
-              fontSize: "11px", color: "#2F398A",
-              marginBottom: "0.75rem", lineHeight: 1.5,
-            }}>
-              {selectionMode === "range"
-                ? "Click a date to set start. Click again to set end. Unavailable dates open an info modal."
-                : "Select Dates mode: click days to toggle, then Save. Unavailable dates open an info modal."
-              }
-            </div>
+                  <div style={{
+                    background: "#f8fafc", border: "1.5px solid #e2e8f0",
+                    borderRadius: "10px", padding: "0.75rem",
+                  }}>
+                    <div style={{ fontWeight: 700, fontSize: "12px", marginBottom: "8px" }}>
+                      Mark Unavailable
+                    </div>
 
-            <div style={{
-              background: "#f8fafc", border: "1.5px solid #e2e8f0",
-              borderRadius: "10px", padding: "0.75rem",
-            }}>
-              <div style={{ fontWeight: 700, fontSize: "12px", marginBottom: "8px" }}>
-                Mark Unavailable
-              </div>
-
-              <div style={{ marginBottom: "8px" }}>
-                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                  letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                  Selection Mode
-                </div>
-                <select
-                  value={selectionMode}
-                  onChange={(e) => {
-                    setSelectionMode(e.target.value as "range" | "dates");
-                    setSelectionStart(null); setSelectionEnd(null); setSelectedDates([]);
-                  }}
-                  style={{
-                    width: "100%", border: "1.5px solid #e2e8f0",
-                    borderRadius: "8px", padding: "6px 8px",
-                    fontSize: "12px", outline: "none",
-                    boxSizing: "border-box", background: "#ffffff",
-                  }}
-                >
-                  <option value="range">Range (Start / End)</option>
-                  <option value="dates">Select Dates</option>
-                </select>
-              </div>
-
-              <div style={{
-                display: "grid", gridTemplateColumns: "1fr 1fr",
-                gap: "8px", marginBottom: "8px",
-                opacity: selectionMode === "dates" ? 0.5 : 1,
-              }}>
-                {(["Start Date", "End Date"] as const).map((label) => {
-                  const val = label === "Start Date" ? selectionStart : selectionEnd;
-                  const setter = label === "Start Date" ? setSelectionStart : setSelectionEnd;
-                  return (
-                    <div key={label}>
+                    <div style={{ marginBottom: "8px" }}>
                       <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
                         letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                        {label}
+                        Selection Mode
+                      </div>
+                      <select
+                        value={selectionMode}
+                        onChange={(e) => {
+                          setSelectionMode(e.target.value as "dates" | "range");
+                          setSelectionStart(null); setSelectionEnd(null); setSelectedDates([]);
+                        }}
+                        style={{
+                          width: "100%", border: "1.5px solid #e2e8f0",
+                          borderRadius: "8px", padding: "6px 8px",
+                          fontSize: "12px", outline: "none",
+                          boxSizing: "border-box", background: "#ffffff",
+                        }}
+                      >
+                        <option value="dates">Select Dates</option>
+                        <option value="range">Range (Start / End)</option>
+                      </select>
+                    </div>
+
+                    <div style={{
+                      display: "grid", gridTemplateColumns: "1fr 1fr",
+                      gap: "8px", marginBottom: "8px",
+                      opacity: selectionMode === "dates" ? 0.5 : 1,
+                    }}>
+                      {(["Start Date", "End Date"] as const).map((label) => {
+                        const val = label === "Start Date" ? selectionStart : selectionEnd;
+                        const setter = label === "Start Date" ? setSelectionStart : setSelectionEnd;
+                        return (
+                          <div key={label}>
+                            <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
+                              letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
+                              {label}
+                            </div>
+                            <input
+                              type="date"
+                              value={val ? format(val, "yyyy-MM-dd") : ""}
+                              onChange={(e) => { if (e.target.value) setter(parseISO(e.target.value)); }}
+                              disabled={selectionMode === "dates"}
+                              style={{
+                                width: "100%", border: "1.5px solid #e2e8f0",
+                                borderRadius: "8px", padding: "6px 8px",
+                                fontSize: "12px", outline: "none", boxSizing: "border-box",
+                              }}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {selectionMode === "dates" && (
+                      <div style={{ marginBottom: "8px", fontSize: "11px", color: "#475569" }}>
+                        Selected dates: <strong>{selectedDates.length}</strong>
+                      </div>
+                    )}
+
+                    <div style={{ marginBottom: "8px" }}>
+                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
+                        letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
+                        Reason
                       </div>
                       <input
-                        type="date"
-                        value={val ? format(val, "yyyy-MM-dd") : ""}
-                        onChange={(e) => { if (e.target.value) setter(parseISO(e.target.value)); }}
-                        disabled={selectionMode === "dates"}
+                        type="text"
+                        placeholder="e.g. Holiday, Maintenance day"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
                         style={{
                           width: "100%", border: "1.5px solid #e2e8f0",
                           borderRadius: "8px", padding: "6px 8px",
@@ -1001,54 +1200,63 @@ const ViewBooking: React.FC = () => {
                         }}
                       />
                     </div>
-                  );
-                })}
-              </div>
 
-              {selectionMode === "dates" && (
-                <div style={{ marginBottom: "8px", fontSize: "11px", color: "#475569" }}>
-                  Selected dates: <strong>{selectedDates.length}</strong>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button onClick={askConfirmSave} disabled={saving} style={{
+                        background: saving ? "#93a3d4" : "#2F398A",
+                        color: "#ffffff", border: "none", borderRadius: "8px",
+                        padding: "8px 20px", fontSize: "13px", fontWeight: 700,
+                        cursor: saving ? "not-allowed" : "pointer",
+                      }}>
+                        {saving ? "Saving…" : "Save"}
+                      </button>
+                      <button onClick={clearSelection} style={{
+                        background: "#ffffff", color: "#374151",
+                        border: "1.5px solid #e2e8f0", borderRadius: "8px",
+                        padding: "8px 16px", fontSize: "13px", cursor: "pointer",
+                      }}>
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{
+                    background: "linear-gradient(180deg, #f8fafc 0%, #eef1fb 100%)",
+                    border: "1.5px solid #dbe3ff",
+                    borderRadius: "12px",
+                    padding: "12px",
+                    marginTop: "10px",
+                    boxShadow: "0 10px 24px rgba(47, 57, 138, 0.06)",
+                  }}>
+                    <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a", marginBottom: "6px" }}>
+                      Calendar Snapshot
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px" }}>
+                      {[
+                        { label: "This Month", value: currentMonthUnavailableCount, note: "blocked dates" },
+                        { label: "Draft", value: selectedDates.length || (selectionStart && selectionEnd ? 2 : selectionStart ? 1 : 0), note: "picked days" },
+                        { label: "Upcoming", value: upcomingUnavailableCount, note: "entries" },
+                        { label: "Mode", value: selectionMode === "dates" ? "Dots" : "Range", note: "current setup" },
+                      ].map((item) => (
+                        <div key={item.label} style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "8px 10px" }}>
+                          <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", fontWeight: 700, marginBottom: "3px" }}>
+                            {item.label}
+                          </div>
+                          <div style={{ fontSize: "15px", fontWeight: 800, color: "#2F398A", lineHeight: 1.1 }}>
+                            {item.value}
+                          </div>
+                          <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>
+                            {item.note}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#475569", lineHeight: 1.5 }}>
+                      Use the calendar to mark dates, then save. Unavailable entries can still be opened from the calendar or the list below.
+                    </div>
+                  </div>
                 </div>
-              )}
-
-              <div style={{ marginBottom: "8px" }}>
-                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                  letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                  Reason (optional)
-                </div>
-                <input
-                  type="text"
-                  placeholder="e.g. Holiday, Maintenance day"
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                  style={{
-                    width: "100%", border: "1.5px solid #e2e8f0",
-                    borderRadius: "8px", padding: "6px 8px",
-                    fontSize: "12px", outline: "none", boxSizing: "border-box",
-                  }}
-                />
               </div>
-
-              <div style={{ display: "flex", gap: "8px" }}>
-                <button onClick={askConfirmSave} disabled={saving} style={{
-                  background: saving ? "#93a3d4" : "#2F398A",
-                  color: "#ffffff", border: "none", borderRadius: "8px",
-                  padding: "8px 20px", fontSize: "13px", fontWeight: 700,
-                  cursor: saving ? "not-allowed" : "pointer",
-                }}>
-                  {saving ? "Saving…" : "Save"}
-                </button>
-                <button onClick={clearSelection} style={{
-                  background: "#ffffff", color: "#374151",
-                  border: "1.5px solid #e2e8f0", borderRadius: "8px",
-                  padding: "8px 16px", fontSize: "13px", cursor: "pointer",
-                }}>
-                  Clear
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
             </div>
           </div>
         </div>
