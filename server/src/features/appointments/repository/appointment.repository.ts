@@ -478,3 +478,14 @@ export const deleteUnavailableDateRepository = async (id: number) => {
   const result = await pool.query(query, [id]);
   return result.rows[0];
 };
+
+export const updateUnavailableDateRepository = async (id: number, start_date: string, end_date: string, reason: string) => {
+  const query = `
+    UPDATE store_unavailable_dates
+    SET start_date = $1, end_date = $2, reason = $3
+    WHERE id = $4
+    RETURNING *;
+  `;
+  const result = await pool.query(query, [start_date, end_date, reason, id]);
+  return result.rows[0];
+};

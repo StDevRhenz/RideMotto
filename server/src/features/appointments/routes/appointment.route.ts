@@ -2,7 +2,7 @@ import { Router } from "express";
 import { createAppointmentController, createUnavailableDateController } from "../controllers/createAppointment.controller";
 import { getAllAppointmentsController, getAppointmentUserHistoryController, getAvailableAppointmentsController, getMechanicHistoryController, getMechanicReservationsController, getUnavailableDatesController } from "../controllers/getAppointmentUser.controller";
 import { deleteUnavailableDateController, requestCancellationController } from "../controllers/requestCancellation.controller";
-import { updateAppointmentController } from "../controllers/updateAppointment.controller";
+import { updateAppointmentController, updateUnavailableDateController } from "../controllers/updateAppointment.controller";
 import { upload } from "../utils/fileUpload";
 import { get } from "http";
 const router = Router();
@@ -33,6 +33,8 @@ router.get("/getUnavailableDates", getUnavailableDatesController);
 router.post("/createUnavailableDate", createUnavailableDateController);
 
 router.delete("/deleteUnavailableDate/:id", deleteUnavailableDateController);
+
+router.put("/updateUnavailableDate/:id", updateUnavailableDateController);
 
 export default router;
 
