@@ -472,3 +472,9 @@ export const checkOverlapDatesRepository = async (start_date: string, end_date: 
   const result = await pool.query<StoreUnavailableDate>(query, [start_date, end_date]);
   return result.rows;
 };
+
+export const deleteUnavailableDateRepository = async (id: number) => {
+  const query = `DELETE FROM store_unavailable_dates WHERE id = $1 RETURNING *;`;
+  const result = await pool.query(query, [id]);
+  return result.rows[0];
+};
