@@ -7,7 +7,8 @@ import {
   IRequestCancellationRequest,
   IRequestCancellationResponse,
   IUpdateAppointmentRequest,
-  IUpdateAppointmentResponse
+  IUpdateAppointmentResponse,
+  StoreUnavailableDate
   } from "../appointment.interface";
 
 
@@ -311,7 +312,6 @@ export const updateAppointmentRepository = async (appointmentData: IUpdateAppoin
 };
 
 //mechanic get all appointments assigned to them keyan
-
 export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => {
   try {
     const result = await pool.query(`
@@ -369,7 +369,6 @@ export const getAllAppointmentsRepository = async (): Promise<Appointment[]> => 
     return [];
   }
 };
-
       
 export const getMechanicHistoryRepository = async (mechanic_id: string): Promise<Appointment[]> => {
   const result = await pool.query(`
@@ -408,7 +407,6 @@ export const getMechanicHistoryRepository = async (mechanic_id: string): Promise
   return result.rows;
 };
 
-
 export const getMechanicReservationsRepository = async (mechanic_id: string): Promise<Appointment[]> => {
   const result = await pool.query(`
     SELECT 
@@ -443,5 +441,15 @@ export const getMechanicReservationsRepository = async (mechanic_id: string): Pr
     ORDER BY a.schedule_date ASC;
   `, [mechanic_id]);
 
+  return result.rows;
+};
+
+export const getUnavailableDatesRepository = async (): Promise<StoreUnavailableDate[]> => {
+  const query = `
+    SELECT * FROM store_unavailable_dates
+    ORDER BY start_date ASC;
+  `;
+
+  const result = await pool.query<StoreUnavailableDate>(query);
   return result.rows;
 };

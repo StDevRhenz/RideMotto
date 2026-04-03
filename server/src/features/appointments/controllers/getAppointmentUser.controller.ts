@@ -1,7 +1,7 @@
 import { Request, Response } from "express"
 // import { getAppointmentUserService } from "../services/getAppointmentUser.service";
 import { IGetAppointmentUserResponse, IGetAppointmentUserRequest } from "../appointment.interface";
-import { getAllAppointmentsService, getAppointmentUserHistoryService, getAvailableAppointmentsService, getMechanicHistoryService, getMechanicReservationsService } from "../services/getAppointmentUserHistory.service";
+import { getAllAppointmentsService, getAppointmentUserHistoryService, getAvailableAppointmentsService, getMechanicHistoryService, getMechanicReservationsService, getUnavailableDatesService } from "../services/getAppointmentUserHistory.service";
 
 
 export const getAppointmentUserHistoryController = async (req: Request, res: Response) =>{
@@ -25,8 +25,7 @@ export const getAppointmentUserHistoryController = async (req: Request, res: Res
 }
 
 
-export const getAvailableAppointmentsController = async (req: Request, res: Response
-) => {
+export const getAvailableAppointmentsController = async (req: Request, res: Response) => {
   try {
     const { date } = req.body;
 
@@ -64,8 +63,6 @@ export const getAllAppointmentsController = async (req: Request, res: Response) 
   }
 }
 
-
-
 // mechanic can access this feature ← BAGO
 export const getMechanicHistoryController = async (req: Request, res: Response) => {
   try {
@@ -86,3 +83,12 @@ export const getMechanicReservationsController = async (req: Request, res: Respo
     return res.status(500).json({ message: "an unexpected server error occurred" });
   }
 };
+
+export const getUnavailableDatesController = async (req: Request, res: Response) => {
+  try{
+    const result = await getUnavailableDatesService();
+    return res.status(200).json(result);
+  }catch(error){
+    return res.status(500).json({ message: "an unexpected server error occurred" });
+  }
+}

@@ -264,3 +264,11 @@ VALUES (
   'RideMoto HQ'
 );
 -- node -e "const bcrypt = require('bcrypt'); bcrypt.hash('testadmin', 10).then(h => console.log(h))"
+
+CREATE TABLE IF NOT EXISTS store_unavailable_dates (
+    id SERIAL PRIMARY KEY,
+    start_date DATE NOT NULL,
+    end_date DATE NOT NULL,
+    reason VARCHAR(255),
+    created_at TIMESTAMP DEFAULT NOW()
+);

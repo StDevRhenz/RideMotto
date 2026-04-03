@@ -163,3 +163,13 @@ export interface IGetAvailableAppointmentsResponse {
   slots: ITimeSlotAvailability[];
   error?: string;
 }
+
+export interface StoreUnavailableDate {
+  id: number;
+  start_date: string;
+  end_date: string;
+  reason: string | null;
+  created_at: string;
+  message?: string;
+  error?: string;
+}

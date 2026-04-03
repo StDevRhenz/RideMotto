@@ -4,8 +4,9 @@ import { IGetAppointmentUserRequest,
   Appointment,
   IAppointmentResponse,
   ITimeSlotAvailability,
+  StoreUnavailableDate,
  } from "../appointment.interface";
-import { getAllAppointmentByCustomerId, getAllAppointmentsRepository, getAvailableAppointmentsRepository, getMechanicHistoryRepository, getMechanicReservationsRepository } from "../repository/appointment.repository";
+import { getAllAppointmentByCustomerId, getAllAppointmentsRepository, getAvailableAppointmentsRepository, getMechanicHistoryRepository, getMechanicReservationsRepository, getUnavailableDatesRepository } from "../repository/appointment.repository";
 
 
 
@@ -83,7 +84,6 @@ export const getAllAppointmentsService = async (): Promise<IGetAllAppointmentsRe
 };
 
 // Mechanic can access this feature
-
 export const getMechanicHistoryService = async (mechanic_id: string): Promise<IGetAllAppointmentsResponse> => {
   try {
     const appointments = await getMechanicHistoryRepository(mechanic_id);
@@ -105,6 +105,17 @@ export const getMechanicReservationsService = async (mechanic_id: string): Promi
     return { message: "Reservations retrieved", appointment: appointments };
   } catch (error: any) {
     return { message: "Error retrieving reservations", error: error.message };
+  }
+};
+
+export const getUnavailableDatesService = async (): Promise<StoreUnavailableDate[]> => {
+  try {
+    const data = await getUnavailableDatesRepository();
+    return data;
+
+  } catch (error: any) {
+    console.error('Service error:', error);
+    throw new Error('Error retrieving unavailable dates');
   }
 };
 
