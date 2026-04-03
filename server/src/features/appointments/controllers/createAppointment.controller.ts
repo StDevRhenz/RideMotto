@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { ICreateAppointmentRequest } from "../appointment.interface";
-import { createAppointmentService } from "../services/createAppointment.service";
+import { createAppointmentService, createUnavailableDateService } from "../services/createAppointment.service";
 
 export const createAppointmentController = async (req: Request, res: Response) => {
   try {
@@ -42,5 +42,20 @@ export const createAppointmentController = async (req: Request, res: Response) =
       message: "An unexpected server error occurred",
       error: error.message,
     });
+  }
+};
+
+export const createUnavailableDateController = async (req: Request, res: Response) => {
+  try {
+    const { start_date, end_date, reason } = req.body;
+
+    const newDate = await createUnavailableDateService(start_date, end_date, reason);
+
+    return res.status(201).json({
+      message: "Unavailable date created successfully",
+      data: newDate,
+    });
+  } catch (error: any) {
+    return res.status(400).json({ message: error.message });
   }
 };

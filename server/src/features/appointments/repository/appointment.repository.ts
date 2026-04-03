@@ -453,3 +453,22 @@ export const getUnavailableDatesRepository = async (): Promise<StoreUnavailableD
   const result = await pool.query<StoreUnavailableDate>(query);
   return result.rows;
 };
+
+export const createUnavailableDateRepository = async (start_date: string, end_date: string, reason: string): Promise<StoreUnavailableDate> => {
+  const query = `
+    INSERT INTO store_unavailable_dates (start_date, end_date, reason)
+    VALUES ($1, $2, $3)
+    RETURNING *;
+  `;
+  const result = await pool.query<StoreUnavailableDate>(query, [start_date, end_date, reason]);
+  return result.rows[0];
+};
+
+export const checkOverlapDatesRepository = async (start_date: string, end_date: string): Promise<StoreUnavailableDate[]> => {
+  const query = `
+    SELECT * FROM store_unavailable_dates
+    WHERE start_date <= $2 AND end_date >= $1
+  `;
+  const result = await pool.query<StoreUnavailableDate>(query, [start_date, end_date]);
+  return result.rows;
+};
