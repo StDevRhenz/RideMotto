@@ -1,6 +1,14 @@
-// Dito na ung page na mag bobook si Customer #2
-// tatanggalin ko pa ung 
-import { StyleSheet, Text, TouchableOpacity, View, ScrollView, Image, Modal, RefreshControl, ActivityIndicator } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  ScrollView,
+  Image,
+  Modal,
+  RefreshControl,
+  ActivityIndicator,
+} from 'react-native';
 import React, { useState, useEffect } from 'react';
 
 // Navigation
@@ -10,16 +18,29 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 // Safe area + Calendar
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Calendar, DateData } from 'react-native-calendars';
-import { Service, IMechanic, ITimeSlotAvailability } from '../../../types/serviceInterface';
-import { getMechanics, getAvailableSlots } from '../../../services/workingservice.Service';
+import { Calendar } from 'react-native-calendars';
+import type { DateData } from 'react-native-calendars';
+import {
+  Service,
+  IMechanic,
+  ITimeSlotAvailability,
+  IUnavailableDate,
+} from '../../../types/serviceInterface';
+import {
+  getMechanics,
+  getAvailableSlots,
+  getUnavailableDates,
+} from '../../../services/workingservice.Service';
 
 // Default image for Custom Package
-import CustomizeServiceImage from "../../../../assets/images/customizeService.jpg";
-
-import IP_ADDRESS from "../../../api/IpAddress";
+import CustomizeServiceImage from '../../../../assets/images/customizeService.jpg';
+import IP_ADDRESS from '../../../api/IpAddress';
 
 const BASE_URL = `${IP_ADDRESS}`;
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type DayStatus = 'available' | 'full' | 'unavailable' | 'selected' | 'disabled';
 
 // ─── Date helpers ─────────────────────────────────────────────────────────────
 
@@ -44,7 +65,7 @@ const getBookingWeekStart = (date: Date): Date => {
 
 const getBookingWeekEnd = (start: Date): Date => {
   const end = new Date(start);
-  end.setDate(start.getDate() + 6);
+  end.setDate(start.getDate() + 13); // 2 weeks
   return end;
 };
 
@@ -55,6 +76,29 @@ const timeStringToHour = (time: string): number => {
   if (ampm === 'PM' && hour !== 12) hour += 12;
   if (ampm === 'AM' && hour === 12) hour = 0;
   return hour;
+};
+
+/**
+ * Converts a UTC ISO string to a local YYYY-MM-DD string using the device's
+ * timezone, fixing the UTC+8 off-by-one issue.
+ */
+const isoToLocalDateString = (iso: string): string => {
+  return formatDate(new Date(iso));
+};
+
+/**
+ * Returns true if the given dateString (YYYY-MM-DD) falls within
+ * any of the unavailable date ranges.
+ */
+const isDateUnavailable = (
+  dateString: string,
+  unavailableDates: IUnavailableDate[],
+): boolean => {
+  return unavailableDates.some(({ start_date, end_date }) => {
+    const start = isoToLocalDateString(start_date);
+    const end = isoToLocalDateString(end_date);
+    return dateString >= start && dateString <= end;
+  });
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -106,12 +150,33 @@ const CustomerBooking = () => {
   const [slotsError, setSlotsError] = useState<string>('');
   const [fullyBookedDays, setFullyBookedDays] = useState<Record<string, boolean>>({});
 
+  // ── Unavailable dates from the store ──
+  const [unavailableDates, setUnavailableDates] = useState<IUnavailableDate[]>([]);
+  const [unavailableDatesLoading, setUnavailableDatesLoading] = useState(true);
+
   // ── Filter out past slots when selected date is today ──
   const getVisibleSlots = (allSlots: ITimeSlotAvailability[]): ITimeSlotAvailability[] => {
     if (selectedDate !== todayString) return allSlots;
     const currentHour = new Date().getHours();
     return allSlots.filter(slot => timeStringToHour(slot.time) > currentHour);
   };
+
+  // ── Fetch unavailable dates on mount ──
+  useEffect(() => {
+    const fetchUnavailableDates = async () => {
+      setUnavailableDatesLoading(true);
+      try {
+        const data = await getUnavailableDates();
+        setUnavailableDates(data);
+      } catch (error: any) {
+        console.error('Error fetching unavailable dates:', error.message || error);
+        setUnavailableDates([]);
+      } finally {
+        setUnavailableDatesLoading(false);
+      }
+    };
+    fetchUnavailableDates();
+  }, []);
 
   // ── Fetch mechanics on mount ──
   useEffect(() => {
@@ -130,32 +195,34 @@ const CustomerBooking = () => {
     fetchMechanics();
   }, []);
 
-  // ── Pre-fetch all 7 days of booking window ──
+  // ── Pre-fetch availability for all 14 days in the booking window ──
   useEffect(() => {
     const prefetchWeek = async () => {
       const results: Record<string, boolean> = {};
 
       const days: string[] = [];
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 14; i++) {
         const d = new Date(weekStart);
         d.setDate(weekStart.getDate() + i);
         days.push(formatDate(d));
       }
 
       await Promise.all(
-        days.map(async (day) => {
+        days.map(async day => {
           if (!isSunday && day < todayString) return;
           try {
             const data = await getAvailableSlots(day);
-            const relevantSlots = day === todayString
-              ? data.slots.filter(s => timeStringToHour(s.time) > new Date().getHours())
-              : data.slots;
-            const allFull = relevantSlots.length > 0 && relevantSlots.every(s => !s.available);
+            const relevantSlots =
+              day === todayString
+                ? data.slots.filter(s => timeStringToHour(s.time) > new Date().getHours())
+                : data.slots;
+            const allFull =
+              relevantSlots.length > 0 && relevantSlots.every(s => !s.available);
             results[day] = allFull;
           } catch {
             results[day] = false;
           }
-        })
+        }),
       );
 
       setFullyBookedDays(results);
@@ -190,8 +257,12 @@ const CustomerBooking = () => {
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      const mechanicsList = await getMechanics();
+      const [mechanicsList, unavailableData] = await Promise.all([
+        getMechanics(),
+        getUnavailableDates(),
+      ]);
       setMechanics(mechanicsList);
+      setUnavailableDates(unavailableData);
       if (selectedDate) {
         const data = await getAvailableSlots(selectedDate);
         setSlots(data.slots);
@@ -222,45 +293,85 @@ const CustomerBooking = () => {
     });
   };
 
-  // ── Build markedDates ──
-  const buildMarkedDates = () => {
-    const marked: Record<string, any> = {};
+  // ── Derive the status for a given date string ──────────────────────────────
+  // This replaces buildMarkedDates() — status is computed on demand inside
+  // renderDay so no markedDates prop is needed at all.
+  const getDayStatus = (dateStr: string): DayStatus => {
+    if (dateStr < todayString || dateStr > weekEndString) return 'disabled';
+    if (isDateUnavailable(dateStr, unavailableDates)) return 'unavailable';
+    if (fullyBookedDays[dateStr]) return 'full';
+    if (dateStr === selectedDate) return 'selected';
+    return 'available';
+  };
 
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(weekStart);
-      d.setDate(weekStart.getDate() + i);
-      const day = formatDate(d);
+  // ── Custom day renderer ────────────────────────────────────────────────────
+  // DayProps is the proper type for dayComponent — no `any` needed.
+  const renderDay = ({ date }: { date?: DateData; onPress?: () => void; marking?: object }) => {
+    const dateStr = date?.dateString ?? '';
+    const dayNum = date?.day ?? 0;
 
-      if (!isSunday && day < todayString) continue;
+    if (!dateStr) return <View style={dayStyles.cell} />;
 
-      if (fullyBookedDays[day]) {
-        marked[day] = {
-          disabled: true,
-          disableTouchEvent: true,
-          customStyles: {
-            container: { backgroundColor: '#f0f0f0' },
-            text: { color: '#bbb', textDecorationLine: 'line-through' },
-          },
-        };
-      } else {
-        marked[day] = {
-          dots: [{ key: 'available', color: '#22c55e' }],
-        };
-      }
+    const status = getDayStatus(dateStr);
+
+    if (status === 'disabled') {
+      return (
+        <View style={dayStyles.cell}>
+          <Text style={dayStyles.textDisabled}>{dayNum}</Text>
+        </View>
+      );
     }
 
-    if (selectedDate) {
-      const wasFullyBooked = fullyBookedDays[selectedDate];
-      marked[selectedDate] = {
-        selected: true,
-        selectedColor: '#2F398A',
-        selectedTextColor: '#FFFFFF',
-        disableTouchEvent: false,
-        dots: wasFullyBooked ? [] : [{ key: 'available', color: '#22c55e' }],
-      };
+    if (status === 'unavailable') {
+      return (
+        <TouchableOpacity disabled style={dayStyles.cell}>
+          <View style={dayStyles.bgRed}>
+            <Text style={dayStyles.textRed}>{dayNum}</Text>
+          </View>
+        </TouchableOpacity>
+      );
     }
 
-    return marked;
+    if (status === 'full') {
+      return (
+        <TouchableOpacity disabled style={dayStyles.cell}>
+          <View style={dayStyles.bgGrey}>
+            <Text style={dayStyles.textGrey}>{dayNum}</Text>
+          </View>
+        </TouchableOpacity>
+      );
+    }
+
+    if (status === 'selected') {
+      return (
+        <TouchableOpacity
+          style={dayStyles.cell}
+          onPress={() => {
+            setSelectedDate(dateStr);
+            setSelectedTime('');
+          }}
+        >
+          <View style={dayStyles.bgBlue}>
+            <Text style={dayStyles.textWhite}>{dayNum}</Text>
+          </View>
+          <View style={dayStyles.greenDot} />
+        </TouchableOpacity>
+      );
+    }
+
+    // 'available'
+    return (
+      <TouchableOpacity
+        style={dayStyles.cell}
+        onPress={() => {
+          setSelectedDate(dateStr);
+          setSelectedTime('');
+        }}
+      >
+        <Text style={dayStyles.textNormal}>{dayNum}</Text>
+        <View style={dayStyles.greenDot} />
+      </TouchableOpacity>
+    );
   };
 
   // ── Slot style helpers ──
@@ -289,7 +400,10 @@ const CustomerBooking = () => {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: RESERVE_BAR_HEIGHT + insets.bottom + 16 },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
@@ -298,7 +412,11 @@ const CustomerBooking = () => {
           {isMultiple ? (
             <Image source={CustomizeServiceImage} style={styles.serviceImage} resizeMode="cover" />
           ) : primaryService?.image_url ? (
-            <Image source={{ uri: `${BASE_URL}${primaryService.image_url}` }} style={styles.serviceImage} resizeMode="cover" />
+            <Image
+              source={{ uri: `${BASE_URL}${primaryService.image_url}` }}
+              style={styles.serviceImage}
+              resizeMode="cover"
+            />
           ) : (
             <View style={styles.noImage}>
               <Text style={styles.noImageText}>No image available</Text>
@@ -322,7 +440,7 @@ const CustomerBooking = () => {
               <Text style={styles.serviceTitle}>Custom Package</Text>
               <Text style={styles.serviceDescription}>{services.length} services selected</Text>
               <View style={styles.serviceTagsContainer}>
-                {services.map((s) => (
+                {services.map(s => (
                   <View key={String(s.service_id)} style={styles.serviceTag}>
                     <Text style={styles.serviceTagName}>{s.name}</Text>
                     {s.price !== undefined && (
@@ -354,7 +472,12 @@ const CustomerBooking = () => {
           </View>
 
           {/* Mechanic Modal */}
-          <Modal visible={modalVisible} animationType="slide" transparent onRequestClose={() => setModalVisible(false)}>
+          <Modal
+            visible={modalVisible}
+            animationType="slide"
+            transparent
+            onRequestClose={() => setModalVisible(false)}
+          >
             <View style={styles.modalOverlay}>
               <View style={styles.modalContent}>
                 <View style={styles.modalHeader}>
@@ -365,18 +488,25 @@ const CustomerBooking = () => {
                 </View>
                 <TouchableOpacity
                   style={styles.modalItem}
-                  onPress={() => { setSelectedMechanic(null); setModalVisible(false); }}
+                  onPress={() => {
+                    setSelectedMechanic(null);
+                    setModalVisible(false);
+                  }}
                 >
                   <Text style={styles.modalItemText}>Any</Text>
                 </TouchableOpacity>
-                {mechanics.map((m) => (
+                {mechanics.map(m => (
                   <TouchableOpacity
                     key={m.mechanic_id}
                     style={styles.modalItem}
-                    onPress={() => { setSelectedMechanic(m); setModalVisible(false); }}
+                    onPress={() => {
+                      setSelectedMechanic(m);
+                      setModalVisible(false);
+                    }}
                   >
                     <Text style={styles.modalItemText}>
-                      {m.firstname} {m.lastname}{m.specialty ? ` (${m.specialty})` : ''}
+                      {m.firstname} {m.lastname}
+                      {m.specialty ? ` (${m.specialty})` : ''}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -389,13 +519,11 @@ const CustomerBooking = () => {
             Schedule Date {errorMsg.date && <Text style={{ color: 'red' }}>*</Text>}
           </Text>
           <Text style={styles.timeHint}>
-            {isSunday
-              ? `Booking for next week (${weekStartString} – ${weekEndString})`
-              : `Booking for this week (${weekStartString} – ${weekEndString})`}
+            Book within the next 2 weeks ({todayString} – {weekEndString})
           </Text>
 
           {/* Calendar legend */}
-          {/* <View style={styles.calendarLegendRow}>
+          <View style={styles.calendarLegendRow}>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: '#22c55e' }]} />
               <Text style={styles.legendText}>Available</Text>
@@ -404,31 +532,41 @@ const CustomerBooking = () => {
               <View style={[styles.legendDot, { backgroundColor: '#bbb' }]} />
               <Text style={styles.legendText}>Fully booked</Text>
             </View>
-          </View> */}
-
-          <View style={{ alignItems: 'center', marginVertical: 12 }}>
-            <Calendar
-              style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
-              onDayPress={(day: DateData) => {
-                if (fullyBookedDays[day.dateString]) return;
-                setSelectedDate(day.dateString);
-                setSelectedTime('');
-              }}
-              markedDates={buildMarkedDates()}
-              // multi-dot allows green dot + selected blue highlight to coexist
-              markingType="multi-dot"
-              minDate={weekStartString}
-              maxDate={weekEndString}
-              hideArrows={true}
-              enableSwipeMonths={false}
-              theme={{
-                todayTextColor: '#2F398A',
-                arrowColor: '#2F398A',
-                selectedDayBackgroundColor: '#2F398A',
-                selectedDayTextColor: '#FFFFFF',
-              }}
-            />
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: '#e05252' }]} />
+              <Text style={styles.legendText}>Unavailable</Text>
+            </View>
           </View>
+
+          {unavailableDatesLoading ? (
+            <View style={styles.slotsLoadingContainer}>
+              <ActivityIndicator size="small" color="#2F398A" />
+              <Text style={styles.slotsLoadingText}>Loading calendar...</Text>
+            </View>
+          ) : (
+            <View style={{ alignItems: 'center', marginVertical: 12 }}>
+              <Calendar
+                style={{ alignSelf: 'center', width: 320, borderRadius: 8 }}
+                onDayPress={(day: DateData) => {
+                  const status = getDayStatus(day.dateString);
+                  if (status === 'disabled' || status === 'unavailable' || status === 'full') return;
+                  setSelectedDate(day.dateString);
+                  setSelectedTime('');
+                }}
+                dayComponent={renderDay}
+                minDate={todayString}
+                maxDate={weekEndString}
+                hideArrows={false}
+                enableSwipeMonths={true}
+                theme={{
+                  todayTextColor: '#2F398A',
+                  arrowColor: '#2F398A',
+                  selectedDayBackgroundColor: '#2F398A',
+                  selectedDayTextColor: '#FFFFFF',
+                }}
+              />
+            </View>
+          )}
 
           {/* ── Time Slot Picker ── */}
           <Text style={styles.sectionLabel}>
@@ -457,13 +595,9 @@ const CustomerBooking = () => {
                   <Text style={styles.legendText}>Selected</Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: '#FFFFFF', borderColor: '#2F398A', borderWidth: 1  }]} />
+                  <View style={[styles.legendDot, { backgroundColor: '#FFFFFF', borderColor: '#2F398A', borderWidth: 1 }]} />
                   <Text style={styles.legendText}>Available</Text>
                 </View>
-                {/* <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: '#F9833A' }]} />
-                  <Text style={styles.legendText}>Almost full</Text>
-                </View> */}
                 <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: '#ddd' }]} />
                   <Text style={styles.legendText}>Full</Text>
@@ -471,7 +605,7 @@ const CustomerBooking = () => {
               </View>
 
               <View style={styles.timeSlotGrid}>
-                {visibleSlots.map((slot) => (
+                {visibleSlots.map(slot => (
                   <TouchableOpacity
                     key={slot.time}
                     disabled={!slot.available}
@@ -479,9 +613,7 @@ const CustomerBooking = () => {
                     onPress={() => setSelectedTime(slot.time)}
                   >
                     <Text style={getSlotTimeTextStyle(slot)}>{slot.time}</Text>
-                    {!slot.available && (
-                      <Text style={styles.slotFullLabel}>Full</Text>
-                    )}
+                    {!slot.available && <Text style={styles.slotFullLabel}>Full</Text>}
                     {slot.available && slot.remaining <= 2 && (
                       <Text style={getSlotSubLabelStyle(slot)}>
                         {slot.remaining} {slot.remaining === 1 ? 'slot' : 'slots'} left
@@ -503,7 +635,12 @@ const CustomerBooking = () => {
           </TouchableOpacity>
 
           {/* Payment Modal */}
-          <Modal visible={paymentModalVisible} animationType="slide" transparent onRequestClose={() => setPaymentModalVisible(false)}>
+          <Modal
+            visible={paymentModalVisible}
+            animationType="slide"
+            transparent
+            onRequestClose={() => setPaymentModalVisible(false)}
+          >
             <View style={styles.modalOverlay}>
               <View style={styles.modalContent}>
                 <View style={styles.modalHeader}>
@@ -512,7 +649,7 @@ const CustomerBooking = () => {
                     <Text style={styles.modalCancel}>Cancel</Text>
                   </TouchableOpacity>
                 </View>
-                {['G-cash', 'Cash'].map((method) => (
+                {['G-cash', 'Cash'].map(method => (
                   <TouchableOpacity
                     key={method}
                     style={styles.modalItem}
@@ -531,17 +668,22 @@ const CustomerBooking = () => {
       </ScrollView>
 
       {/* Reserve Bar */}
-    <View style={[styles.reservecontainer, { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom }]}>
-      <View style={styles.reserveLeft}>
-        <Text style={styles.reserveLabel}>Total</Text>
-        <Text style={styles.reservetext}>
-          ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
-        </Text>
+      <View
+        style={[
+          styles.reservecontainer,
+          { paddingBottom: insets.bottom, height: RESERVE_BAR_HEIGHT + insets.bottom },
+        ]}
+      >
+        <View style={styles.reserveLeft}>
+          <Text style={styles.reserveLabel}>Total</Text>
+          <Text style={styles.reservetext}>
+            ₱{totalPrice.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+          </Text>
+        </View>
+        <TouchableOpacity style={styles.reservebutton} onPress={handleReserve}>
+          <Text style={styles.buttonText}>Reserve</Text>
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity style={styles.reservebutton} onPress={handleReserve}>
-        <Text style={styles.buttonText}>Reserve</Text>
-      </TouchableOpacity>
-    </View>
     </SafeAreaView>
   );
 };
@@ -655,7 +797,6 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 16,
     fontWeight: '600',
-    // marginBottom: 10,
     marginTop: 4,
   },
   selectButton: {
@@ -686,11 +827,11 @@ const styles = StyleSheet.create({
     color: '#aaa',
     marginBottom: 8,
   },
-  // Calendar legend (above calendar)
   calendarLegendRow: {
     flexDirection: 'row',
     gap: 16,
     marginBottom: 8,
+    marginTop: 6,
   },
   slotsLoadingContainer: {
     flexDirection: 'row',
@@ -707,7 +848,6 @@ const styles = StyleSheet.create({
     color: '#e05252',
     marginVertical: 8,
   },
-  // Slot legend (above slot grid)
   legendRow: {
     flexDirection: 'row',
     gap: 16,
@@ -810,7 +950,7 @@ const styles = StyleSheet.create({
   },
   reservecontainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',  // LEFT: price  |  RIGHT: button
+    justifyContent: 'space-between',
     alignItems: 'center',
     width: '100%',
     backgroundColor: '#2F398A',
@@ -881,5 +1021,75 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#2F398A',
     fontWeight: '500',
+  },
+});
+
+// ── Custom day cell styles ────────────────────────────────────────────────────
+const dayStyles = StyleSheet.create({
+  cell: {
+    width: 36,
+    height: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Number styles
+  textNormal: {
+    fontSize: 14,
+    color: '#222',
+    fontWeight: '500',
+  },
+  textDisabled: {
+    fontSize: 14,
+    color: '#d0d0d0',
+  },
+  textWhite: {
+    fontSize: 14,
+    color: '#fff',
+    fontWeight: '700',
+  },
+  textRed: {
+    fontSize: 14,
+    color: '#e05252',
+    // textDecorationLine: 'line-through',
+    fontWeight: '500',
+  },
+  textGrey: {
+    fontSize: 14,
+    color: '#bbb',
+    // textDecorationLine: 'line-through',
+    fontWeight: '500',
+  },
+  // Background containers
+  bgBlue: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#2F398A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bgRed: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#fce8e8',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bgGrey: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#f0f0f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Green dot below the number
+  greenDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#22c55e',
+    marginTop: 2,
   },
 });

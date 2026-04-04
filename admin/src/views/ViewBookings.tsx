@@ -17,6 +17,7 @@ import { getAllAppointments } from "@/services/appointmentService";
 import type { Appointment, BookingTableRow } from "@/types/appointment.type";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
 import { useCalendar } from "@/hooks/useCalendar";
+import toast from "react-hot-toast";
 
 const formatDateLabel = (dateString: string): string => {
   const parsedDate = safeParseISO(dateString);
@@ -138,6 +139,7 @@ const ViewBooking: React.FC = () => {
       } catch (error) {
         console.error("Failed to fetch appointments:", error);
         setBookingsError("Failed to load bookings.");
+        toast.error("Failed to load bookings. Please try again.");
       } finally {
         setBookingsLoading(false);
       }
@@ -193,11 +195,11 @@ const ViewBooking: React.FC = () => {
 
   const askConfirmSave = (): void => {
     if (selectionMode === "dates" && selectedDates.length === 0) {
-      alert("Please click on some dates on the calendar first.");
+      toast.error("Please click on some dates on the calendar first.");
       return;
     }
     if (selectionMode === "range" && !selectionStart) {
-      alert("Please select at least a start date on the calendar.");
+      toast.error("Please select at least a start date on the calendar.");
       return;
     }
 
@@ -245,11 +247,13 @@ const ViewBooking: React.FC = () => {
         setEditingEntry(null);
         setDeleteTargetId(null);
       });
+      toast.success("Successfully removed!");
     } else if (confirmAction === "update" && editingEntry) {
       await doUpdateFromModal(editingEntry, editReason, () => {
         setUnavailableInfoModal(null);
         setEditingEntry(null);
       });
+      toast.success("Reason updated successfully.");
     }
 
     setConfirmAction(null);
@@ -464,7 +468,7 @@ const ViewBooking: React.FC = () => {
                 padding: "7px 16px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
               }}
             >
-              Store Calendar
+              Calendar
             </button>
             <button style={{
               background: "#2F398A", color: "#ffffff", border: "none",
@@ -650,7 +654,7 @@ const ViewBooking: React.FC = () => {
               display: "flex", justifyContent: "space-between", alignItems: "center",
               padding: "18px 24px", borderBottom: "1px solid #f1f5f9", flexShrink: 0,
             }}>
-              <span style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>Store Calendar</span>
+              <span style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>Calendar</span>
               <button
                 onClick={() => setShowCalendarModal(false)}
                 style={{
@@ -813,7 +817,7 @@ const ViewBooking: React.FC = () => {
                       <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem" }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
                           <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
-                            Upcoming Unavailable Dates
+                            Upcoming Events
                           </span>
                           <span style={{ fontSize: "11px", color: "#94a3b8" }}>
                             Page {safePage + 1} of {totalPages}
@@ -1026,7 +1030,7 @@ const ViewBooking: React.FC = () => {
                       }}>
                         {saving ? "Saving…" : "Save"}
                       </button>
-                      <button onClick={clearSelection} style={{
+                      <button onClick={() => { clearSelection() }} style={{
                         background: "#ffffff", color: "#374151",
                         border: "1.5px solid #e2e8f0", borderRadius: "8px",
                         padding: "8px 16px", fontSize: "13px", cursor: "pointer",

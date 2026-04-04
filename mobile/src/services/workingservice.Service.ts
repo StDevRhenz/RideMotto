@@ -11,10 +11,10 @@ import { ISelectServiceResponse,
   Service,
   // IGetAllAppointmentsRequest,
   IGetAllAppointmentsResponse,
-  IGetAvailableSlotsResponse
+  IGetAvailableSlotsResponse,
+  IUnavailableDate
 } from '../types/serviceInterface';
 
-// Helper function to filter available services only
 const filterAvailableServices = (services?: Service[]): Service[] => {
   return services?.filter(service => service.availability !== false) || [];
 };
@@ -52,7 +52,6 @@ export const getMechanics = async (): Promise<IMechanic[]> => {
     return [];
   }
 };
-
 
 export const getAvailableSlots = async (date: string): Promise<IGetAvailableSlotsResponse> => {
   try {
@@ -195,5 +194,16 @@ export const getMechanicReservations = async (mechanic_id: number): Promise<IGet
     return response;
   } catch (error: any) {
     return { message: error.message || "Network error" };
+  }
+}
+
+export const getUnavailableDates = async (): Promise<IUnavailableDate[]> => {
+  try {
+    const response = await apiFetch('/appointment/getUnavailableDates', {
+      method: 'GET',
+    });
+    return response;
+  } catch (error: any) {
+    throw new Error(error.message || "Network error");
   }
 }

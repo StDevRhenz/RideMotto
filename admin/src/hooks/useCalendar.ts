@@ -14,6 +14,7 @@ import {
   deleteUnavailableDate,
 } from "@/services/appointmentService";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
+import toast from "react-hot-toast";
 
 const safeParseISO = (dateString?: string | null): Date | null => {
   if (typeof dateString !== "string" || !dateString.trim()) return null;
@@ -95,11 +96,24 @@ export const useCalendar = (): UseCalendarReturn => {
   }, []);
 
   const clearSelection = useCallback((): void => {
+    const hasNothingToClear =
+      selectionStart === null &&
+      selectionEnd === null &&
+      selectedDates.length === 0 &&
+      !reason.trim();
+
+    if (hasNothingToClear) {
+      toast.error("No dates or reason selected!");
+      return;
+    }
+
     setSelectionStart(null);
     setSelectionEnd(null);
     setSelectedDates([]);
     setReason("");
-  }, []);
+
+    toast.success("Successfully removed!");
+  }, [selectionStart, selectionEnd, selectedDates, reason]);
 
   const doSaveUnavailable = useCallback(async (): Promise<void> => {
     setSaving(true);

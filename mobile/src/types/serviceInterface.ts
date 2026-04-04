@@ -259,3 +259,11 @@ export interface IGetAvailableSlotsResponse {
   slots: ITimeSlotAvailability[];
   error?: string;
 }
+
+export interface IUnavailableDate {
+  id: number;
+  start_date: string;
+  end_date: string;
+  reason: string | null;
+  created_at: string;
+}
