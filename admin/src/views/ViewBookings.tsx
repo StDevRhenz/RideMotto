@@ -6,22 +6,17 @@ import {
   startOfMonth,
   endOfMonth,
   eachDayOfInterval,
-  isSameDay,
   isBefore,
   isAfter,
   isWithinInterval,
   parseISO,
   isToday,
+  isSameDay,
 } from "date-fns";
 import { getAllAppointments } from "@/services/appointmentService";
-import {
-  getUnavailableDates,
-  createUnavailableDate,
-  updateUnavailableDate,
-  deleteUnavailableDate,
-} from "@/services/appointmentService";
 import type { Appointment, BookingTableRow } from "@/types/appointment.type";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
+import { useCalendar } from "@/hooks/useCalendar";
 
 const formatDateLabel = (dateString: string): string => {
   const parsedDate = safeParseISO(dateString);
@@ -34,18 +29,13 @@ const formatDateLabelLong = (dateString: string): string => {
 };
 
 const safeParseISO = (dateString?: string | null): Date | null => {
-  if (typeof dateString !== "string" || !dateString.trim()) {
-    return null;
-  }
-
+  if (typeof dateString !== "string" || !dateString.trim()) return null;
   const parsedDate = parseISO(dateString);
   return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
 };
 
 const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
-  if (entry.start_date === entry.end_date) {
-    return formatDateLabel(entry.start_date);
-  }
+  if (entry.start_date === entry.end_date) return formatDateLabel(entry.start_date);
   return `${formatDateLabel(entry.start_date)} – ${formatDateLabel(entry.end_date)}`;
 };
 
@@ -53,72 +43,49 @@ const BOOKING_PER_PAGE = 6;
 const UD_PER_PAGE = 5;
 
 const ViewBooking: React.FC = () => {
-
   const [showCalendarModal, setShowCalendarModal] = useState(false);
-
   const [searchText, setSearchText] = useState("");
   const [bookings, setBookings] = useState<BookingTableRow[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingsError, setBookingsError] = useState<string | null>(null);
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [selectionStart, setSelectionStart] = useState<Date | null>(null);
-  const [selectionEnd, setSelectionEnd] = useState<Date | null>(null);
-  const [selectedDates, setSelectedDates] = useState<Date[]>([]);
-  const [reason, setReason] = useState("");
-  const [selectionMode, setSelectionMode] = useState<"range" | "dates">("dates");
-  const [unavailableDates, setUnavailableDates] = useState<StoreUnavailableDate[]>([]);
-  const [unavailableLoading, setUnavailableLoading] = useState(false);
-  const [unavailableError, setUnavailableError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  // Pagination for bookings table
   const [bookingPage, setBookingPage] = useState(0);
-
-  // Pagination for upcoming unavailable dates table
   const [udPage, setUdPage] = useState(0);
 
   // Confirm modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "update" | null>(null);
   const [confirmMessage, setConfirmMessage] = useState("");
+  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
 
   // Unavailable day info modal
   const [unavailableInfoModal, setUnavailableInfoModal] = useState<StoreUnavailableDate | null>(null);
-
-  const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
-
-  // Edit mode inside info modal
   const [editingEntry, setEditingEntry] = useState<StoreUnavailableDate | null>(null);
   const [editReason, setEditReason] = useState("");
 
-  const loadUnavailableDates = async (): Promise<void> => {
-    setUnavailableLoading(true);
-    setUnavailableError(null);
-    try {
-      const data = await getUnavailableDates();
-      const normalizedDates = Array.isArray(data)
-        ? data.filter((entry): entry is StoreUnavailableDate => {
-            return (
-              typeof entry?.id === "number" &&
-              typeof entry?.created_at === "string" &&
-              safeParseISO(entry.start_date) !== null &&
-              safeParseISO(entry.end_date) !== null
-            );
-          })
-        : [];
-
-      if (Array.isArray(data) && normalizedDates.length !== data.length) {
-        console.warn("Some unavailable date entries were ignored because they had invalid dates.");
-      }
-
-      setUnavailableDates(normalizedDates);
-    } catch (error) {
-      console.error("Failed to fetch unavailable dates:", error);
-      setUnavailableError("Failed to load unavailable dates.");
-    } finally {
-      setUnavailableLoading(false);
-    }
-  };
+  const {
+    unavailableDates,
+    unavailableLoading,
+    unavailableError,
+    saving,
+    selectionMode,
+    selectionStart,
+    selectionEnd,
+    selectedDates,
+    reason,
+    setSelectionMode,
+    setSelectionStart,
+    setSelectionEnd,
+    setReason,
+    loadUnavailableDates,
+    doSaveUnavailable,
+    doDeleteFromModal,
+    doUpdateFromModal,
+    handleDayClick,
+    isUnavailableDay,
+    isInSelectionRange,
+    clearSelection,
+  } = useCalendar();
 
   useEffect(() => {
     const fetchBookings = async (): Promise<void> => {
@@ -193,9 +160,10 @@ const ViewBooking: React.FC = () => {
     );
   });
 
+  //pagination part
   const bookingTotalPages = Math.max(1, Math.ceil(filteredBookings.length / BOOKING_PER_PAGE));
-  const bookingSafePage = Math.min(bookingPage, bookingTotalPages - 1);
-  const pagedBookings = filteredBookings.slice(
+  const bookingSafePage   = Math.min(bookingPage, bookingTotalPages - 1);
+  const pagedBookings     = filteredBookings.slice(
     bookingSafePage * BOOKING_PER_PAGE,
     bookingSafePage * BOOKING_PER_PAGE + BOOKING_PER_PAGE
   );
@@ -203,53 +171,25 @@ const ViewBooking: React.FC = () => {
   const goToPrevMonth = (): void => setCurrentMonth(subMonths(currentMonth, 1));
   const goToNextMonth = (): void => setCurrentMonth(addMonths(currentMonth, 1));
 
-  const handleDayClick = (day: Date): void => {
-    const todayAtMidnight = new Date();
-    todayAtMidnight.setHours(0, 0, 0, 0);
-    if (isBefore(day, todayAtMidnight)) return;
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const leadingEmpties = monthStart.getDay();
 
-    const matchedEntry = unavailableDates.find((entry) => {
-      const rangeStart = safeParseISO(entry.start_date);
-      const rangeEnd   = safeParseISO(entry.end_date);
-      if (!rangeStart || !rangeEnd) return false;
-      return isWithinInterval(day, { start: rangeStart, end: rangeEnd });
-    });
-    if (matchedEntry) {
-      setUnavailableInfoModal(matchedEntry);
-      setEditingEntry(null);
-      return;
-    }
+  const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
+    const rangeStart = safeParseISO(entry.start_date);
+    const rangeEnd   = safeParseISO(entry.end_date);
+    if (!rangeStart || !rangeEnd) return false;
+    return !(isBefore(rangeEnd, monthStart) || isAfter(rangeStart, monthEnd));
+  }).length;
 
-    if (selectionMode === "dates") {
-      const alreadySelected = selectedDates.some((d) => isSameDay(d, day));
-      if (alreadySelected) {
-        setSelectedDates(selectedDates.filter((d) => !isSameDay(d, day)));
-      } else {
-        setSelectedDates([...selectedDates, day]);
-      }
-      return;
-    }
-
-    if (!selectionStart || (selectionStart && selectionEnd)) {
-      setSelectionStart(day);
-      setSelectionEnd(null);
-      return;
-    }
-
-    if (isBefore(day, selectionStart)) {
-      setSelectionEnd(selectionStart);
-      setSelectionStart(day);
-    } else {
-      setSelectionEnd(day);
-    }
-  };
-
-  const clearSelection = (): void => {
-    setSelectionStart(null);
-    setSelectionEnd(null);
-    setSelectedDates([]);
-    setReason("");
-  };
+  const upcomingUnavailableCount = unavailableDates.filter((entry) => {
+    const todayMid = new Date();
+    todayMid.setHours(0, 0, 0, 0);
+    const rangeEnd = safeParseISO(entry.end_date);
+    if (!rangeEnd) return false;
+    return !isBefore(rangeEnd, todayMid);
+  }).length;
 
   const askConfirmSave = (): void => {
     if (selectionMode === "dates" && selectedDates.length === 0) {
@@ -296,13 +236,22 @@ const ViewBooking: React.FC = () => {
 
   const handleConfirmYes = async (): Promise<void> => {
     setShowConfirmModal(false);
+
     if (confirmAction === "save") {
       await doSaveUnavailable();
-    } else if (confirmAction === "delete") {
-      await doDeleteFromModal();
-    } else if (confirmAction === "update") {
-      await doUpdateFromModal();
+    } else if (confirmAction === "delete" && deleteTargetId !== null) {
+      await doDeleteFromModal(deleteTargetId, () => {
+        setUnavailableInfoModal(null);
+        setEditingEntry(null);
+        setDeleteTargetId(null);
+      });
+    } else if (confirmAction === "update" && editingEntry) {
+      await doUpdateFromModal(editingEntry, editReason, () => {
+        setUnavailableInfoModal(null);
+        setEditingEntry(null);
+      });
     }
+
     setConfirmAction(null);
   };
 
@@ -312,114 +261,10 @@ const ViewBooking: React.FC = () => {
     setDeleteTargetId(null);
   };
 
-  const doSaveUnavailable = async (): Promise<void> => {
-    setSaving(true);
-    try {
-      if (selectionMode === "dates") {
-        const sortedDates = selectedDates.slice().sort((a, b) => a.getTime() - b.getTime());
-        for (const date of sortedDates) {
-          const dateString = format(date, "yyyy-MM-dd");
-          await createUnavailableDate(dateString, dateString, reason.trim());
-        }
-        await loadUnavailableDates();
-        clearSelection();
-        return;
-      }
-
-      const finalEndDate = selectionEnd ?? selectionStart!;
-      await createUnavailableDate(
-        format(selectionStart!, "yyyy-MM-dd"),
-        format(finalEndDate, "yyyy-MM-dd"),
-        reason.trim()
-      );
-      await loadUnavailableDates();
-      clearSelection();
-    } catch (error) {
-      console.error("Failed to save unavailable date:", error);
-      alert("Failed to save. Please try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const doDeleteFromModal = async (): Promise<void> => {
-    const targetId = deleteTargetId;
-    if (targetId === null) return;
-    try {
-      await deleteUnavailableDate(targetId);
-      await loadUnavailableDates();
-      setUnavailableInfoModal(null);
-      setEditingEntry(null);
-      setDeleteTargetId(null);
-    } catch (error) {
-      console.error("Failed to delete unavailable date:", error);
-      alert("Failed to remove. Please try again.");
-    }
-  };
-
-  const doUpdateFromModal = async (): Promise<void> => {
-    if (!editingEntry) return;
-    try {
-      const normalizedStart = safeParseISO(editingEntry.start_date);
-      const normalizedEnd   = safeParseISO(editingEntry.end_date);
-      if (!normalizedStart || !normalizedEnd) {
-        alert("This unavailable date has invalid start or end date.");
-        return;
-      }
-
-      await updateUnavailableDate(
-        editingEntry.id,
-        format(normalizedStart, "yyyy-MM-dd"),
-        format(normalizedEnd, "yyyy-MM-dd"),
-        editReason.trim()
-      );
-      await loadUnavailableDates();
-      setUnavailableInfoModal(null);
-      setEditingEntry(null);
-    } catch (error) {
-      console.error("Failed to update unavailable date:", error);
-      alert("Failed to update. Please try again.");
-    }
-  };
-
-  const isUnavailableDay = (day: Date): boolean => {
-    return unavailableDates.some((entry) => {
-      const rangeStart = safeParseISO(entry.start_date);
-      const rangeEnd   = safeParseISO(entry.end_date);
-      if (!rangeStart || !rangeEnd) return false;
-      return isWithinInterval(day, { start: rangeStart, end: rangeEnd });
-    });
-  };
-
-  const isInSelectionRange = (day: Date): boolean => {
-    if (!selectionStart || !selectionEnd) return false;
-    const rangeStart = isBefore(selectionStart, selectionEnd) ? selectionStart : selectionEnd;
-    const rangeEnd   = isAfter(selectionEnd, selectionStart)  ? selectionEnd   : selectionStart;
-    return isWithinInterval(day, { start: rangeStart, end: rangeEnd });
-  };
-
-  const monthStart     = startOfMonth(currentMonth);
-  const monthEnd       = endOfMonth(currentMonth);
-  const daysInMonth    = eachDayOfInterval({ start: monthStart, end: monthEnd });
-  const leadingEmpties = monthStart.getDay();
-  const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
-    const rangeStart = safeParseISO(entry.start_date);
-    const rangeEnd = safeParseISO(entry.end_date);
-    if (!rangeStart || !rangeEnd) return false;
-    return !(isBefore(rangeEnd, monthStart) || isAfter(rangeStart, monthEnd));
-  }).length;
-  const upcomingUnavailableCount = unavailableDates.filter((entry) => {
-    const todayMid = new Date();
-    todayMid.setHours(0, 0, 0, 0);
-    const rangeEnd = safeParseISO(entry.end_date);
-    if (!rangeEnd) return false;
-    return !isBefore(rangeEnd, todayMid);
-  }).length;
-
   return (
     <div style={{ fontFamily: "'Segoe UI', sans-serif", color: "#0f172a" }}>
 
-      {/* ── Confirm Modal ── */}
+      {/* Confirm Modal */}
       {showConfirmModal && (
         <div style={{
           position: "fixed", top: 0, left: 0,
@@ -471,7 +316,7 @@ const ViewBooking: React.FC = () => {
         </div>
       )}
 
-      {/* ── Unavailable Day Info Modal ── */}
+      {/* Unavailable Day Info Modal */}
       {unavailableInfoModal && (
         <div style={{
           position: "fixed", top: 0, left: 0,
@@ -505,10 +350,19 @@ const ViewBooking: React.FC = () => {
               {[
                 { label: "Start Date", value: formatDateLabelLong(unavailableInfoModal.start_date) },
                 { label: "End Date",   value: formatDateLabelLong(unavailableInfoModal.end_date) },
-                { label: "Created At", value: new Date(unavailableInfoModal.created_at).toLocaleString("en-PH", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) },
+                {
+                  label: "Created At",
+                  value: new Date(unavailableInfoModal.created_at).toLocaleString("en-PH", {
+                    year: "numeric", month: "short", day: "numeric",
+                    hour: "2-digit", minute: "2-digit",
+                  }),
+                },
               ].map(({ label, value }) => (
                 <div key={label}>
-                  <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em", color: "#94a3b8", marginBottom: "2px" }}>
+                  <div style={{
+                    fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
+                    letterSpacing: "0.06em", color: "#94a3b8", marginBottom: "2px",
+                  }}>
                     {label}
                   </div>
                   <div style={{ fontSize: "13px", color: "#1e293b", fontWeight: 500 }}>{value}</div>
@@ -516,8 +370,10 @@ const ViewBooking: React.FC = () => {
               ))}
 
               <div>
-                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                  letterSpacing: "0.06em", color: "#94a3b8", marginBottom: "4px" }}>
+                <div style={{
+                  fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
+                  letterSpacing: "0.06em", color: "#94a3b8", marginBottom: "4px",
+                }}>
                   Reason
                 </div>
                 {editingEntry ? (
@@ -535,7 +391,8 @@ const ViewBooking: React.FC = () => {
                   />
                 ) : (
                   <div style={{
-                    fontSize: "13px", color: unavailableInfoModal.reason ? "#1e293b" : "#94a3b8",
+                    fontSize: "13px",
+                    color: unavailableInfoModal.reason ? "#1e293b" : "#94a3b8",
                     fontStyle: unavailableInfoModal.reason ? "normal" : "italic",
                   }}>
                     {unavailableInfoModal.reason || "No reason provided"}
@@ -594,48 +451,45 @@ const ViewBooking: React.FC = () => {
         </div>
       )}
 
-      {/* ══ BOOKINGS ══ */}
+      {/*BOOKINGS*/}
       <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "1.25rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-            <span style={{ fontWeight: 700, fontSize: "15px" }}>All Bookings</span>
-            <div style={{ display: "flex", gap: "8px" }}>
-              <button
-                onClick={() => setShowCalendarModal(true)}
-                style={{
-                  background: "#eef1fb", color: "#2F398A",
-                  border: "1.5px solid #c7cef0", borderRadius: "8px",
-                  padding: "7px 16px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
-                }}
-              >
-                Store Calendar
-              </button>
-              <button style={{
-                background: "#2F398A", color: "#ffffff", border: "none",
-                borderRadius: "8px", padding: "7px 16px",
-                fontSize: "13px", fontWeight: 700, cursor: "pointer",
-              }}>
-                + New Booking
-              </button>
-            </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+          <span style={{ fontWeight: 700, fontSize: "15px" }}>All Bookings</span>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <button
+              onClick={() => setShowCalendarModal(true)}
+              style={{
+                background: "#eef1fb", color: "#2F398A",
+                border: "1.5px solid #c7cef0", borderRadius: "8px",
+                padding: "7px 16px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
+              }}
+            >
+              Store Calendar
+            </button>
+            <button style={{
+              background: "#2F398A", color: "#ffffff", border: "none",
+              borderRadius: "8px", padding: "7px 16px",
+              fontSize: "13px", fontWeight: 700, cursor: "pointer",
+            }}>
+              + New Booking
+            </button>
           </div>
+        </div>
 
-          <input
-            type="text"
-            placeholder="Search customer, mechanic, or service…"
-            value={searchText}
-            onChange={(e) => {
-              setSearchText(e.target.value);
-              setBookingPage(0);
-            }}
-            style={{
-              width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
-              padding: "8px 12px", fontSize: "14px", outline: "none",
-              marginBottom: "1rem", boxSizing: "border-box",
-            }}
-          />
+        <input
+          type="text"
+          placeholder="Search customer, mechanic, or service…"
+          value={searchText}
+          onChange={(e) => { setSearchText(e.target.value); setBookingPage(0); }}
+          style={{
+            width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
+            padding: "8px 12px", fontSize: "14px", outline: "none",
+            marginBottom: "1rem", boxSizing: "border-box",
+          }}
+        />
 
-          <div style={{ display: "flex", flexDirection: "column", height: "480px" }}>
-            <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
+        <div style={{ display: "flex", flexDirection: "column", height: "480px" }}>
+          <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
             {bookingsError && (
               <div style={{ marginBottom: "0.75rem", color: "#b91c1c", fontSize: "13px" }}>
                 {bookingsError}
@@ -724,58 +578,57 @@ const ViewBooking: React.FC = () => {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingTop: "12px", marginTop: "12px", borderTop: "1px solid #f1f5f9", flexShrink: 0 }}>
+            <button
+              onClick={() => setBookingPage((p) => Math.max(0, p - 1))}
+              disabled={bookingSafePage === 0}
+              style={{
+                background: bookingSafePage === 0 ? "#f8fafc" : "#eef1fb",
+                color: bookingSafePage === 0 ? "#cbd5e1" : "#2F398A",
+                border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                padding: "5px 12px", fontSize: "11px", fontWeight: 700,
+                cursor: bookingSafePage === 0 ? "not-allowed" : "pointer",
+              }}
+            >
+              ← Prev
+            </button>
+
+            <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
+              {Array.from({ length: bookingTotalPages }).map((_, i) => (
+                <div
+                  key={i}
+                  onClick={() => setBookingPage(i)}
+                  style={{
+                    width: i === bookingSafePage ? "18px" : "6px",
+                    height: "6px", borderRadius: "99px",
+                    background: i === bookingSafePage ? "#2F398A" : "#cbd5e1",
+                    cursor: bookingTotalPages > 1 ? "pointer" : "default",
+                    transition: "width 0.2s, background 0.2s",
+                  }}
+                />
+              ))}
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingTop: "12px", marginTop: "12px", borderTop: "1px solid #f1f5f9", flexShrink: 0 }}>
-              <button
-                onClick={() => setBookingPage((p) => Math.max(0, p - 1))}
-                disabled={bookingSafePage === 0}
-                style={{
-                  background: bookingSafePage === 0 ? "#f8fafc" : "#eef1fb",
-                  color: bookingSafePage === 0 ? "#cbd5e1" : "#2F398A",
-                  border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                  padding: "5px 12px", fontSize: "11px", fontWeight: 700,
-                  cursor: bookingSafePage === 0 ? "not-allowed" : "pointer",
-                }}
-              >
-                ← Prev
-              </button>
-
-              <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
-                {Array.from({ length: bookingTotalPages }).map((_, i) => (
-                  <div
-                    key={i}
-                    onClick={() => setBookingPage(i)}
-                    style={{
-                      width: i === bookingSafePage ? "18px" : "6px",
-                      height: "6px",
-                      borderRadius: "99px",
-                      background: i === bookingSafePage ? "#2F398A" : "#cbd5e1",
-                      cursor: bookingTotalPages > 1 ? "pointer" : "default",
-                      transition: "width 0.2s, background 0.2s",
-                    }}
-                  />
-                ))}
-              </div>
-
-              <button
-                onClick={() => setBookingPage((p) => Math.min(bookingTotalPages - 1, p + 1))}
-                disabled={bookingSafePage >= bookingTotalPages - 1}
-                style={{
-                  background: bookingSafePage >= bookingTotalPages - 1 ? "#f8fafc" : "#eef1fb",
-                  color: bookingSafePage >= bookingTotalPages - 1 ? "#cbd5e1" : "#2F398A",
-                  border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                  padding: "5px 12px", fontSize: "11px", fontWeight: 700,
-                  cursor: bookingSafePage >= bookingTotalPages - 1 ? "not-allowed" : "pointer",
-                }}
-              >
-                Next →
-              </button>
-            </div>
+            <button
+              onClick={() => setBookingPage((p) => Math.min(bookingTotalPages - 1, p + 1))}
+              disabled={bookingSafePage >= bookingTotalPages - 1}
+              style={{
+                background: bookingSafePage >= bookingTotalPages - 1 ? "#f8fafc" : "#eef1fb",
+                color: bookingSafePage >= bookingTotalPages - 1 ? "#cbd5e1" : "#2F398A",
+                border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                padding: "5px 12px", fontSize: "11px", fontWeight: 700,
+                cursor: bookingSafePage >= bookingTotalPages - 1 ? "not-allowed" : "pointer",
+              }}
+            >
+              Next →
+            </button>
           </div>
         </div>
+      </div>
 
-      {/* ══ STORE CALENDAR MODAL ══ */}
+      {/*STORE CALENDAR MODAL*/}
       {showCalendarModal && (
         <div style={{
           position: "fixed", top: 0, left: 0,
@@ -784,7 +637,6 @@ const ViewBooking: React.FC = () => {
           display: "flex", alignItems: "center", justifyContent: "center",
           zIndex: 9997, padding: "16px", boxSizing: "border-box",
         }}>
-          {/* Modal container — fixed size, flex column so header is sticky and body scrolls */}
           <div style={{
             background: "#ffffff", borderRadius: "16px",
             width: "100%", maxWidth: "900px",
@@ -793,12 +645,10 @@ const ViewBooking: React.FC = () => {
             boxShadow: "0 24px 64px rgba(0,0,0,0.2)",
             overflow: "hidden",
           }}>
-            {/* ── Sticky Modal Header ── */}
+            {/* Sticky Modal Header */}
             <div style={{
               display: "flex", justifyContent: "space-between", alignItems: "center",
-              padding: "18px 24px",
-              borderBottom: "1px solid #f1f5f9",
-              flexShrink: 0,
+              padding: "18px 24px", borderBottom: "1px solid #f1f5f9", flexShrink: 0,
             }}>
               <span style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>Store Calendar</span>
               <button
@@ -813,22 +663,15 @@ const ViewBooking: React.FC = () => {
               </button>
             </div>
 
-            {/* ── Modal Body ── */}
-            <div style={{
-              flex: 1,
-              overflow: "hidden",
-              padding: "16px 24px 20px",
-            } as React.CSSProperties}>
+            {/* Modal Body */}
+            <div style={{ flex: 1, overflow: "hidden", padding: "16px 24px 20px" } as React.CSSProperties}>
               <div className="calendar-modal-body" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem" }}>
 
-                {/* ── Left: Calendar + Upcoming Table ── */}
+                {/* Left: Calendar + Upcoming Table */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
 
                   {/* Calendar card */}
-                  <div style={{
-                    background: "#ffffff", borderRadius: "12px",
-                    border: "1px solid #f0f4f8", padding: "0.75rem",
-                  }}>
+                  <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem" }}>
                     {/* Month nav */}
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                       <button onClick={goToPrevMonth} style={{
@@ -871,7 +714,7 @@ const ViewBooking: React.FC = () => {
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
                         {Array.from({ length: leadingEmpties }).map((_, i) => <div key={"e" + i} />)}
                         {daysInMonth.map((day) => {
-                          const todayMid = new Date(); todayMid.setHours(0,0,0,0);
+                          const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
                           const isPastDay              = isBefore(day, todayMid);
                           const isTodayDay             = isToday(day);
                           const isMarkedUnavailable    = isUnavailableDay(day);
@@ -903,18 +746,21 @@ const ViewBooking: React.FC = () => {
                           return (
                             <div
                               key={day.toISOString()}
-                              onClick={() => { if (!isPastDay) handleDayClick(day); }}
+                              onClick={() => {
+                                if (!isPastDay) {
+                                  handleDayClick(day, (entry) => {
+                                    setUnavailableInfoModal(entry);
+                                    setEditingEntry(null);
+                                  });
+                                }
+                              }}
                               title={isMarkedUnavailable ? "Click to view details" : undefined}
                               style={{
                                 height: "32px",
                                 display: "flex", alignItems: "center", justifyContent: "center",
-                                borderRadius: "6px",
-                                fontSize: "11px",
+                                borderRadius: "6px", fontSize: "11px",
                                 fontWeight: (isTodayDay || isRangeStart || isRangeEnd || isIndividuallySelected) ? 700 : 500,
-                                cursor,
-                                background: bg,
-                                color: fg,
-                                border,
+                                cursor, background: bg, color: fg, border,
                                 transition: "background 0.1s",
                               }}
                             >
@@ -940,7 +786,7 @@ const ViewBooking: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* ── Upcoming Unavailable Dates Table ── */}
+                  {/* Upcoming Unavailable Dates Table */}
                   {(() => {
                     const todayMid = new Date();
                     todayMid.setHours(0, 0, 0, 0);
@@ -964,27 +810,11 @@ const ViewBooking: React.FC = () => {
                     const paged      = upcoming.slice(safePage * UD_PER_PAGE, safePage * UD_PER_PAGE + UD_PER_PAGE);
 
                     return (
-                      <div style={{
-                        background: "#ffffff", borderRadius: "12px",
-                        border: "1px solid #f0f4f8", padding: "0.75rem",
-                      }}>
-                        {/* Section Header */}
-                        <div style={{
-                          display: "flex", alignItems: "center",
-                          justifyContent: "space-between", marginBottom: "10px",
-                        }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
-                              Upcoming Unavailable Dates
-                            </span>
-                            {/* <span style={{
-                              background: "#fee2e2", color: "#991b1b",
-                              fontSize: "10px", fontWeight: 700,
-                              padding: "2px 8px", borderRadius: "99px",
-                            }}>
-                              {upcoming.length} {upcoming.length === 1 ? "entry" : "entries"}
-                            </span> */}
-                          </div>
+                      <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem" }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
+                          <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
+                            Upcoming Unavailable Dates
+                          </span>
                           <span style={{ fontSize: "11px", color: "#94a3b8" }}>
                             Page {safePage + 1} of {totalPages}
                           </span>
@@ -1024,10 +854,7 @@ const ViewBooking: React.FC = () => {
                                   </td>
                                   <td style={{ padding: "7px 10px" }}>
                                     <button
-                                      onClick={(ev) => {
-                                        ev.stopPropagation();
-                                        askConfirmDeleteFromModal(entry);
-                                      }}
+                                      onClick={(ev) => { ev.stopPropagation(); askConfirmDeleteFromModal(entry); }}
                                       style={{
                                         background: "#2F398A", color: "#eef1fb",
                                         border: "1.5px solid #2F398A", borderRadius: "6px",
@@ -1045,12 +872,7 @@ const ViewBooking: React.FC = () => {
                         </div>
 
                         {/* Pagination Controls */}
-                        <div style={{
-                          display: "flex", alignItems: "center",
-                          justifyContent: "space-between",
-                          marginTop: "10px", paddingTop: "10px",
-                          borderTop: "1px solid #f1f5f9",
-                        }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "10px", paddingTop: "10px", borderTop: "1px solid #f1f5f9" }}>
                           <button
                             onClick={() => setUdPage((p) => Math.max(0, p - 1))}
                             disabled={safePage === 0}
@@ -1065,7 +887,6 @@ const ViewBooking: React.FC = () => {
                             ← Prev
                           </button>
 
-                          {/* Page dots */}
                           <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
                             {Array.from({ length: totalPages }).map((_, i) => (
                               <div
@@ -1073,8 +894,7 @@ const ViewBooking: React.FC = () => {
                                 onClick={() => setUdPage(i)}
                                 style={{
                                   width: i === safePage ? "18px" : "6px",
-                                  height: "6px",
-                                  borderRadius: "99px",
+                                  height: "6px", borderRadius: "99px",
                                   background: i === safePage ? "#2F398A" : "#cbd5e1",
                                   cursor: totalPages > 1 ? "pointer" : "default",
                                   transition: "width 0.2s, background 0.2s",
@@ -1102,7 +922,7 @@ const ViewBooking: React.FC = () => {
                   })()}
                 </div>
 
-                {/* ── Right Panel: Form only ── */}
+                {/* Right Panel: Form only */}
                 <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
                   <div style={{
                     background: "#eef1fb", border: "1.5px solid #c7cef0",
@@ -1116,24 +936,22 @@ const ViewBooking: React.FC = () => {
                     }
                   </div>
 
-                  <div style={{
-                    background: "#f8fafc", border: "1.5px solid #e2e8f0",
-                    borderRadius: "10px", padding: "0.75rem",
-                  }}>
+                  <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: "10px", padding: "0.75rem" }}>
                     <div style={{ fontWeight: 700, fontSize: "12px", marginBottom: "8px" }}>
                       Mark Unavailable
                     </div>
 
                     <div style={{ marginBottom: "8px" }}>
-                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                        letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
+                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
                         Selection Mode
                       </div>
                       <select
                         value={selectionMode}
                         onChange={(e) => {
                           setSelectionMode(e.target.value as "dates" | "range");
-                          setSelectionStart(null); setSelectionEnd(null); setSelectedDates([]);
+                          setSelectionStart(null);
+                          setSelectionEnd(null);
+                          clearSelection();
                         }}
                         style={{
                           width: "100%", border: "1.5px solid #e2e8f0",
@@ -1153,12 +971,11 @@ const ViewBooking: React.FC = () => {
                       opacity: selectionMode === "dates" ? 0.5 : 1,
                     }}>
                       {(["Start Date", "End Date"] as const).map((label) => {
-                        const val = label === "Start Date" ? selectionStart : selectionEnd;
+                        const val    = label === "Start Date" ? selectionStart : selectionEnd;
                         const setter = label === "Start Date" ? setSelectionStart : setSelectionEnd;
                         return (
                           <div key={label}>
-                            <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                              letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
+                            <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
                               {label}
                             </div>
                             <input
@@ -1184,8 +1001,7 @@ const ViewBooking: React.FC = () => {
                     )}
 
                     <div style={{ marginBottom: "8px" }}>
-                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                        letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
+                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
                         Reason
                       </div>
                       <input
@@ -1222,10 +1038,8 @@ const ViewBooking: React.FC = () => {
 
                   <div style={{
                     background: "linear-gradient(180deg, #f8fafc 0%, #eef1fb 100%)",
-                    border: "1.5px solid #dbe3ff",
-                    borderRadius: "12px",
-                    padding: "12px",
-                    marginTop: "10px",
+                    border: "1.5px solid #dbe3ff", borderRadius: "12px",
+                    padding: "12px", marginTop: "10px",
                     boxShadow: "0 10px 24px rgba(47, 57, 138, 0.06)",
                   }}>
                     <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a", marginBottom: "6px" }}>
@@ -1234,9 +1048,9 @@ const ViewBooking: React.FC = () => {
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px" }}>
                       {[
                         { label: "This Month", value: currentMonthUnavailableCount, note: "blocked dates" },
-                        { label: "Draft", value: selectedDates.length || (selectionStart && selectionEnd ? 2 : selectionStart ? 1 : 0), note: "picked days" },
-                        { label: "Upcoming", value: upcomingUnavailableCount, note: "entries" },
-                        { label: "Mode", value: selectionMode === "dates" ? "Dots" : "Range", note: "current setup" },
+                        { label: "Draft",      value: selectedDates.length || (selectionStart && selectionEnd ? 2 : selectionStart ? 1 : 0), note: "picked days" },
+                        { label: "Upcoming",   value: upcomingUnavailableCount, note: "entries" },
+                        { label: "Mode",       value: selectionMode === "dates" ? "Dots" : "Range", note: "current setup" },
                       ].map((item) => (
                         <div key={item.label} style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "8px 10px" }}>
                           <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", fontWeight: 700, marginBottom: "3px" }}>
