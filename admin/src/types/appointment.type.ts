@@ -39,6 +39,7 @@ export type BookingTableRow = {
   service: string;
   mechanic: string;
   date: string;
+  scheduleDate?: string;
   amount: number;
   status: string;
 };
@@ -53,4 +54,13 @@ export type UnavailableEntry = {
 export interface StoreUnavailableDate extends UnavailableEntry {
   id: number;
   created_at: string;
+}
+
+export interface UpdateAppointmentPayload {
+  appointment_id: number;
+  mechanic_id?: number;
+  customer_id?: number;
+  schedule_date?: string;
+  schedule_time?: string;
+  status?: string;
 }

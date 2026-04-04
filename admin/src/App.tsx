@@ -1,4 +1,3 @@
-import React from "react";
 import MainNavigator from "./navigation/MainNavigator";
 import { Toaster } from "react-hot-toast";
 
@@ -8,6 +7,7 @@ const App = () => {
       <MainNavigator />
       <Toaster
       position="bottom-right"
+      containerStyle={{ zIndex: 9999 }}
       toastOptions={{
         style: {
           fontFamily: "system-ui, sans-serif",

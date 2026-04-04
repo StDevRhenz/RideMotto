@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   format,
   addMonths,
@@ -8,16 +8,18 @@ import {
   eachDayOfInterval,
   isBefore,
   isAfter,
-  isWithinInterval,
   parseISO,
   isToday,
   isSameDay,
 } from "date-fns";
-import { getAllAppointments } from "@/services/appointmentService";
+import { getAllAppointments, updateAppointment } from "@/services/appointmentService";
+import { deleteUnavailableDate } from "@/services/appointmentService";
 import type { Appointment, BookingTableRow } from "@/types/appointment.type";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
 import { useCalendar } from "@/hooks/useCalendar";
 import toast from "react-hot-toast";
+import { getAllUserAcc } from "@/services/userService";
+import type { User } from "@/types/user.types";
 
 const formatDateLabel = (dateString: string): string => {
   const parsedDate = safeParseISO(dateString);
@@ -35,9 +37,32 @@ const safeParseISO = (dateString?: string | null): Date | null => {
   return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
 };
 
+const formatDateForInput = (dateString?: string | null): string => {
+  const parsedDate = safeParseISO(dateString);
+  if (parsedDate) return format(parsedDate, "yyyy-MM-dd");
+  return typeof dateString === "string" ? dateString.slice(0, 10) : "";
+};
+
 const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
   if (entry.start_date === entry.end_date) return formatDateLabel(entry.start_date);
   return `${formatDateLabel(entry.start_date)} – ${formatDateLabel(entry.end_date)}`;
+};
+
+const isDateUnavailable = (dateString: string, unavailableDates: StoreUnavailableDate[]): boolean => {
+  const selectedDate = safeParseISO(dateString);
+  if (!selectedDate) return false;
+
+  return unavailableDates.some((entry) => {
+    const rangeStart = safeParseISO(entry.start_date);
+    const rangeEnd = safeParseISO(entry.end_date);
+    if (!rangeStart || !rangeEnd) return false;
+
+    return (
+      isSameDay(selectedDate, rangeStart) ||
+      isSameDay(selectedDate, rangeEnd) ||
+      (isAfter(selectedDate, rangeStart) && isBefore(selectedDate, rangeEnd))
+    );
+  });
 };
 
 const BOOKING_PER_PAGE = 6;
@@ -46,23 +71,40 @@ const UD_PER_PAGE = 5;
 const ViewBooking: React.FC = () => {
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [searchText, setSearchText] = useState("");
+  const [bookingStatusFilter, setBookingStatusFilter] = useState("All");
+  const [bookingDateFromFilter, setBookingDateFromFilter] = useState("");
+  const [bookingDateToFilter, setBookingDateToFilter] = useState("");
+  const [showBookingFilterPopover, setShowBookingFilterPopover] = useState(false);
+  const [bookingDateFromDraft, setBookingDateFromDraft] = useState("");
+  const [bookingDateToDraft, setBookingDateToDraft] = useState("");
   const [bookings, setBookings] = useState<BookingTableRow[]>([]);
+  const [appointmentsById, setAppointmentsById] = useState<Record<number, Appointment>>({});
+  const [mechanics, setMechanics] = useState<User[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingsError, setBookingsError] = useState<string | null>(null);
+  const [bookingToEdit, setBookingToEdit] = useState<BookingTableRow | null>(null);
+  const [bookingStatusDraft, setBookingStatusDraft] = useState("Pending");
+  const [bookingDateDraft, setBookingDateDraft] = useState("");
+  const [bookingTimeDraft, setBookingTimeDraft] = useState("");
+  const [bookingMechanicIdDraft, setBookingMechanicIdDraft] = useState<string>("");
+  const [bookingUpdateLoading, setBookingUpdateLoading] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [bookingPage, setBookingPage] = useState(0);
   const [udPage, setUdPage] = useState(0);
 
   // Confirm modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "update" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "bulk-delete" | "update" | null>(null);
   const [confirmMessage, setConfirmMessage] = useState("");
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
+  const [deleteTargetIds, setDeleteTargetIds] = useState<number[]>([]);
+  const [selectedUpcomingIds, setSelectedUpcomingIds] = useState<number[]>([]);
 
   // Unavailable day info modal
   const [unavailableInfoModal, setUnavailableInfoModal] = useState<StoreUnavailableDate | null>(null);
   const [editingEntry, setEditingEntry] = useState<StoreUnavailableDate | null>(null);
   const [editReason, setEditReason] = useState("");
+  const bookingFilterRef = useRef<HTMLDivElement | null>(null);
 
   const {
     unavailableDates,
@@ -130,12 +172,19 @@ const ViewBooking: React.FC = () => {
             service:  serviceNames || "No service",
             mechanic: mechanicFullName,
             date:     appointment.schedule_date || appointment.created_at || new Date().toISOString(),
+            scheduleDate: appointment.schedule_date || "",
             amount:   computedTotal,
             status:   appointment.status || "Pending",
           };
         });
 
+        const byId = appointments.reduce<Record<number, Appointment>>((acc, appointment) => {
+          acc[appointment.appointment_id] = appointment;
+          return acc;
+        }, {});
+
         setBookings(mappedBookings);
+        setAppointmentsById(byId);
       } catch (error) {
         console.error("Failed to fetch appointments:", error);
         setBookingsError("Failed to load bookings.");
@@ -152,15 +201,90 @@ const ViewBooking: React.FC = () => {
     void loadUnavailableDates();
   }, []);
 
+  useEffect(() => {
+    const fetchMechanics = async (): Promise<void> => {
+      try {
+        const response = await getAllUserAcc();
+        const accounts = Array.isArray(response?.data) ? response.data : [];
+        setMechanics(accounts.filter((user: User) => user.role === "mechanic"));
+      } catch (error) {
+        console.error("Failed to fetch mechanics:", error);
+        setMechanics([]);
+      }
+    };
+
+    void fetchMechanics();
+  }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent): void => {
+      if (!showBookingFilterPopover) return;
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (bookingFilterRef.current && !bookingFilterRef.current.contains(target)) {
+        setShowBookingFilterPopover(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [showBookingFilterPopover]);
+
   const filteredBookings = bookings.filter((booking) => {
     const query = searchText.trim().toLowerCase();
-    if (!query) return true;
-    return (
+    const matchesSearch = !query || (
       booking.customer.toLowerCase().includes(query) ||
       booking.mechanic.toLowerCase().includes(query) ||
-      booking.service.toLowerCase().includes(query)
+      booking.service.toLowerCase().includes(query) ||
+      booking.status.toLowerCase().includes(query)
     );
+
+    const matchesStatus = bookingStatusFilter === "All" || booking.status === bookingStatusFilter;
+
+    let matchesDate = true;
+    if (bookingDateFromFilter || bookingDateToFilter) {
+      const bookingDate = safeParseISO(booking.date);
+      if (!bookingDate) {
+        matchesDate = false;
+      } else {
+        const bookingDateValue = format(bookingDate, "yyyy-MM-dd");
+        if (bookingDateFromFilter && bookingDateValue < bookingDateFromFilter) matchesDate = false;
+        if (bookingDateToFilter && bookingDateValue > bookingDateToFilter) matchesDate = false;
+      }
+    }
+
+    return matchesSearch && matchesStatus && matchesDate;
   });
+
+  const hasAdvancedBookingFilters =
+    bookingStatusFilter !== "All" || bookingDateFromFilter !== "" || bookingDateToFilter !== "";
+
+  const applyBookingDateFilters = (): void => {
+    if (bookingDateFromDraft === bookingDateFromFilter && bookingDateToDraft === bookingDateToFilter) {
+      toast.error("No changes were made.");
+      return;
+    }
+
+    setBookingDateFromFilter(bookingDateFromDraft);
+    setBookingDateToFilter(bookingDateToDraft);
+    setBookingPage(0);
+    setShowBookingFilterPopover(false);
+    toast.success("Date filter applied.");
+  };
+
+  const clearBookingDateFilters = (): void => {
+    if (!bookingDateFromFilter && !bookingDateToFilter && !bookingDateFromDraft && !bookingDateToDraft) {
+      toast.error("Please select some dates on the calendar first.");
+      return;
+    }
+
+    setBookingDateFromDraft("");
+    setBookingDateToDraft("");
+    setBookingDateFromFilter("");
+    setBookingDateToFilter("");
+    setBookingPage(0);
+    toast.success("Date filter cleared.");
+  };
 
   //pagination part
   const bookingTotalPages = Math.max(1, Math.ceil(filteredBookings.length / BOOKING_PER_PAGE));
@@ -226,6 +350,19 @@ const ViewBooking: React.FC = () => {
     setConfirmMessage(`Remove "${dateLabel}" from unavailable dates?`);
     setConfirmAction("delete");
     setDeleteTargetId(entry.id);
+    setDeleteTargetIds([entry.id]);
+    setShowConfirmModal(true);
+  };
+
+  const askConfirmDeleteSelectedUpcoming = (): void => {
+    if (selectedUpcomingIds.length === 0) {
+      toast.error("Please select at least one event to delete.");
+      return;
+    }
+
+    setConfirmMessage(`Remove ${selectedUpcomingIds.length} selected upcoming event(s) from unavailable dates?`);
+    setConfirmAction("bulk-delete");
+    setDeleteTargetIds([...selectedUpcomingIds]);
     setShowConfirmModal(true);
   };
 
@@ -246,8 +383,20 @@ const ViewBooking: React.FC = () => {
         setUnavailableInfoModal(null);
         setEditingEntry(null);
         setDeleteTargetId(null);
+        setDeleteTargetIds([]);
       });
       toast.success("Successfully removed!");
+    } else if (confirmAction === "bulk-delete" && deleteTargetIds.length > 0) {
+      try {
+        await Promise.all(deleteTargetIds.map((id) => deleteUnavailableDate(id)));
+        await loadUnavailableDates();
+        setSelectedUpcomingIds([]);
+        setDeleteTargetIds([]);
+        toast.success("Selected events deleted successfully.");
+      } catch (error) {
+        console.error("Failed to delete selected upcoming events:", error);
+        toast.error("Failed to delete selected events.");
+      }
     } else if (confirmAction === "update" && editingEntry) {
       await doUpdateFromModal(editingEntry, editReason, () => {
         setUnavailableInfoModal(null);
@@ -263,7 +412,78 @@ const ViewBooking: React.FC = () => {
     setShowConfirmModal(false);
     setConfirmAction(null);
     setDeleteTargetId(null);
+    setDeleteTargetIds([]);
   };
+
+  const openBookingEditModal = (booking: BookingTableRow): void => {
+    const appointment = appointmentsById[booking.id];
+    setBookingToEdit(booking);
+    setBookingStatusDraft(booking.status || "Pending");
+    setBookingDateDraft(formatDateForInput(appointment?.schedule_date || booking.scheduleDate || booking.date));
+    setBookingTimeDraft(appointment?.schedule_time || "");
+    setBookingMechanicIdDraft(appointment?.mechanic_id != null ? String(appointment.mechanic_id) : "");
+  };
+
+  const closeBookingEditModal = (): void => {
+    setBookingToEdit(null);
+    setBookingStatusDraft("Pending");
+    setBookingDateDraft("");
+    setBookingTimeDraft("");
+    setBookingMechanicIdDraft("");
+  };
+
+  const saveBookingStatus = async (): Promise<void> => {
+    if (!bookingToEdit) return;
+
+    setBookingUpdateLoading(true);
+    try {
+      await updateAppointment({
+        appointment_id: bookingToEdit.id,
+        mechanic_id: bookingMechanicIdDraft ? Number(bookingMechanicIdDraft) : undefined,
+        status: bookingStatusDraft,
+        schedule_date: bookingDateDraft || undefined,
+        schedule_time: bookingTimeDraft || undefined,
+      });
+      setBookings((prev) => prev.map((item) => (
+        item.id === bookingToEdit.id
+          ? {
+            ...item,
+            status: bookingStatusDraft,
+            date: bookingDateDraft || item.date,
+              scheduleDate: bookingDateDraft || item.scheduleDate,
+          }
+          : item
+      )));
+      setAppointmentsById((prev) => {
+        const existing = prev[bookingToEdit.id];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [bookingToEdit.id]: {
+            ...existing,
+            mechanic_id: bookingMechanicIdDraft ? Number(bookingMechanicIdDraft) : existing.mechanic_id,
+            status: bookingStatusDraft,
+            schedule_date: bookingDateDraft || existing.schedule_date,
+            schedule_time: bookingTimeDraft || existing.schedule_time,
+          },
+        };
+      });
+      toast.success("Booking updated successfully.");
+      closeBookingEditModal();
+    } catch (error) {
+      console.error("Failed to update booking:", error);
+      toast.error("Failed to update booking status.");
+    } finally {
+      setBookingUpdateLoading(false);
+    }
+  };
+
+  const selectedAppointment = bookingToEdit ? appointmentsById[bookingToEdit.id] : undefined;
+  const selectedServices = selectedAppointment?.services ?? [];
+  const selectedServicesTotal = selectedServices.reduce((sum, service) => sum + Number(service.price || 0), 0);
+  const selectedScheduleUnavailable = bookingDateDraft
+    ? isDateUnavailable(bookingDateDraft, unavailableDates)
+    : false;
 
   return (
     <div style={{ fontFamily: "'Segoe UI', sans-serif", color: "#0f172a" }}>
@@ -284,11 +504,11 @@ const ViewBooking: React.FC = () => {
           }}>
             <div style={{
               width: "52px", height: "52px", borderRadius: "50%",
-              background: confirmAction === "delete" ? "#fee2e2" : "#eef1fb",
+              background: confirmAction === "delete" || confirmAction === "bulk-delete" ? "#fee2e2" : "#eef1fb",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: "24px", marginBottom: "16px",
             }}>
-              {confirmAction === "delete" ? "🗑️" : confirmAction === "update" ? "✏️" : "📅"}
+              {confirmAction === "delete" || confirmAction === "bulk-delete" ? "🗑️" : confirmAction === "update" ? "✏️" : "📅"}
             </div>
             <div style={{ fontWeight: 700, fontSize: "16px", marginBottom: "8px", color: "#0f172a" }}>
               Are you sure?
@@ -302,17 +522,211 @@ const ViewBooking: React.FC = () => {
             <div style={{ display: "flex", gap: "10px" }}>
               <button onClick={handleConfirmYes} style={{
                 flex: 1,
-                background: confirmAction === "delete" ? "#ef4444" : "#2F398A",
+                background: confirmAction === "delete" || confirmAction === "bulk-delete" ? "#ef4444" : "#2F398A",
                 color: "#ffffff", border: "none", borderRadius: "8px",
                 padding: "10px 0", fontWeight: 700, fontSize: "13px", cursor: "pointer",
               }}>
-                {confirmAction === "delete" ? "Yes, Remove" : confirmAction === "update" ? "Yes, Update" : "Yes, Save"}
+                {confirmAction === "delete"
+                  ? "Yes, Remove"
+                  : confirmAction === "bulk-delete"
+                    ? "Yes, Delete Selected"
+                    : confirmAction === "update"
+                      ? "Yes, Update"
+                      : "Yes, Save"}
               </button>
               <button onClick={handleConfirmNo} style={{
                 flex: 1, background: "#f1f5f9", color: "#374151",
                 border: "none", borderRadius: "8px", padding: "10px 0",
                 fontWeight: 700, fontSize: "13px", cursor: "pointer",
               }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Booking Edit Modal */}
+      {bookingToEdit && (
+        <div style={{
+          position: "fixed", top: 0, left: 0,
+          width: "100vw", height: "100vh",
+          background: "rgba(0,0,0,0.45)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: 10000,
+        }}>
+          <div style={{
+            background: "#ffffff", borderRadius: "16px",
+            padding: "24px 28px", maxWidth: "430px", width: "90%",
+            boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+          }}>
+            <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f172a", marginBottom: "14px" }}>
+              Edit Booking
+            </div>
+
+            <div style={{ display: "grid", gap: "10px", marginBottom: "18px" }}>
+              <div>
+                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "2px" }}>
+                  Booking ID
+                </div>
+                <div style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>
+                  #{bookingToEdit.id}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "2px" }}>
+                  Customer
+                </div>
+                <div style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>{bookingToEdit.customer}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "2px" }}>
+                  Mechanic
+                </div>
+                <select
+                  value={bookingMechanicIdDraft}
+                  onChange={(e) => setBookingMechanicIdDraft(e.target.value)}
+                  disabled={bookingUpdateLoading}
+                  style={{
+                    width: "100%", border: "1.5px solid #e2e8f0",
+                    borderRadius: "8px", padding: "8px 10px", fontSize: "13px",
+                    outline: "none", boxSizing: "border-box", background: "#ffffff",
+                  }}
+                >
+                  <option value="">Unassigned</option>
+                  {mechanics.map((mechanic) => (
+                    <option key={mechanic.user_id} value={mechanic.user_id}>
+                      {[mechanic.firstname, mechanic.lastname].filter(Boolean).join(" ") || `Mechanic #${mechanic.user_id}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "2px" }}>
+                  Schedule
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <input
+                    type="date"
+                    value={bookingDateDraft}
+                    onChange={(e) => setBookingDateDraft(e.target.value)}
+                    disabled={bookingUpdateLoading}
+                    style={{
+                      width: "100%", border: selectedScheduleUnavailable ? "1.5px solid #ef4444" : "1.5px solid #e2e8f0",
+                      borderRadius: "8px", padding: "7px 8px", fontSize: "12px",
+                      outline: "none", boxSizing: "border-box",
+                      background: selectedScheduleUnavailable ? "#fee2e2" : "#ffffff",
+                      color: selectedScheduleUnavailable ? "#991b1b" : "#0f172a",
+                    }}
+                  />
+                  <input
+                    type="time"
+                    value={bookingTimeDraft}
+                    onChange={(e) => setBookingTimeDraft(e.target.value)}
+                    disabled={bookingUpdateLoading}
+                    style={{
+                      width: "100%", border: "1.5px solid #e2e8f0",
+                      borderRadius: "8px", padding: "7px 8px", fontSize: "12px",
+                      outline: "none", boxSizing: "border-box", background: "#ffffff",
+                    }}
+                  />
+                </div>
+                {selectedScheduleUnavailable && (
+                  <div style={{ marginTop: "6px", fontSize: "11px", color: "#b91c1c", fontWeight: 700 }}>
+                    Date is not available
+                  </div>
+                )}
+              </div>
+
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "10px" }}>
+                <div style={{ fontSize: "11px", fontWeight: 800, color: "#0f172a", marginBottom: "8px" }}>
+                  Service Breakdown
+                </div>
+                {selectedServices.length > 0 ? (
+                  <div style={{ display: "grid", gap: "6px" }}>
+                    {selectedServices.map((service, idx) => (
+                      <div
+                        key={service.appointment_service_id ?? `${service.service_id}-${idx}`}
+                        style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "12px", color: "#334155" }}
+                      >
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {service.service_name || `Service ${idx + 1}`}
+                        </span>
+                        <span style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                          ₱{Number(service.price || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: "12px", color: "#64748b" }}>{bookingToEdit.service}</div>
+                )}
+              </div>
+
+              <div style={{ background: "#eef1fb", border: "1px solid #d5dcfa", borderRadius: "10px", padding: "10px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "#334155" }}>
+                  <span>Services Total</span>
+                  <span style={{ fontWeight: 700 }}>
+                    ₱{Number(selectedServicesTotal).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#0f172a", marginTop: "6px" }}>
+                  <span style={{ fontWeight: 700 }}>Booking Total Amount</span>
+                  <span style={{ fontWeight: 800 }}>
+                    ₱{Number(bookingToEdit.amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "2px" }}>
+                  Status
+                </div>
+                <select
+                  value={bookingStatusDraft}
+                  onChange={(e) => setBookingStatusDraft(e.target.value)}
+                  disabled={bookingUpdateLoading}
+                  style={{
+                    width: "100%", border: "1.5px solid #e2e8f0",
+                    borderRadius: "8px", padding: "8px 10px", fontSize: "13px",
+                    outline: "none", boxSizing: "border-box", background: "#ffffff",
+                  }}
+                >
+                  <option value="Pending">Pending</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                  <option value="Missed">Missed</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <button
+                onClick={saveBookingStatus}
+                disabled={bookingUpdateLoading || selectedScheduleUnavailable || !bookingDateDraft}
+                style={{
+                  flex: 1,
+                  background: bookingUpdateLoading || selectedScheduleUnavailable || !bookingDateDraft ? "#93a3d4" : "#2F398A",
+                  color: "#ffffff", border: "none", borderRadius: "8px",
+                  padding: "10px 0", fontWeight: 700, fontSize: "13px",
+                  cursor: bookingUpdateLoading || selectedScheduleUnavailable || !bookingDateDraft ? "not-allowed" : "pointer",
+                }}
+              >
+                {bookingUpdateLoading ? "Saving..." : "Save"}
+              </button>
+              <button
+                onClick={closeBookingEditModal}
+                disabled={bookingUpdateLoading}
+                style={{
+                  flex: 1,
+                  background: "#f1f5f9", color: "#374151",
+                  border: "none", borderRadius: "8px", padding: "10px 0",
+                  fontWeight: 700, fontSize: "13px",
+                  cursor: bookingUpdateLoading ? "not-allowed" : "pointer",
+                }}
+              >
                 Cancel
               </button>
             </div>
@@ -456,10 +870,11 @@ const ViewBooking: React.FC = () => {
       )}
 
       {/*BOOKINGS*/}
+      {/* HEADER TOP */}
       <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "1.25rem" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
-          <span style={{ fontWeight: 700, fontSize: "15px" }}>All Bookings</span>
-          <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "12px", flexWrap: "wrap" }}>
+          <span style={{ fontWeight: 700, fontSize: "15px" }}>Appointments</span>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap", position: "relative" }}>
             <button
               onClick={() => setShowCalendarModal(true)}
               style={{
@@ -468,8 +883,126 @@ const ViewBooking: React.FC = () => {
                 padding: "7px 16px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
               }}
             >
-              Calendar
+              Events
             </button>
+            <div ref={bookingFilterRef} style={{ position: "relative" }}>
+              <button
+                onClick={() => {
+                  setBookingDateFromDraft(bookingDateFromFilter);
+                  setBookingDateToDraft(bookingDateToFilter);
+                  setShowBookingFilterPopover((prev) => !prev);
+                }}
+                style={{
+                  background: showBookingFilterPopover || hasAdvancedBookingFilters ? "#eef1fb" : "#ffffff",
+                  color: "#2F398A",
+                  border: "1.5px solid #c7cef0",
+                  borderRadius: "8px",
+                  padding: "7px 16px",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <span>Filter</span>
+                {(bookingDateFromFilter || bookingDateToFilter) && (
+                  <span style={{ width: "8px", height: "8px", borderRadius: "999px", background: "#2F398A", display: "inline-block" }} />
+                )}
+              </button>
+
+              {showBookingFilterPopover && (
+                <div style={{
+                  position: "absolute",
+                  right: 0,
+                  top: "calc(100% + 10px)",
+                  width: "280px",
+                  background: "#ffffff",
+                  border: "1.5px solid #e2e8f0",
+                  borderRadius: "14px",
+                  boxShadow: "0 18px 40px rgba(15, 23, 42, 0.12)",
+                  padding: "12px",
+                  zIndex: 10001,
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
+                    <div>
+                      <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>Date Filter</div>
+                      <div style={{ fontSize: "10px", color: "#64748b" }}>Show bookings inside a date range</div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gap: "10px" }}>
+                    <div>
+                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "4px" }}>
+                        From
+                      </div>
+                      <input
+                        type="date"
+                        value={bookingDateFromDraft}
+                        onChange={(e) => setBookingDateFromDraft(e.target.value)}
+                        style={{
+                          width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
+                          padding: "8px 10px", fontSize: "13px", outline: "none",
+                          boxSizing: "border-box", background: "#ffffff",
+                        }}
+                      />
+                    </div>
+
+                    <div>
+                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "4px" }}>
+                        To
+                      </div>
+                      <input
+                        type="date"
+                        value={bookingDateToDraft}
+                        onChange={(e) => setBookingDateToDraft(e.target.value)}
+                        style={{
+                          width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
+                          padding: "8px 10px", fontSize: "13px", outline: "none",
+                          boxSizing: "border-box", background: "#ffffff",
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", gap: "8px", marginTop: "2px" }}>
+                      <button
+                        onClick={applyBookingDateFilters}
+                        style={{
+                          flex: 1,
+                          background: "#2F398A",
+                          color: "#ffffff",
+                          border: "none",
+                          borderRadius: "8px",
+                          padding: "8px 0",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Apply
+                      </button>
+                      <button
+                        onClick={clearBookingDateFilters}
+                        style={{
+                          flex: 1,
+                          background: "#f8fafc",
+                          color: "#334155",
+                          border: "1.5px solid #e2e8f0",
+                          borderRadius: "8px",
+                          padding: "8px 0",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
             <button style={{
               background: "#2F398A", color: "#ffffff", border: "none",
               borderRadius: "8px", padding: "7px 16px",
@@ -480,9 +1013,8 @@ const ViewBooking: React.FC = () => {
           </div>
         </div>
 
-        <input
-          type="text"
-          placeholder="Search customer, mechanic, or service…"
+        <input type="text"
+          placeholder="Search customer, mechanic, service, or status…"
           value={searchText}
           onChange={(e) => { setSearchText(e.target.value); setBookingPage(0); }}
           style={{
@@ -492,6 +1024,83 @@ const ViewBooking: React.FC = () => {
           }}
         />
 
+        <div style={{ marginBottom: "0.75rem" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", borderBottom: "1.5px solid #e2e8f0", width: "100%", paddingBottom: "2px" }}>
+            {[
+              "All",
+              "Pending",
+              "Confirmed",
+              "Ongoing",
+              "Completed",
+              "Cancelled",
+              "Missed",
+            ].map((status) => {
+              const isActive = bookingStatusFilter === status;
+              return (
+                <button
+                  key={status}
+                  onClick={() => { setBookingStatusFilter(status); setBookingPage(0); }}
+                  style={{
+                    background: "transparent",
+                    color: isActive ? "#2F398A" : "#475569",
+                    border: "none",
+                    borderBottom: isActive ? "3px solid #2F398A" : "3px solid transparent",
+                    borderRadius: "0",
+                    padding: "10px 2px 9px",
+                    fontSize: "12px",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    marginBottom: "-2px",
+                  }}
+                >
+                  <span style={{ width: "7px", height: "7px", borderRadius: "999px", background: isActive ? "#2F398A" : "#cbd5e1", display: "inline-block" }} />
+                  {status}
+                </button>
+              );
+            })}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "0.65rem", flexWrap: "wrap" }}>
+            <div style={{ fontSize: "12px", color: "#64748b" }}>
+              {filteredBookings.length} booking(s) shown
+            </div>
+            <div style={{ fontSize: "12px", color: "#64748b" }}>
+              Active filter: {bookingStatusFilter}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "1rem", flexWrap: "wrap" }}>
+          <div style={{ fontSize: "12px", color: "#64748b" }}>
+            Showing {filteredBookings.length} of {bookings.length} booking(s)
+          </div>
+          {/* <button
+            onClick={() => {
+              setSearchText("");
+              setBookingStatusFilter("All");
+              setBookingDateFromFilter("");
+              setBookingDateToFilter("");
+              setBookingPage(0);
+            }}
+            disabled={!searchText && !hasAdvancedBookingFilters}
+            style={{
+              background: !searchText && !hasAdvancedBookingFilters ? "#f8fafc" : "#eef1fb",
+              color: !searchText && !hasAdvancedBookingFilters ? "#cbd5e1" : "#2F398A",
+              border: "1.5px solid #e2e8f0", borderRadius: "8px",
+              padding: "7px 14px", fontSize: "12px", fontWeight: 700,
+              cursor: !searchText && !hasAdvancedBookingFilters ? "not-allowed" : "pointer",
+            }}
+          >
+            Clear Filters
+          </button> */}
+        </div>
+
+        {/* TABLE PART */}
         <div style={{ display: "flex", flexDirection: "column", height: "480px" }}>
           <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
             {bookingsError && (
@@ -502,13 +1111,30 @@ const ViewBooking: React.FC = () => {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  {["ID", "Customer", "Service", "Mechanic", "Date", "Amount", "Status", "Action"].map((h) => (
-                    <th key={h} style={{
-                      padding: "10px 12px", fontSize: "11px", fontWeight: 700,
-                      textTransform: "uppercase", letterSpacing: "0.05em",
-                      color: "#94a3b8", textAlign: "left",
-                    }}>{h}</th>
-                  ))}
+                  {/* <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    ID
+                  </th> */}
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Customer
+                  </th>
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Service
+                  </th>
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Mechanic
+                  </th>
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Date
+                  </th>
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Amount
+                  </th>
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Status
+                  </th>
+                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -518,7 +1144,7 @@ const ViewBooking: React.FC = () => {
                 {!bookingsLoading && filteredBookings.length === 0 && (
                   <tr><td colSpan={8} style={{ textAlign: "center", padding: "2rem", color: "#94a3b8" }}>No results found.</td></tr>
                 )}
-                {!bookingsLoading && pagedBookings.map((booking, rowIndex) => {
+                {!bookingsLoading && pagedBookings.map((booking) => {
                   const statusMap: Record<string, { bg: string; color: string }> = {
                     Pending:   { bg: "#fef9c3", color: "#854d0e" },
                     Confirmed: { bg: "#e0e7ff", color: "#3730a3" },
@@ -533,9 +1159,9 @@ const ViewBooking: React.FC = () => {
                   const initials = booking.customer.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
                   return (
                     <tr key={booking.id} style={{ borderBottom: "1px solid #f8fafc" }}>
-                      <td style={{ padding: "12px", color: "#94a3b8", fontSize: "12px", fontWeight: 700 }}>
+                      {/* <td style={{ padding: "12px", color: "#94a3b8", fontSize: "12px", fontWeight: 700 }}>
                         FR{String(bookingSafePage * BOOKING_PER_PAGE + rowIndex + 1).padStart(3, "0")}
-                      </td>
+                      </td> */}
                       <td style={{ padding: "12px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <div style={{
@@ -568,13 +1194,16 @@ const ViewBooking: React.FC = () => {
                         </span>
                       </td>
                       <td style={{ padding: "12px" }}>
-                        <button style={{
+                        <button
+                          onClick={() => openBookingEditModal(booking)}
+                          style={{
                           background: "#f1f5f9", color: "#374151",
                           border: "1.5px solid #e2e8f0", borderRadius: "6px",
                           padding: "4px 10px", fontSize: "11px", fontWeight: 700,
                           cursor: "pointer", whiteSpace: "nowrap",
-                        }}>
-                          View
+                        }}
+                        >
+                          Edit
                         </button>
                       </td>
                     </tr>
@@ -812,38 +1441,97 @@ const ViewBooking: React.FC = () => {
                     const totalPages = Math.ceil(upcoming.length / UD_PER_PAGE);
                     const safePage   = Math.min(udPage, totalPages - 1);
                     const paged      = upcoming.slice(safePage * UD_PER_PAGE, safePage * UD_PER_PAGE + UD_PER_PAGE);
+                    const pageIds    = paged.map((entry) => entry.id);
+                    const allPageSelected = paged.length > 0 && paged.every((entry) => selectedUpcomingIds.includes(entry.id));
 
                     return (
                       <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem" }}>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "10px", flexWrap: "wrap" }}>
                           <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
                             Upcoming Events
                           </span>
-                          <span style={{ fontSize: "11px", color: "#94a3b8" }}>
-                            Page {safePage + 1} of {totalPages}
-                          </span>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            {selectedUpcomingIds.length > 0 && (
+                              <button
+                                onClick={askConfirmDeleteSelectedUpcoming}
+                                style={{
+                                  background: "#fee2e2",
+                                  color: "#991b1b",
+                                  border: "1.5px solid #fca5a5",
+                                  borderRadius: "8px",
+                                  padding: "6px 12px",
+                                  fontSize: "11px",
+                                  fontWeight: 800,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Delete Selected ({selectedUpcomingIds.length})
+                              </button>
+                            )}
+                            <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                              Page {safePage + 1} of {totalPages}
+                            </span>
+                          </div>
                         </div>
 
                         <div style={{ height: "235px", overflowY: "auto", overflowX: "auto" }}>
                           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                             <thead>
                               <tr style={{ borderBottom: "1.5px solid #f1f5f9" }}>
-                                {["Start Date", "End Date", "Reason", "Created", "Action"].map((h) => (
-                                  <th key={h} style={{
-                                    padding: "6px 10px", fontSize: "10px", fontWeight: 700,
-                                    textTransform: "uppercase", letterSpacing: "0.05em",
-                                    color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap",
-                                  }}>{h}</th>
-                                ))}
+                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={allPageSelected}
+                                    onChange={() => {
+                                      setSelectedUpcomingIds((prev) => (
+                                        allPageSelected
+                                          ? prev.filter((id) => !pageIds.includes(id))
+                                          : Array.from(new Set([...prev, ...pageIds]))
+                                      ));
+                                    }}
+                                    style={{ cursor: "pointer" }}
+                                  />
+                                </th>
+                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
+                                  Start Date
+                                </th>
+                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
+                                  End Date
+                                </th>
+                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
+                                  Reason
+                                </th>
+                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
+                                  Created
+                                </th>
                               </tr>
                             </thead>
                             <tbody>
                               {paged.map((entry) => (
                                 <tr
                                   key={entry.id}
-                                  style={{ borderBottom: "1px solid #f8fafc", cursor: "pointer" }}
+                                  style={{
+                                    borderBottom: "1px solid #f8fafc",
+                                    cursor: "pointer",
+                                    background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#ffffff",
+                                  }}
                                   onClick={() => { setUnavailableInfoModal(entry); setEditingEntry(null); }}
                                 >
+                                  <td style={{ padding: "7px 10px", width: "34px" }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={selectedUpcomingIds.includes(entry.id)}
+                                      onClick={(ev) => ev.stopPropagation()}
+                                      onChange={() => {
+                                        setSelectedUpcomingIds((prev) => (
+                                          prev.includes(entry.id)
+                                            ? prev.filter((id) => id !== entry.id)
+                                            : [...prev, entry.id]
+                                        ));
+                                      }}
+                                      style={{ cursor: "pointer" }}
+                                    />
+                                  </td>
                                   <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
                                     {formatDateLabel(entry.start_date)}
                                   </td>
@@ -855,19 +1543,6 @@ const ViewBooking: React.FC = () => {
                                   </td>
                                   <td style={{ padding: "7px 10px", color: "#94a3b8", whiteSpace: "nowrap" }}>
                                     {new Date(entry.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}
-                                  </td>
-                                  <td style={{ padding: "7px 10px" }}>
-                                    <button
-                                      onClick={(ev) => { ev.stopPropagation(); askConfirmDeleteFromModal(entry); }}
-                                      style={{
-                                        background: "#2F398A", color: "#eef1fb",
-                                        border: "1.5px solid #2F398A", borderRadius: "6px",
-                                        padding: "3px 8px", fontSize: "11px",
-                                        fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap",
-                                      }}
-                                    >
-                                      Delete
-                                    </button>
                                   </td>
                                 </tr>
                               ))}

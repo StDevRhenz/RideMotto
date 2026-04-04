@@ -1,5 +1,5 @@
 import { apiFetch } from '../config/api';
-import type { StoreUnavailableDate } from '../types/appointment.type';
+import type { StoreUnavailableDate, UpdateAppointmentPayload } from '../types/appointment.type';
 
 export const getAllAppointments = async () => {
   const result = await apiFetch('/appointment/getAllAppointments', {
@@ -8,10 +8,11 @@ export const getAllAppointments = async () => {
   return result;
 };
 
-export const updateAppointment = async (appointment_id: number, status: string) => {
+
+export const updateAppointment = async (payload: UpdateAppointmentPayload) => {
   const result = await apiFetch('/appointment/updateAppointment', {
     method: 'POST',
-    body: JSON.stringify({ appointment_id, status }),
+    body: JSON.stringify(payload),
     headers: { 'Content-Type': 'application/json' },
   });
   return result;
