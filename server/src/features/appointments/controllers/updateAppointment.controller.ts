@@ -9,7 +9,7 @@ import { updateAppointmentService, updateUnavailableDateService } from "../servi
 
 export const updateAppointmentController = async (req: Request, res: Response) => {
   try {
-    const { appointment_id, mechanic_id, customer_id, schedule_date, schedule_time, status } = req.body;
+    const { appointment_id, mechanic_id, customer_id, schedule_date, schedule_time, status, payment_status } = req.body;
 
     const result = await updateAppointmentService(appointment_id, {
       appointment_id,
@@ -18,6 +18,7 @@ export const updateAppointmentController = async (req: Request, res: Response) =
       schedule_date,
       schedule_time,
       status,
+      payment_status,
     });
 
     return res.status(200).json(result);

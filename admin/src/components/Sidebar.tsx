@@ -90,7 +90,7 @@ const Sidebar: React.FC = () => {
         })}
       </div>
 
-      <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
+      {/* <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
         <hr style={{ border: "1px solid #e0e0e0", margin: "20px 0 10px 0" }} />
         <span
           onClick={handleLogout}
@@ -106,7 +106,7 @@ const Sidebar: React.FC = () => {
           <img src={Logout} alt="Logout" style={{ width: 20, height: 20 }} />
           Logout
         </span>
-      </div>
+      </div> */}
 
     </nav>
   )

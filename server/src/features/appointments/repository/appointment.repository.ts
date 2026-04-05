@@ -276,26 +276,46 @@ export const requestCancellationRepository = async (data: IRequestCancellationRe
 
 export const updateAppointmentRepository = async (appointmentData: IUpdateAppointmentRequest): Promise<IUpdateAppointmentResponse> => {
   try {
+    const hasMechanicId = Object.prototype.hasOwnProperty.call(appointmentData, "mechanic_id");
+
     const query = `
-      UPDATE appointments
-      SET
-        mechanic_id   = COALESCE($1, mechanic_id),
-        customer_id   = COALESCE($2, customer_id),
-        schedule_date = COALESCE($3, schedule_date),
-        schedule_time = COALESCE($4, schedule_time),
-        status        = COALESCE($5, status),
-        updated_at    = NOW()
-      WHERE appointment_id = $6
-      RETURNING *;
+      WITH updated_appointment AS (
+        UPDATE appointments
+        SET
+          mechanic_id   = CASE WHEN $1::boolean THEN $2::int ELSE mechanic_id END,
+          customer_id   = COALESCE($3, customer_id),
+          schedule_date = COALESCE($4, schedule_date),
+          schedule_time = COALESCE($5, schedule_time),
+          status        = COALESCE($6, status),
+          updated_at    = NOW()
+        WHERE appointment_id = $7
+        RETURNING *
+      ),
+      updated_payment AS (
+        UPDATE service_payments
+        SET
+          payment_status = COALESCE($8, payment_status)
+        WHERE appointment_id = $7
+        RETURNING appointment_id
+      )
+      SELECT
+        ua.*,
+        sp.payment_status
+      FROM updated_appointment ua
+      LEFT JOIN updated_payment up ON up.appointment_id = ua.appointment_id
+      LEFT JOIN service_payments sp ON sp.appointment_id = ua.appointment_id
+      LIMIT 1;
     `;
 
     const values = [
-      appointmentData.mechanic_id   ?? null,
+      hasMechanicId,
+      appointmentData.mechanic_id ?? null,
       appointmentData.customer_id   ?? null,
       appointmentData.schedule_date ?? null,
       appointmentData.schedule_time ?? null,
       appointmentData.status        ?? null,
       appointmentData.appointment_id,
+      appointmentData.payment_status ?? null,
     ];
 
     const result = await pool.query(query, values);

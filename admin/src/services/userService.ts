@@ -1,10 +1,22 @@
-// Remove this for axios
 import { apiFetch } from '../config/api';
+import type { GetAllUsersAccountResponse } from '@/types/user.types';
 
 export const getAllUserAcc = async () => {
   const accounts = await apiFetch('/auth/getAllUsersAccount',
     { method: 'POST' });
   return accounts;
+};
+
+export const getAllUserAccv2 = async (): Promise<GetAllUsersAccountResponse> => {
+  const accounts = await apiFetch('/auth/getAllUsersAccount', {
+    method: 'POST',
+  }) as GetAllUsersAccountResponse;
+  console.log('Hyacinth:', accounts.data);
+
+  return {
+    message: accounts?.message ?? 'User accounts retrieved successfully',
+    data: Array.isArray(accounts?.data) ? accounts.data : [],
+  };
 };
 
 // export const updateUserRole = async (userId: number, newRole: string) => {

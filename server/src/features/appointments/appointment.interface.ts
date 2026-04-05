@@ -76,11 +76,12 @@ export interface IRequestCancellationResponse{
 
 export interface IUpdateAppointmentRequest {
   appointment_id: number;
-  mechanic_id?: number;
+  mechanic_id?: number | null;
   customer_id?: number;
   schedule_date?: string;
   schedule_time?: string;
   status?: string;
+  payment_status?: string;
 }
 
 export interface IUpdateAppointmentResponse {
@@ -90,6 +91,7 @@ export interface IUpdateAppointmentResponse {
   schedule_date: string;
   schedule_time: string;
   status: string;
+  payment_status?: string;
   created_at: string;
   updated_at: string;
   error?: string;

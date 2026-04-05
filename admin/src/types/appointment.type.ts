@@ -58,9 +58,10 @@ export interface StoreUnavailableDate extends UnavailableEntry {
 
 export interface UpdateAppointmentPayload {
   appointment_id: number;
-  mechanic_id?: number;
+  mechanic_id?: number | null;
   customer_id?: number;
   schedule_date?: string;
   schedule_time?: string;
   status?: string;
+  payment_status?: string;
 }
