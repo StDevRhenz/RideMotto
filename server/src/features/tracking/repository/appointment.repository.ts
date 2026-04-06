@@ -7,6 +7,15 @@ export async function requestAssistanceToDb(data: AssistanceRequest) {
   try {
     await client.query("BEGIN");
 
+    // ✅ Prevent double booking: auto-cancel any previous "requesting" rows for this customer
+    await client.query(
+      `UPDATE tracking
+       SET status = 'Cancelled', updated_at = NOW()
+       WHERE customer_id = $1
+         AND status = 'requesting'`,
+      [data.customer_id]
+    );
+
     const insertQuery = `
       INSERT INTO tracking (
         customer_id, customer_lat, customer_long,

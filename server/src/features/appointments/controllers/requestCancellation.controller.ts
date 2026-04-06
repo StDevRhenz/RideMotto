@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { IRequestCancellationRequest } from "../appointment.interface";
-import { requestCancellationService } from "../services/requestCancellation.service";
+import { deleteUnavailableDateService, requestCancellationService } from "../services/requestCancellation.service";
 import { IrefreshTokenRequest } from "../../auth/auth.interface";
 
 //LESS SECURITY
@@ -27,7 +27,19 @@ export const requestCancellationController = async (req: Request, res: Response)
   }
 };
 
+export const deleteUnavailableDateController = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const deleted = await deleteUnavailableDateService(Number(id));
 
+    return res.status(200).json({
+      message: "Unavailable date deleted successfully",
+      data: deleted,
+    });
+  } catch (error: any) {
+    return res.status(400).json({ message: error.message });
+  }
+};
 
 
 

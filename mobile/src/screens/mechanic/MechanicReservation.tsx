@@ -1,22 +1,16 @@
 import {
-  StyleSheet,
-  Text,
-  View,
-  TouchableOpacity,
-  ScrollView,
-  ActivityIndicator,
-  Modal,
-  Image,
-  RefreshControl,
+  StyleSheet, Text, View, TouchableOpacity,
+  ScrollView, ActivityIndicator, Modal, RefreshControl,
 } from 'react-native';
 import React, { useState, useEffect } from 'react';
 import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAllAppointments } from '../../services/workingservice.Service';
+import { getMechanicReservations } from '../../services/workingservice.Service'; // ← updated
 import { Appointment } from '../../types/serviceInterface';
 import { useAuthStore } from '../../store/useAuthStore';
+
 const MechanicReservation = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
@@ -39,142 +33,77 @@ const MechanicReservation = () => {
 
   const formatDate = (raw: string) => {
     return new Date(raw).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
+      month: 'short', day: 'numeric', year: 'numeric',
     });
   };
 
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-
-      try {
-        const response = await getAllAppointments();
-        // console.log('Current mechanic ID:', Number(user?.user_id));
-
-        if (response.appointment) {
-          // Filter only appointments assigned to this mechanic
-          const filtered = response.appointment.filter(
-            (appt) => appt.mechanic_id === Number(user?.user_id)
-          );
-
-          console.log('Filtered appointments:', filtered); // ✅ Debug check
-          setAppointments(filtered);
-        } else {
-          setAppointments([]);
-          setError(response.error || 'No appointments found');
-        }
-
-    } catch (error) {
-      console.log("Refresh error:", error);
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  // Fetch appointments on mount
-  useEffect(() => {
   const fetchAppointments = async () => {
-    setLoading(true);
     try {
-      const response = await getAllAppointments();
-      // console.log('Current mechanic ID:', Number(user?.user_id));
-
+      const response = await getMechanicReservations(Number(user?.user_id)); // ← updated
       if (response.appointment) {
-        // Filter only appointments assigned to this mechanic
-        const filtered = response.appointment.filter(
-          (appt) => appt.mechanic_id === Number(user?.user_id)
-        );
-
-        console.log('Filtered appointments:', filtered); // ✅ Debug check
-        setAppointments(filtered);
+        setAppointments(response.appointment);
+        setError('');
       } else {
         setAppointments([]);
         setError(response.error || 'No appointments found');
       }
     } catch (err: any) {
-      console.log('Fetch error:', err);
       setError(err.message || 'Failed to fetch appointments');
-    } finally {
-      setLoading(false);
     }
   };
 
-  if (user?.user_id) {
-    fetchAppointments();
-  }
-}, [user?.user_id]);
+  useEffect(() => {
+    if (user?.user_id) {
+      setLoading(true);
+      fetchAppointments().finally(() => setLoading(false));
+    }
+  }, [user?.user_id]);
 
-  // Filtering + sorting logic
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchAppointments();
+    setRefreshing(false);
+  };
+
   const getFilteredAppointments = () => {
     const today = new Date();
-
-    const filtered = appointments.filter((item) => {
-      const apptDate = new Date(item.schedule_date);
-
-      //  Only keep confirmed or ongoing appointments
-      if (item.status !== 'Confirmed' && item.status !== 'Ongoing') return false;
-
-      if (filterStatus === 'Today') {
-        return apptDate.toDateString() === today.toDateString();
-      }
-      if (filterStatus === 'Week') {
-        const weekAhead = new Date();
-        weekAhead.setDate(today.getDate() + 7);
-        return apptDate >= today && apptDate <= weekAhead;
-      }
-      if (filterStatus === 'Month') {
-        return (
-          apptDate.getMonth() === today.getMonth() &&
-          apptDate.getFullYear() === today.getFullYear()
-        );
-      }
-      return true; // "All"
-    });
-
-    //  Sort by soonest date/time first
-    return filtered.sort(
-      (a, b) => new Date(a.schedule_date).getTime() - new Date(b.schedule_date).getTime()
-    );
+    return appointments
+      .filter((item) => {
+        const apptDate = new Date(item.schedule_date);
+        if (item.status !== 'Confirmed' && item.status !== 'Ongoing') return false;
+        if (filterStatus === 'Today') return apptDate.toDateString() === today.toDateString();
+        if (filterStatus === 'Week') {
+          const weekAhead = new Date();
+          weekAhead.setDate(today.getDate() + 7);
+          return apptDate >= today && apptDate <= weekAhead;
+        }
+        if (filterStatus === 'Month') {
+          return apptDate.getMonth() === today.getMonth() &&
+                 apptDate.getFullYear() === today.getFullYear();
+        }
+        return true;
+      })
+      .sort((a, b) => new Date(a.schedule_date).getTime() - new Date(b.schedule_date).getTime());
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-        />
-      }
+      <ScrollView
+        style={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <Text style={styles.header}>Pending Jobs</Text>
 
-        {/* Filter Buttons */}
         <View style={styles.filterContainer}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filterScroll}
-            contentContainerStyle={styles.filterScrollContent}
-          >
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll} contentContainerStyle={styles.filterScrollContent}>
             {['All', 'Today', 'Week', 'Month'].map((status) => (
               <TouchableOpacity
-                key={status}
-                activeOpacity={0.8}
-                style={[
-                  styles.filterButton,
-                  filterStatus === status && styles.filterButtonActive
-                ]}
+                key={status} activeOpacity={0.8}
+                style={[styles.filterButton, filterStatus === status && styles.filterButtonActive]}
                 onPress={() => setFilterStatus(status)}
               >
-                <Text
-                  style={[
-                    styles.filterText,
-                    filterStatus === status && styles.filterTextActive
-                  ]}
-                >
+                <Text style={[styles.filterText, filterStatus === status && styles.filterTextActive]}>
                   {status}
                 </Text>
               </TouchableOpacity>
@@ -185,82 +114,61 @@ const MechanicReservation = () => {
         {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
         {error !== '' && <Text style={styles.errorText}>{error}</Text>}
 
-        {/* Appointment Cards */}
+        {!loading && getFilteredAppointments().length === 0 && error === '' && (
+          <Text style={styles.emptyText}>No pending jobs found.</Text>
+        )}
+
         {getFilteredAppointments().map((item, index) => (
           <TouchableOpacity
-            key={index}
-            style={styles.card}
-            onPress={() => {
-              setSelectedAppointment(item);
-              setModalVisible(true);
-            }}
+            key={index} style={styles.card}
+            onPress={() => { setSelectedAppointment(item); setModalVisible(true); }}
           >
             <View style={styles.cardHeader}>
-              <View>
+              <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.cardTitle}>{item.service_name}</Text>
                 <Text style={styles.cardDate}>
                   {formatDate(item.schedule_date)} {formatTimeToAMPM(item.schedule_time)}
                 </Text>
               </View>
-              <Text
-                style={[
-                  styles.cardStatus,
-                  item.status === 'Ongoing' && { backgroundColor: 'orange', color: 'white' },
-                  item.status === 'Confirmed' && { backgroundColor: '#9b7cf3', color: 'white' },
-                  { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }
-                ]}
-              >
+              <Text style={[
+                styles.cardStatus,
+                item.status === 'Ongoing'   && { backgroundColor: 'orange',  color: 'white' },
+                item.status === 'Confirmed' && { backgroundColor: '#9b7cf3', color: 'white' },
+                { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }
+              ]}>
                 {item.status}
               </Text>
             </View>
-            {/* <TouchableOpacity style={styles.scheduledButton}>
-              <Text style={styles.cancelButtonText}>Show Details →</Text>
-            </TouchableOpacity> */}
           </TouchableOpacity>
         ))}
       </ScrollView>
 
-      {/* ================== APPOINTMENT DETAILS MODAL ================== */}
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
-      >
+      <Modal visible={modalVisible} transparent animationType="fade"
+        onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContainer, { maxHeight: '80%' }]}>
             <Text style={styles.modalTitle}>Appointment Details</Text>
-
-            <ScrollView
-              contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 15 }}
-              showsVerticalScrollIndicator={true}
-            >
+            <ScrollView contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 15 }}
+              showsVerticalScrollIndicator={true}>
               {selectedAppointment && (
                 <>
                   <Text style={styles.modalLabel}>Customer:</Text>
                   <Text style={styles.modalValue}>
                     {selectedAppointment.customer_firstname} {selectedAppointment.customer_lastname}
                   </Text>
-
                   <Text style={styles.modalLabel}>Service:</Text>
                   <Text style={styles.modalValue}>{selectedAppointment.service_name}</Text>
-
                   <Text style={styles.modalLabel}>Schedule:</Text>
                   <Text style={styles.modalValue}>
                     {formatDate(selectedAppointment.schedule_date)}{'   '}
                     {formatTimeToAMPM(selectedAppointment.schedule_time)}
                   </Text>
-
                   <Text style={styles.modalLabel}>Status:</Text>
                   <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
                 </>
               )}
             </ScrollView>
-
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => setModalVisible(false)}
-            >
+            <TouchableOpacity style={styles.modalCloseButton} onPress={() => setModalVisible(false)}>
               <Text style={styles.modalCloseText}>Close</Text>
             </TouchableOpacity>
           </View>

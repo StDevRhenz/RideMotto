@@ -2,6 +2,7 @@ import { CancelRequestData, SocketResponse } from "../socket.interface";
 import { logSocketEvent } from "../repository/socketEvent.repository";
 import { customerRequestService } from "./customerRequest.service";
 import { activeJobService } from "./activejob.service";
+import { cancelLatestRequestingTracking } from "../repository/tracking.repository";
 
 export const cancelRequestService = {
   async processCancellation(
@@ -18,6 +19,9 @@ export const cancelRequestService = {
       }
 
       console.log(`❌ Customer ${data.customer_id} cancelled request`);
+
+      // ✅ Update DB tracking status so admin won't still see it as 'requesting'
+      await cancelLatestRequestingTracking(Number(data.customer_id), data.tracking_id ?? null);
 
       // Remove request
       customerRequestService.removeRequest(data.customer_id.toString());

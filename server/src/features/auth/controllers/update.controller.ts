@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { updateUserService } from "../services/update.service";
+import { adminUpdateUserService, updateUserService } from "../services/update.service";
 import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
 
 export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: Response<IUpdateUserResponse>) => {
@@ -44,3 +44,11 @@ export const updateUser = async (req: Request<{}, {}, IUpdateUserRequest>, res: 
   }
 };
 
+export const adminUpdateUserController = async (req: Request, res: Response) => {
+  try {
+    const result = await adminUpdateUserService(req.body);
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(500).json({ message: "an unexpected server error occurred" });
+  }
+};

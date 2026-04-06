@@ -10,10 +10,11 @@ import { ISelectServiceResponse,
   IMechanic,
   Service,
   // IGetAllAppointmentsRequest,
-  IGetAllAppointmentsResponse
+  IGetAllAppointmentsResponse,
+  IGetAvailableSlotsResponse,
+  IUnavailableDate
 } from '../types/serviceInterface';
 
-// Helper function to filter available services only
 const filterAvailableServices = (services?: Service[]): Service[] => {
   return services?.filter(service => service.availability !== false) || [];
 };
@@ -49,6 +50,24 @@ export const getMechanics = async (): Promise<IMechanic[]> => {
   } catch (error) {
     console.error('Get Mechanics API error:', error);
     return [];
+  }
+};
+
+export const getAvailableSlots = async (date: string): Promise<IGetAvailableSlotsResponse> => {
+  try {
+    const response = await apiFetch('/appointment/getAvailableAppointments', {
+      method: 'POST',
+      body: JSON.stringify({ date }),
+    });
+ 
+    return response as IGetAvailableSlotsResponse;
+  } catch (error: any) {
+    console.error('Get Available Slots API error:', error);
+    return {
+      date,
+      slots: [],
+      error: error.message || 'Failed to fetch available slots',
+    };
   }
 };
 
@@ -156,13 +175,35 @@ export const cancelAppointment = async (appointmentCancellationPayload: IRequest
 
 //mechanic get all appointments assigned to them
 
-export const getAllAppointments = async (): Promise<IGetAllAppointmentsResponse> => {
-      try{
-      const response = await apiFetch('/appointment/getAllAppointments', {
-        method: 'POST',
-      });
-      return response;
-      }catch(error:any){
-        return {message: error.message || "Network error"};
-      }
+export const getMechanicHistory = async (mechanic_id: number): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const response = await apiFetch(`/appointment/getMechanicHistory/${mechanic_id}`, {
+      method: 'POST',
+    });
+    return response;
+  } catch (error: any) {
+    return { message: error.message || "Network error" };
+  }
+}
+
+export const getMechanicReservations = async (mechanic_id: number): Promise<IGetAllAppointmentsResponse> => {
+  try {
+    const response = await apiFetch(`/appointment/getMechanicReservations/${mechanic_id}`, {
+      method: 'POST',
+    });
+    return response;
+  } catch (error: any) {
+    return { message: error.message || "Network error" };
+  }
+}
+
+export const getUnavailableDates = async (): Promise<IUnavailableDate[]> => {
+  try {
+    const response = await apiFetch('/appointment/getUnavailableDates', {
+      method: 'GET',
+    });
+    return response;
+  } catch (error: any) {
+    throw new Error(error.message || "Network error");
+  }
 }

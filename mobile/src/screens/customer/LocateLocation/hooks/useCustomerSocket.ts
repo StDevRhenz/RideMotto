@@ -12,6 +12,7 @@ export const useCustomerSocket = (
   const user = useAuthStore((state) => state.user);
   const [isSocketReady, setIsSocketReady] = useState(false);
   const [completionData, setCompletionData] = useState<any>(null);
+  const lastTrackingIdRef = useRef<number | null>(null);
 
   const {
     isWaitingForMechanic,
@@ -151,6 +152,7 @@ export const useCustomerSocket = (
       tracking_id: result?.tracking?.tracking_id,
     });
 
+    lastTrackingIdRef.current = result?.tracking?.tracking_id ?? null;
     setIsWaitingForMechanic(true);
     setIsArrived(false);
   };
@@ -158,7 +160,11 @@ export const useCustomerSocket = (
   const cancelRequest = () => {
     if (!isSocketReady) throw new Error("Socket not ready");
     const socket = getSocket();
-    socket.emit("cancel_request", { customer_id: user?.user_id });
+    socket.emit("cancel_request", {
+      customer_id: user?.user_id,
+      tracking_id: lastTrackingIdRef.current,
+    });
+    lastTrackingIdRef.current = null;
     resetCustomerRescue();
     console.log("Request cancelled");
   };

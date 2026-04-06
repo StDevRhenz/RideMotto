@@ -1,4 +1,4 @@
-import { requestCancellationRepository } from "../repository/appointment.repository";
+import { deleteUnavailableDateRepository, requestCancellationRepository } from "../repository/appointment.repository";
 import { IRequestCancellationRequest, IRequestCancellationResponse } from "../appointment.interface";
 
 export const requestCancellationService = async (appointment: IRequestCancellationRequest): Promise<IRequestCancellationResponse> => {
@@ -21,4 +21,13 @@ export const requestCancellationService = async (appointment: IRequestCancellati
       error: "Error processing cancellation request" 
     };
   }
+};
+
+export const deleteUnavailableDateService = async (id: number) => {
+  if (!id) throw new Error("ID is required");
+
+  const deleted = await deleteUnavailableDateRepository(id);
+  if (!deleted) throw new Error("Unavailable date not found");
+
+  return deleted;
 };

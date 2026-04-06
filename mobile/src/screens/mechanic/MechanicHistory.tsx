@@ -13,20 +13,21 @@ import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { getAllAppointments } from '../../services/workingservice.Service';
+import { getMechanicHistory, getMechanicReservations } from '../../services/workingservice.Service';
 import { Appointment } from '../../types/serviceInterface';
 import { useAuthStore } from '../../store/useAuthStore';
 
 const MechanicHistory = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParams>>();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [filterStatus, setFilterStatus] = useState<string>('All'); // Today, Week, Month, Year, All
+  const [filterStatus, setFilterStatus] = useState<string>('All');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [modalVisible, setModalVisible] = useState<boolean>(false);
   const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null);
   const user = useAuthStore(state => state.user);
   const [refreshing, setRefreshing] = useState(false);
+
   const formatTimeToAMPM = (time24: string) => {
     const [hourStr, minuteStr] = time24.split(':');
     let hour = parseInt(hourStr, 10);
@@ -40,67 +41,46 @@ const MechanicHistory = () => {
     return new Date(raw).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
-      year: 'numeric'
+      year: 'numeric',
     });
   };
 
-  // Fetch appointments on mount
-  useEffect(() => {
+  // ← extracted para magamit sa useEffect at onRefresh
   const fetchAppointments = async () => {
-    setLoading(true);
     try {
-      const response = await getAllAppointments();
+      const response = await getMechanicHistory(Number(user?.user_id)); // ← updated
       if (response.appointment) {
-        const filtered = response.appointment.filter(
-          (appt) => appt.mechanic_id === Number(user?.user_id)
-        );
-        setAppointments(filtered);
+        setAppointments(response.appointment);
+        setError('');
       } else {
         setAppointments([]);
         setError(response.error || 'No history found');
       }
     } catch (err: any) {
-      console.log('Fetch error:', err);
       setError(err.message || 'Failed to fetch history');
-    } finally {
-      setLoading(false);
     }
   };
 
-  if (user?.user_id) {
-    fetchAppointments();
-  }
-}, [user?.user_id]);
-
+  useEffect(() => {
+    if (user?.user_id) {
+      setLoading(true);
+      fetchAppointments().finally(() => setLoading(false));
+    }
+  }, [user?.user_id]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    try {
-      const response = await getAllAppointments();
-      if (response.appointment) {
-        const filtered = response.appointment.filter(
-          (appt) => appt.mechanic_id === Number(user?.user_id)
-        );
-        setAppointments(filtered);
-      } else {
-        setAppointments([]);
-        setError(response.error || 'No history found');
-      }
-    } catch (error) {
-      console.log("Refresh error:", error);
-    } finally {
-      setRefreshing(false);
-    }
+    await fetchAppointments(); // ← same function na, consistent na
+    setRefreshing(false);
   };
 
-  // Filtering + sorting logic for history
   const getFilteredHistory = () => {
     const now = new Date();
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
 
     const startOfWeek = new Date(startOfToday);
-    startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay()); // Sunday as start
+    startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay());
     const endOfWeek = new Date(startOfWeek);
     endOfWeek.setDate(startOfWeek.getDate() + 6);
     endOfWeek.setHours(23, 59, 59, 999);
@@ -108,50 +88,32 @@ const MechanicHistory = () => {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
 
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
-    const endOfYear = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
-
     const inRange = (date: Date) => {
       switch (filterStatus) {
-        case 'Today':
-          return date >= startOfToday && date <= endOfToday;
-        case 'Week':
-          return date >= startOfWeek && date <= endOfWeek;
-        case 'Month':
-          return date >= startOfMonth && date <= endOfMonth;
-        default:
-          return true; // All
+        case 'Today': return date >= startOfToday && date <= endOfToday;
+        case 'Week':  return date >= startOfWeek && date <= endOfWeek;
+        case 'Month': return date >= startOfMonth && date <= endOfMonth;
+        default:      return true;
       }
     };
 
-    const filtered = appointments.filter((item) => {
-      // Only history statuses
-      if (
-        item.status !== 'Completed' &&
-        item.status !== 'Cancelled' &&
-        item.status !== 'Missed'
-      ) {
-        return false;
-      }
-      const apptDate = new Date(item.schedule_date);
-      return inRange(apptDate);
-    });
-
-    // Sort by most recent first for history
-    return filtered.sort(
-      (a, b) => new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime()
-    );
+    return appointments
+      .filter((item) => {
+        if (
+          item.status !== 'Completed' &&
+          item.status !== 'Cancelled' &&
+          item.status !== 'Missed'
+        ) return false;
+        return inRange(new Date(item.schedule_date));
+      })
+      .sort((a, b) => new Date(b.schedule_date).getTime() - new Date(a.schedule_date).getTime());
   };
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-        />
-      }
+      <ScrollView
+        style={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <Text style={styles.header}>Job History</Text>
 
@@ -163,22 +125,14 @@ const MechanicHistory = () => {
             style={styles.filterScroll}
             contentContainerStyle={styles.filterScrollContent}
           >
-            {['All', 'Today', 'Week', 'Month',].map((status) => (
+            {['All', 'Today', 'Week', 'Month'].map((status) => (
               <TouchableOpacity
                 key={status}
                 activeOpacity={0.8}
-                style={[
-                  styles.filterButton,
-                  filterStatus === status && styles.filterButtonActive
-                ]}
+                style={[styles.filterButton, filterStatus === status && styles.filterButtonActive]}
                 onPress={() => setFilterStatus(status)}
               >
-                <Text
-                  style={[
-                    styles.filterText,
-                    filterStatus === status && styles.filterTextActive
-                  ]}
-                >
+                <Text style={[styles.filterText, filterStatus === status && styles.filterTextActive]}>
                   {status}
                 </Text>
               </TouchableOpacity>
@@ -188,6 +142,11 @@ const MechanicHistory = () => {
 
         {loading && <ActivityIndicator size="large" style={{ marginTop: 20 }} />}
         {error !== '' && <Text style={styles.errorText}>{error}</Text>}
+
+        {/* Empty state */}
+        {!loading && getFilteredHistory().length === 0 && error === '' && (
+          <Text style={styles.emptyText}>No history found.</Text>
+        )}
 
         {/* Appointment Cards */}
         {getFilteredHistory().map((item, index) => (
@@ -200,7 +159,7 @@ const MechanicHistory = () => {
             }}
           >
             <View style={styles.cardHeader}>
-              <View>
+              <View style={{ flex: 1, marginRight: 8 }}>
                 <Text style={styles.cardTitle}>{item.service_name}</Text>
                 <Text style={styles.cardDate}>
                   {formatDate(item.schedule_date)} {formatTimeToAMPM(item.schedule_time)}
@@ -212,7 +171,7 @@ const MechanicHistory = () => {
                   item.status === 'Completed' && { backgroundColor: 'green', color: 'white' },
                   item.status === 'Cancelled' && { backgroundColor: 'red', color: 'white' },
                   item.status === 'Missed' && { backgroundColor: 'gray', color: 'white' },
-                  { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 }
+                  { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
                 ]}
               >
                 {item.status}
@@ -222,7 +181,7 @@ const MechanicHistory = () => {
         ))}
       </ScrollView>
 
-      {/* ================== HISTORY DETAILS MODAL ================== */}
+      {/* HISTORY DETAILS MODAL */}
       <Modal
         visible={modalVisible}
         transparent
@@ -232,7 +191,6 @@ const MechanicHistory = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContainer, { maxHeight: '80%' }]}>
             <Text style={styles.modalTitle}>History Details</Text>
-
             <ScrollView
               contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 15 }}
               showsVerticalScrollIndicator={true}
@@ -255,7 +213,6 @@ const MechanicHistory = () => {
 
                   <Text style={styles.modalLabel}>Status:</Text>
                   <Text style={styles.modalValue}>{selectedAppointment.status}</Text>
-
                 </>
               )}
             </ScrollView>

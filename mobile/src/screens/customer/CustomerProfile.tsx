@@ -162,12 +162,14 @@ const CustomerProfile = () => {
     setLoading(true);
     try {
       const result = await updateUserRequest(trimmedData);
-
+      const currentUser = useAuthStore.getState().user;
       if (result.user) {
         setUser({
+          ...currentUser,
           ...result.user,
           user_id: result.user.user_id?.toString() ?? "",
         });
+        await fetchUserInfo();
         setIsEditing(false);
         Alert.alert("Success", "Profile updated successfully!");
       } else {
@@ -243,31 +245,18 @@ const CustomerProfile = () => {
       </View>
 
       <View style={styles.avatarContainer}>
-        {isEditing ? (
-          <TouchableOpacity onPress={pickImage}>
-            <Image
-              source={
-                editData.image_url?.startsWith("file://")
-                  ? { uri: editData.image_url }
-                  : editData.image_url
-                  ? { uri: `${BASE_URL}${editData.image_url}` }
-                  : Rhenz
-              }
-              style={styles.avatar}
-            />
-          </TouchableOpacity>
-        ) : (
+        <TouchableOpacity disabled={!isEditing} onPress={pickImage}>
           <Image
             source={
-              editData.image_url?.startsWith("file://")
-                ? { uri: editData.image_url }
-                : editData.image_url
-                ? { uri: `${BASE_URL}${editData.image_url}` }
+              (isEditing ? editData.image_url : user.image_url)?.startsWith("file://")
+                ? { uri: isEditing ? editData.image_url : user.image_url }
+                : (isEditing ? editData.image_url : user.image_url)
+                ? { uri: `${BASE_URL}${isEditing ? editData.image_url : user.image_url}` }
                 : Rhenz
             }
             style={styles.avatar}
           />
-        )}
+        </TouchableOpacity>
       </View>
 
 

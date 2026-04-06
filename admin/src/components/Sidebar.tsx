@@ -55,10 +55,10 @@ const Sidebar: React.FC = () => {
 
       <div
         onClick={() => goTo('/dashboard')}
-        style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20, cursor: 'pointer' }}
+        style={{ display: "flex", alignItems: "center", marginBottom: 20, cursor: 'pointer' }}
       >
         <img src={Logo} alt="Logo" style={{ width: 50, height: 50 }} />
-        <h1 style={{ margin: 0, color: "#2F398A" }}>RIDEMOTO</h1>
+        <h1 style={{ margin: 0, color: "#2F398A" }}>RIDEMOTTO</h1>
       </div>
 
       <h3 style={{ color: "#828181", marginBottom: 5, fontSize: 12, fontWeight: 600 }}>Admin Dashboard</h3>
@@ -90,7 +90,7 @@ const Sidebar: React.FC = () => {
         })}
       </div>
 
-      <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
+      {/* <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
         <hr style={{ border: "1px solid #e0e0e0", margin: "20px 0 10px 0" }} />
         <span
           onClick={handleLogout}
@@ -106,7 +106,7 @@ const Sidebar: React.FC = () => {
           <img src={Logout} alt="Logout" style={{ width: 20, height: 20 }} />
           Logout
         </span>
-      </div>
+      </div> */}
 
     </nav>
   )

@@ -6,6 +6,7 @@ export const getAllProduct = async () => {
     const result = await apiFetch('/products/getAllProduct', {
         method: 'GET',
     });
+    // console.log('Hyacinth:', result);
     return result;
 }
 

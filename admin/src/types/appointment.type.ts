@@ -32,3 +32,36 @@ export interface Appointment {
   proof_image_url?: string;
   paid_at?: string;
 }
+
+export type BookingTableRow = {
+  id: number;
+  customer: string;
+  service: string;
+  mechanic: string;
+  date: string;
+  scheduleDate?: string;
+  amount: number;
+  status: string;
+};
+
+
+export type UnavailableEntry = {
+  start_date: string;
+  end_date: string;
+  reason: string | null;
+};
+
+export interface StoreUnavailableDate extends UnavailableEntry {
+  id: number;
+  created_at: string;
+}
+
+export interface UpdateAppointmentPayload {
+  appointment_id: number;
+  mechanic_id?: number | null;
+  customer_id?: number;
+  schedule_date?: string;
+  schedule_time?: string;
+  status?: string;
+  payment_status?: string;
+}

@@ -211,30 +211,59 @@ export interface IAppointmentResponse {
 
 
 
-//mechanic lang for get all information 
 export interface Appointment {
     appointment_id: number;
     customer_id: number;
-    service_id: number;
-    service_name: string;
-    service_description?: string;
-    service_price?: number;
-    service_image_url?: string;
     mechanic_id?: number | null;
-    mechanic_firstname?: string;
-    mechanic_lastname?: string;
-    schedule_date: string;
-    schedule_time: string;
-    status: string;
-    created_at: string;
-    updated_at: string;
+
+    // Service — STRING_AGG na, hindi single service_id
+    service_name: string;          // STRING_AGG(s.name, ', ')
+    service_description?: string;  // ← pwede tanggalin na, wala sa SQL
+    service_price?: number;        // ← pwede tanggalin na, wala sa SQL
+    service_image_url?: string;    // ← pwede tanggalin na, wala sa SQL
+    service_id?: number;           // ← optional na lang, hindi na reliable (multiple services)
+
+    // Customer info
     customer_firstname?: string;
     customer_lastname?: string;
 
+    // Mechanic info
+    mechanic_firstname?: string;
+    mechanic_lastname?: string;
+
+    // Schedule
+    schedule_date: string;
+    schedule_time: string;
+    status: string;
+
+    created_at: string;
+    updated_at: string;
 }
-export interface IGetAllAppointmentsResponse{
+
+export interface IGetAllAppointmentsResponse {
     appointment?: Appointment[];
     message?: string;
     error?: string;
 }
 
+
+export interface ITimeSlotAvailability {
+  time: string;
+  available: boolean;
+  count: number;
+  remaining: number;
+}
+ 
+export interface IGetAvailableSlotsResponse {
+  date: string;
+  slots: ITimeSlotAvailability[];
+  error?: string;
+}
+
+export interface IUnavailableDate {
+  id: number;
+  start_date: string;
+  end_date: string;
+  reason: string | null;
+  created_at: string;
+}

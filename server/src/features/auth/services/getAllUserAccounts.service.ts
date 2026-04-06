@@ -8,7 +8,7 @@ export const getAllUsersService = async (): Promise<IUser[]> => {
     const accounts = await getAllUserAccounts();
     return accounts || [];
   } catch (error) {
-    console.error("Error fetching products:", error);
+    console.error("Error fetching Accounts:", error);
     return [];
   }
 };

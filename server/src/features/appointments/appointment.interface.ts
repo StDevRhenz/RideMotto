@@ -76,11 +76,12 @@ export interface IRequestCancellationResponse{
 
 export interface IUpdateAppointmentRequest {
   appointment_id: number;
-  mechanic_id?: number;
+  mechanic_id?: number | null;
   customer_id?: number;
   schedule_date?: string;
   schedule_time?: string;
   status?: string;
+  payment_status?: string;
 }
 
 export interface IUpdateAppointmentResponse {
@@ -90,6 +91,7 @@ export interface IUpdateAppointmentResponse {
   schedule_date: string;
   schedule_time: string;
   status: string;
+  payment_status?: string;
   created_at: string;
   updated_at: string;
   error?: string;
@@ -145,3 +147,31 @@ export interface IGetAllAppointmentsResponse {
   error?: string;
 }
 
+
+// get available appointments for a specific date and time slots
+export interface IGetAvailableAppointmentsRequest {
+  date: string; // "YYYY-MM-DD"
+}
+
+export interface ITimeSlotAvailability {
+  time: string;       // "8:00 AM"
+  available: boolean; // false kung puno na (>= 3)
+  count: number;      // ilang booked na sa slot na yan
+  remaining: number;  // 3 - count
+}
+
+export interface IGetAvailableAppointmentsResponse {
+  date: string;
+  slots: ITimeSlotAvailability[];
+  error?: string;
+}
+
+export interface StoreUnavailableDate {
+  id: number;
+  start_date: string;
+  end_date: string;
+  reason: string | null;
+  created_at: string;
+  message?: string;
+  error?: string;
+}

@@ -1,4 +1,4 @@
-import { updateUser, upsertMechanicSpecialty } from "../repository/user.repository";
+import { updateUser, updateUserRepository, upsertMechanicSpecialty } from "../repository/user.repository";
 import { IUpdateUserRequest, IUpdateUserResponse } from "../auth.interface";
 import { hashPassword } from "../utils/bcrypt.util";
 import { findUserById, findUserByEmail } from "../repository/user.repository";
@@ -59,4 +59,13 @@ export const updateUserService = async (user_id: number, data: IUpdateUserReques
   };
 
 
+};
+
+export const adminUpdateUserService = async (data: any) => {
+  try {
+    await updateUserRepository(data);
+    return { message: "User updated successfully" };
+  } catch (error: any) {
+    return { message: "Error updating user", error: error.message };
+  }
 };

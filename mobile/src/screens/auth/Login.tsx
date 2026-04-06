@@ -34,51 +34,45 @@ const Login = () => {
   const setUser = useAuthStore(state => state.setUser);
 
   const handleLogin = async () => {
-    if (loading) return; //para hindi daw mag double submit
+    if (loading) return; // prevent double submit
     setErrorMsg('');
     setLoading(true);
-    console.log(BASE_URL);
-    
-    // const fakeaccountmuna = {
-    //   user_id: "1",
-    //   username: "Rhenz Mapagmahal",
-    //   role: "customer",
-    //   token: "123",
-    // };
-    // setUser(fakeaccountmuna);
-    // navigation.navigate('CustomerTabs');
 
     try {
       const payload: ILoginRequest = { email, password };
       const res = await loginRequest(payload);
 
       if (res.user?.token) {
-        const convertToString = {...res.user, user_id: res.user.user_id?.toString()};
+        const convertToString = { ...res.user, user_id: res.user.user_id?.toString() };
         setUser(convertToString);
-        await saveUserSession(convertToString)
-        // navigation.navigate('CustomerTabs');
+        await saveUserSession(convertToString);
+
         navigation.reset({
           index: 0,
           routes: [
             {
-              name: res.user.role === 'mechanic'
-                ? 'MechanicTab'
-                : 'CustomerTabs',
+              name: res.user.role === 'mechanic' ? 'MechanicTab' : 'CustomerTabs',
             },
           ],
         });
+
         return true;
       } else if (res.message) {
         setErrorMsg(res.message);
       } else {
         setErrorMsg('Login failed.');
       }
+
     } catch (error: any) {
-      let msg = 'Check your internet connection.';
-      setErrorMsg(msg);
-    }finally {
+      if (error.message === 'Network request failed') {
+        setErrorMsg('No internet connection.');
+      } else {
+        setErrorMsg('Something went wrong. Please try again.');
+      }
+    } finally {
       setLoading(false);
     }
+
     return false;
   };
 
