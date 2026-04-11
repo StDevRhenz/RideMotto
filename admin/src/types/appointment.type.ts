@@ -1,4 +1,34 @@
 
+export interface CreateAppointmentServiceItem {
+  service_id: number;
+  price: number;
+}
+
+export interface CreateAppointmentPayload {
+  customer_id: number;
+  services: CreateAppointmentServiceItem[];
+  mechanic_id?: number;
+  schedule_date: string;
+  schedule_time: string;
+  status?: string;
+  payment_method?: string;
+  proof_image_url?: string;
+}
+
+export interface CreateAppointmentResponse {
+  appointment_id: number;
+  customer_id: number;
+  services?: CreateAppointmentServiceItem[];
+  mechanic_id?: number | null;
+  schedule_date: string;
+  schedule_time: string;
+  status: string;
+  created_at: string;
+  message?: string;
+  error?: string;
+}
+
+
 
 export interface AppointmentService {
   appointment_service_id: number;
@@ -64,4 +94,17 @@ export interface UpdateAppointmentPayload {
   schedule_time?: string;
   status?: string;
   payment_status?: string;
+}
+
+export interface AvailableAppointmentSlot {
+  time: string;
+  available: boolean;
+  count: number;
+  remaining: number;
+}
+
+export interface GetAvailableAppointmentsResponse {
+  date: string;
+  slots: AvailableAppointmentSlot[];
+  error?: string;
 }

@@ -12,37 +12,29 @@ import {
   isToday,
   isSameDay,
 } from "date-fns";
-import { getAllAppointments, updateAppointment } from "@/services/appointmentService";
-import { deleteUnavailableDate } from "@/services/appointmentService";
+import {
+  createAppointment,
+  deleteUnavailableDate,
+  getAllAppointments,
+  getAvailableAppointments,
+  updateAppointment,
+} from "@/services/appointmentService";
 import type { Appointment, BookingTableRow } from "@/types/appointment.type";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
 import { useCalendar } from "@/hooks/useCalendar";
 import toast from "react-hot-toast";
 import { getAllUserAccv2 } from "@/services/userService";
+import { getAllServices } from "@/services/service.Service";
 import type { User } from "@/types/user.types";
+import type { Service } from "@/types/services.type";
+import {
+  formatDateForInput,
+  formatDateLabel,
+  formatDateLabelLong,
+  resolveImageUrl,
+  safeParseISO,
+} from "@/utils/Helpers";
 import Default from "@/assets/default.jpg"
-
-const formatDateLabel = (dateString: string): string => {
-  const parsedDate = safeParseISO(dateString);
-  return parsedDate ? format(parsedDate, "MMM d, yyyy") : "Invalid date";
-};
-
-const formatDateLabelLong = (dateString: string): string => {
-  const parsedDate = safeParseISO(dateString);
-  return parsedDate ? format(parsedDate, "MMMM d, yyyy") : "Invalid date";
-};
-
-const safeParseISO = (dateString?: string | null): Date | null => {
-  if (typeof dateString !== "string" || !dateString.trim()) return null;
-  const parsedDate = parseISO(dateString);
-  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
-};
-
-const formatDateForInput = (dateString?: string | null): string => {
-  const parsedDate = safeParseISO(dateString);
-  if (parsedDate) return format(parsedDate, "yyyy-MM-dd");
-  return typeof dateString === "string" ? dateString.slice(0, 10) : "";
-};
 
 const formatDateTimeLabel = (dateString?: string | null): string => {
   const parsedDate = safeParseISO(dateString);
@@ -63,14 +55,6 @@ const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
 
 const BOOKING_PER_PAGE = 6;
 const UD_PER_PAGE = 5;
-const API_BASE_URL = (import.meta.env.VITE_BASE_URL || "").replace(/\/$/, "");
-
-const resolveImageUrl = (imageUrl?: string): string | null => {
-  if (!imageUrl) return null;
-  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
-  if (!API_BASE_URL) return imageUrl;
-  return `${API_BASE_URL}${imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`}`;
-};
 
 const ViewBooking: React.FC = () => {
   const [showCalendarModal, setShowCalendarModal] = useState(false);
@@ -88,6 +72,19 @@ const ViewBooking: React.FC = () => {
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingsError, setBookingsError] = useState<string | null>(null);
   const [bookingToEdit, setBookingToEdit] = useState<BookingTableRow | null>(null);
+  const [showCreateAppointmentModal, setShowCreateAppointmentModal] = useState(false);
+  const [createSaving, setCreateSaving] = useState(false);
+  const [serviceOptions, setServiceOptions] = useState<Service[]>([]);
+  const [serviceOptionsLoading, setServiceOptionsLoading] = useState(false);
+  const [createCustomerId, setCreateCustomerId] = useState("");
+  const [createServiceId, setCreateServiceId] = useState("");
+  const [createMechanicId, setCreateMechanicId] = useState("");
+  const [createScheduleDate, setCreateScheduleDate] = useState("");
+  const [createScheduleTime, setCreateScheduleTime] = useState("");
+  const [createPaymentMethod, setCreatePaymentMethod] = useState("cash");
+  const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
+  const [timeSlotsLoading, setTimeSlotsLoading] = useState(false);
+  const [createCalendarMonth, setCreateCalendarMonth] = useState(new Date());
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [bookingPage, setBookingPage] = useState(0);
   const [udPage, setUdPage] = useState(0);
@@ -98,6 +95,8 @@ const ViewBooking: React.FC = () => {
   const [selectedStatusInput, setSelectedStatusInput] = useState("");
   const [selectedScheduleDateInput, setSelectedScheduleDateInput] = useState("");
   const [selectedScheduleTimeInput, setSelectedScheduleTimeInput] = useState("");
+  const [showRowScheduleCalendar, setShowRowScheduleCalendar] = useState(false);
+  const [rowScheduleCalendarMonth, setRowScheduleCalendarMonth] = useState(new Date());
   const [selectedRowSaving, setSelectedRowSaving] = useState(false);
   const [hasSelectedRowChanges, setHasSelectedRowChanges] = useState(false);
   const selectedBooking = selectedBookingId != null
@@ -124,7 +123,7 @@ const ViewBooking: React.FC = () => {
 
   // Confirm modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "bulk-delete" | "update" | "row-update" | "confirm-all" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "bulk-delete" | "update" | "confirm-all" | null>(null);
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmAllTargetIds, setConfirmAllTargetIds] = useState<number[]>([]);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
@@ -161,71 +160,130 @@ const ViewBooking: React.FC = () => {
     clearSelection,
   } = useCalendar();
 
-  useEffect(() => {
-    const fetchBookings = async (): Promise<void> => {
-      setBookingsLoading(true);
-      setBookingsError(null);
-      try {
-        const response = await getAllAppointments();
-        const appointments: Appointment[] = Array.isArray(response?.appointment)
-          ? response.appointment
-          : [];
+  const loadBookings = async (): Promise<void> => {
+    setBookingsLoading(true);
+    setBookingsError(null);
+    try {
+      const response = await getAllAppointments();
+      let appointments: Appointment[] = Array.isArray(response?.appointment)
+        ? response.appointment
+        : [];
 
-        const mappedBookings: BookingTableRow[] = appointments.map((appointment) => {
-          const serviceNames = (appointment.services ?? [])
-            .map((service) => service.service_name)
-            .filter(Boolean)
-            .join(", ");
+      const todayMid = new Date();
+      todayMid.setHours(0, 0, 0, 0);
 
-          let computedTotal = 0;
-          if (typeof appointment.total_price === "number") {
-            computedTotal = appointment.total_price;
-          } else if (typeof appointment.service_price === "number") {
-            computedTotal = appointment.service_price;
-          } else {
-            computedTotal = (appointment.services ?? []).reduce(
-              (sum, service) => sum + Number(service.price || 0),
-              0
-            );
-          }
+      const overdueAppointments = appointments.filter((appointment) => {
+        const scheduleDate = safeParseISO(appointment.schedule_date);
+        if (!scheduleDate) return false;
 
-          const customerFirstName = appointment.customer_firstname ?? "";
-          const customerLastName  = appointment.customer_lastname  ?? "";
-          const customerFullName  = `${customerFirstName} ${customerLastName}`.trim() || "Unknown Customer";
+        scheduleDate.setHours(0, 0, 0, 0);
+        const status = String(appointment.status || "").trim();
+        if (["Completed", "Cancelled", "Missed"].includes(status)) return false;
 
-          const mechanicFirstName = appointment.mechanic_firstname ?? "";
-          const mechanicLastName  = appointment.mechanic_lastname  ?? "";
-          const mechanicFullName  = `${mechanicFirstName} ${mechanicLastName}`.trim() || "Unassigned";
+        return isBefore(scheduleDate, todayMid);
+      });
 
-          return {
-            id:       appointment.appointment_id,
-            customer: customerFullName,
-            service:  serviceNames || "No service",
-            mechanic: mechanicFullName,
-            date:     appointment.schedule_date || appointment.created_at || new Date().toISOString(),
-            scheduleDate: appointment.schedule_date || "",
-            amount:   computedTotal,
-            status:   appointment.status || "Pending",
-          };
-        });
+      if (overdueAppointments.length > 0) {
+        try {
+          await Promise.all(
+            overdueAppointments.map((appointment) =>
+              updateAppointment({
+                appointment_id: appointment.appointment_id,
+                status: "Missed",
+              })
+            )
+          );
 
-        const byId = appointments.reduce<Record<number, Appointment>>((acc, appointment) => {
-          acc[appointment.appointment_id] = appointment;
-          return acc;
-        }, {});
-
-        setBookings(mappedBookings);
-        setAppointmentsById(byId);
-      } catch (error) {
-        console.error("Failed to fetch appointments:", error);
-        setBookingsError("Failed to load bookings.");
-        toast.error("Failed to load bookings. Please try again.");
-      } finally {
-        setBookingsLoading(false);
+          const overdueIds = new Set(overdueAppointments.map((appointment) => appointment.appointment_id));
+          appointments = appointments.map((appointment) => (
+            overdueIds.has(appointment.appointment_id)
+              ? { ...appointment, status: "Missed" }
+              : appointment
+          ));
+        } catch (error) {
+          console.error("Failed to auto-mark overdue appointments as missed:", error);
+        }
       }
-    };
 
-    fetchBookings();
+      const sortedAppointments = [...appointments].sort((a, b) => {
+        const aDate = safeParseISO(a.schedule_date);
+        const bDate = safeParseISO(b.schedule_date);
+
+        if (!aDate && !bDate) return 0;
+        if (!aDate) return 1;
+        if (!bDate) return -1;
+
+        aDate.setHours(0, 0, 0, 0);
+        bDate.setHours(0, 0, 0, 0);
+
+        const aPast = isBefore(aDate, todayMid);
+        const bPast = isBefore(bDate, todayMid);
+
+        if (aPast !== bPast) return aPast ? 1 : -1;
+
+        if (!aPast && !bPast) {
+          return aDate.getTime() - bDate.getTime();
+        }
+
+        return bDate.getTime() - aDate.getTime();
+      });
+
+      const mappedBookings: BookingTableRow[] = sortedAppointments.map((appointment) => {
+        const serviceNames = (appointment.services ?? [])
+          .map((service) => service.service_name)
+          .filter(Boolean)
+          .join(", ");
+
+        let computedTotal = 0;
+        if (typeof appointment.total_price === "number") {
+          computedTotal = appointment.total_price;
+        } else if (typeof appointment.service_price === "number") {
+          computedTotal = appointment.service_price;
+        } else {
+          computedTotal = (appointment.services ?? []).reduce(
+            (sum, service) => sum + Number(service.price || 0),
+            0
+          );
+        }
+
+        const customerFirstName = appointment.customer_firstname ?? "";
+        const customerLastName = appointment.customer_lastname ?? "";
+        const customerFullName = `${customerFirstName} ${customerLastName}`.trim() || "Unknown Customer";
+
+        const mechanicFirstName = appointment.mechanic_firstname ?? "";
+        const mechanicLastName = appointment.mechanic_lastname ?? "";
+        const mechanicFullName = `${mechanicFirstName} ${mechanicLastName}`.trim() || "Unassigned";
+
+        return {
+          id: appointment.appointment_id,
+          customer: customerFullName,
+          service: serviceNames || "No service",
+          mechanic: mechanicFullName,
+          date: appointment.schedule_date || appointment.created_at || new Date().toISOString(),
+          scheduleDate: appointment.schedule_date || "",
+          amount: computedTotal,
+          status: appointment.status || "Pending",
+        };
+      });
+
+      const byId = sortedAppointments.reduce<Record<number, Appointment>>((acc, appointment) => {
+        acc[appointment.appointment_id] = appointment;
+        return acc;
+      }, {});
+
+      setBookings(mappedBookings);
+      setAppointmentsById(byId);
+    } catch (error) {
+      console.error("Failed to fetch appointments:", error);
+      setBookingsError("Failed to load bookings.");
+      toast.error("Failed to load bookings. Please try again.");
+    } finally {
+      setBookingsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadBookings();
   }, []);
 
   useEffect(() => {
@@ -278,6 +336,8 @@ const ViewBooking: React.FC = () => {
       setSelectedStatusInput("");
       setSelectedScheduleDateInput("");
       setSelectedScheduleTimeInput("");
+      setShowRowScheduleCalendar(false);
+      setRowScheduleCalendarMonth(new Date());
       setHasSelectedRowChanges(false);
       return;
     }
@@ -293,8 +353,19 @@ const ViewBooking: React.FC = () => {
       formatDateForInput(selectedAppointment?.schedule_date || selectedRow?.date || "")
     );
     setSelectedScheduleTimeInput(selectedAppointment?.schedule_time || "");
+    const initialDate = safeParseISO(selectedAppointment?.schedule_date || selectedRow?.date || "");
+    setRowScheduleCalendarMonth(initialDate ?? new Date());
+    setShowRowScheduleCalendar(false);
     setHasSelectedRowChanges(false);
   }, [selectedBookingId, bookings, appointmentsById]);
+
+  const rowMonthStart = startOfMonth(rowScheduleCalendarMonth);
+  const rowMonthEnd = endOfMonth(rowScheduleCalendarMonth);
+  const rowDaysInMonth = eachDayOfInterval({ start: rowMonthStart, end: rowMonthEnd });
+  const rowLeadingEmpties = rowMonthStart.getDay();
+
+  const goToPrevRowMonth = (): void => setRowScheduleCalendarMonth(subMonths(rowScheduleCalendarMonth, 1));
+  const goToNextRowMonth = (): void => setRowScheduleCalendarMonth(addMonths(rowScheduleCalendarMonth, 1));
 
   useEffect(() => {
     if (!selectedBooking) return;
@@ -386,6 +457,8 @@ const ViewBooking: React.FC = () => {
 
       setSelectedPaymentStatusInput(updatedPaymentStatus);
       setSelectedStatusInput(updatedStatus);
+      toast.success("Booking updated successfully!");
+      setSelectedBookingId(null);
     } catch (error) {
       console.error("Failed to update selected booking details:", error);
       toast.error("Failed to update payment/status.");
@@ -394,29 +467,128 @@ const ViewBooking: React.FC = () => {
     }
   };
 
+  const createanAppointment = async (): Promise<void> => {
+    setCreateCustomerId("");
+    setCreateServiceId("");
+    setCreateMechanicId("");
+    setCreateScheduleDate("");
+    setCreateScheduleTime("");
+    setCreatePaymentMethod("cash");
+    setAvailableTimeSlots([]);
+    setCreateCalendarMonth(new Date());
+    try {
+      await loadUnavailableDates();
+    } catch (error) {
+      console.error("Failed to refresh unavailable dates:", error);
+    }
+    setShowCreateAppointmentModal(true);
+  };
+
+  const customerOptions = Object.values(usersById)
+    .filter((user) => user.role === "customer")
+    .sort((a, b) => `${a.firstname} ${a.lastname}`.localeCompare(`${b.firstname} ${b.lastname}`));
+
+  const createMonthStart = startOfMonth(createCalendarMonth);
+  const createMonthEnd = endOfMonth(createCalendarMonth);
+  const createDaysInMonth = eachDayOfInterval({ start: createMonthStart, end: createMonthEnd });
+  const createLeadingEmpties = createMonthStart.getDay();
+
+  const goToPrevCreateMonth = (): void => setCreateCalendarMonth(subMonths(createCalendarMonth, 1));
+  const goToNextCreateMonth = (): void => setCreateCalendarMonth(addMonths(createCalendarMonth, 1));
+
   useEffect(() => {
-    if (!selectedBooking || !hasSelectedRowChanges || selectedRowSaving) return;
-    if (showConfirmModal || confirmAction !== null) return;
+    if (!showCreateAppointmentModal || serviceOptions.length > 0) return;
 
-    const timeoutId = window.setTimeout(() => {
-      setConfirmMessage("Apply updates to the selected booking?");
-      setConfirmAction("row-update");
-      setShowConfirmModal(true);
-    }, 450);
+    const loadServiceOptions = async (): Promise<void> => {
+      setServiceOptionsLoading(true);
+      try {
+        const res = await getAllServices();
+        setServiceOptions(Array.isArray(res?.services) ? res.services : []);
+      } catch (error) {
+        console.error("Failed to load services:", error);
+        toast.error("Failed to load services.");
+      } finally {
+        setServiceOptionsLoading(false);
+      }
+    };
 
-    return () => window.clearTimeout(timeoutId);
-  }, [
-    selectedBooking,
-    hasSelectedRowChanges,
-    selectedRowSaving,
-    showConfirmModal,
-    confirmAction,
-    selectedMechanicIdInput,
-    selectedPaymentStatusInput,
-    selectedStatusInput,
-    selectedScheduleDateInput,
-    selectedScheduleTimeInput,
-  ]);
+    void loadServiceOptions();
+  }, [showCreateAppointmentModal, serviceOptions.length]);
+
+  useEffect(() => {
+    if (!showCreateAppointmentModal || !createScheduleDate) {
+      setAvailableTimeSlots([]);
+      setCreateScheduleTime("");
+      return;
+    }
+
+    const loadTimeSlots = async (): Promise<void> => {
+      setTimeSlotsLoading(true);
+      try {
+        const res = await getAvailableAppointments(createScheduleDate);
+        const slots = Array.isArray(res?.slots)
+          ? res.slots.filter((slot) => slot.available).map((slot) => slot.time)
+          : [];
+        setAvailableTimeSlots(slots);
+        setCreateScheduleTime((prev) => (slots.includes(prev) ? prev : ""));
+      } catch (error) {
+        console.error("Failed to load available time slots:", error);
+        toast.error("Failed to load schedule times.");
+        setAvailableTimeSlots([]);
+      } finally {
+        setTimeSlotsLoading(false);
+      }
+    };
+
+    void loadTimeSlots();
+  }, [showCreateAppointmentModal, createScheduleDate]);
+
+  const submitCreateAppointment = async (): Promise<void> => {
+    if (!createCustomerId || !createServiceId || !createScheduleDate || !createScheduleTime) {
+      toast.error("Please complete all required fields.");
+      return;
+    }
+
+    const selectedDateBlocked = unavailableDates.some(
+      (entry) => createScheduleDate >= entry.start_date && createScheduleDate <= entry.end_date
+    );
+    if (selectedDateBlocked) {
+      toast.error("Selected date is unavailable. Please pick another date.");
+      return;
+    }
+
+    const selectedService = serviceOptions.find((service) => String(service.service_id) === createServiceId);
+    if (!selectedService || selectedService.service_id == null) {
+      toast.error("Please select a valid service.");
+      return;
+    }
+
+    setCreateSaving(true);
+    try {
+      await createAppointment({
+        customer_id: Number(createCustomerId),
+        services: [{
+          service_id: selectedService.service_id,
+          price: Number(selectedService.price || 0),
+        }],
+        mechanic_id: createMechanicId ? Number(createMechanicId) : undefined,
+        schedule_date: createScheduleDate,
+        schedule_time: createScheduleTime,
+        payment_method: createPaymentMethod,
+        status: "Pending",
+      });
+
+      await loadBookings();
+      setShowCreateAppointmentModal(false);
+      toast.success("Appointment created successfully!");
+    } catch (error) {
+      console.error("Failed to create appointment:", error);
+      toast.error("Failed to create appointment.");
+    } finally {
+      setCreateSaving(false);
+    }
+  };
+
 
   const filteredBookings = bookings.filter((booking) => {
     const query = searchText.trim().toLowerCase();
@@ -637,8 +809,6 @@ const ViewBooking: React.FC = () => {
           toast.error("Failed to confirm pending bookings.");
         }
       }
-    } else if (confirmAction === "row-update") {
-      await saveSelectedRowDetails();
     } else if (confirmAction === "delete" && deleteTargetId !== null) {
       await doDeleteFromModal(deleteTargetId, () => {
         setUnavailableInfoModal(null);
@@ -671,20 +841,6 @@ const ViewBooking: React.FC = () => {
   };
 
   const handleConfirmNo = (): void => {
-    if (confirmAction === "row-update") {
-      if (selectedBooking) {
-        const selectedAppointment = appointmentsById[selectedBooking.id];
-        setSelectedMechanicIdInput(selectedAppointment?.mechanic_id != null ? String(selectedAppointment.mechanic_id) : "");
-        setSelectedPaymentStatusInput((selectedAppointment?.payment_status || "unpaid").toLowerCase());
-        setSelectedStatusInput(selectedBooking.status || "Pending");
-        setSelectedScheduleDateInput(
-          formatDateForInput(selectedAppointment?.schedule_date || selectedBooking.date || "")
-        );
-        setSelectedScheduleTimeInput(selectedAppointment?.schedule_time || "");
-      }
-      setHasSelectedRowChanges(false);
-    }
-
     setShowConfirmModal(false);
     setConfirmAllTargetIds([]);
     setConfirmAction(null);
@@ -757,7 +913,7 @@ const ViewBooking: React.FC = () => {
                     ? "Yes, Delete Selected"
                     : confirmAction === "confirm-all"
                       ? "Yes, Confirm All"
-                    : confirmAction === "update" || confirmAction === "row-update"
+                    : confirmAction === "update"
                       ? "Yes, Update"
                       : "Yes, Save"}
               </button>
@@ -881,6 +1037,258 @@ const ViewBooking: React.FC = () => {
                 }}
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Appointment Modal */}
+      {showCreateAppointmentModal && (
+        <div style={{
+          position: "fixed", top: 0, left: 0,
+          width: "100vw", height: "100vh",
+          background: "rgba(0,0,0,0.45)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          zIndex: 10002,
+          padding: "16px",
+          boxSizing: "border-box",
+        }}>
+          <div style={{
+            background: "#ffffff", borderRadius: "16px",
+            padding: "24px 28px", maxWidth: "560px", width: "100%",
+            maxHeight: "86vh", overflowY: "auto",
+            boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+          }}>
+            <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f172a", marginBottom: "10px" }}>
+              Create New Appointment
+            </div>
+
+            <div style={{ display: "grid", gap: "10px", marginBottom: "16px" }}>
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "4px" }}>Customer</div>
+                <select
+                  value={createCustomerId}
+                  onChange={(event) => setCreateCustomerId(event.target.value)}
+                  style={{ width: "100%", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "8px 10px", fontSize: "13px" }}
+                >
+                  <option value="">Select customer</option>
+                  {customerOptions.map((user) => (
+                    <option key={user.user_id} value={user.user_id}>
+                      {[user.firstname, user.lastname].filter(Boolean).join(" ") || `User #${user.user_id}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "4px" }}>Service</div>
+                <select
+                  value={createServiceId}
+                  onChange={(event) => setCreateServiceId(event.target.value)}
+                  disabled={serviceOptionsLoading}
+                  style={{ width: "100%", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "8px 10px", fontSize: "13px", background: "#ffffff" }}
+                >
+                  <option value="">{serviceOptionsLoading ? "Loading services..." : "Select service"}</option>
+                  {serviceOptions.map((service) => (
+                    <option key={service.service_id} value={service.service_id}>
+                      {service.name} - ₱{Number(service.price || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "4px" }}>Mechanic</div>
+                <select
+                  value={createMechanicId}
+                  onChange={(event) => setCreateMechanicId(event.target.value)}
+                  style={{ width: "100%", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "8px 10px", fontSize: "13px" }}
+                >
+                  <option value="">Unassigned</option>
+                  {mechanics.map((mechanic) => (
+                    <option key={mechanic.user_id} value={mechanic.user_id}>
+                      {[mechanic.firstname, mechanic.lastname].filter(Boolean).join(" ") || `Mechanic #${mechanic.user_id}`}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "4px" }}>Schedule Date</div>
+                <div style={{ border: "1.5px solid #e2e8f0", borderRadius: "10px", padding: "10px", background: "#ffffff" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <button
+                      onClick={goToPrevCreateMonth}
+                      style={{
+                        background: "#f8fafc",
+                        border: "1.5px solid #e2e8f0",
+                        borderRadius: "6px",
+                        padding: "2px 8px",
+                        fontSize: "11px",
+                        cursor: "pointer",
+                        color: "#334155",
+                      }}
+                    >
+                      Prev
+                    </button>
+                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#0f172a" }}>
+                      {format(createCalendarMonth, "MMMM yyyy")}
+                    </span>
+                    <button
+                      onClick={goToNextCreateMonth}
+                      style={{
+                        background: "#f8fafc",
+                        border: "1.5px solid #e2e8f0",
+                        borderRadius: "6px",
+                        padding: "2px 8px",
+                        fontSize: "11px",
+                        cursor: "pointer",
+                        color: "#334155",
+                      }}
+                    >
+                      Next
+                    </button>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "4px" }}>
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                      <div key={d} style={{ textAlign: "center", fontSize: "9px", fontWeight: 700, color: "#94a3b8", padding: "2px 0" }}>
+                        {d}
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
+                    {Array.from({ length: createLeadingEmpties }).map((_, i) => <div key={`create-e-${i}`} />)}
+                    {createDaysInMonth.map((day) => {
+                      const todayMid = new Date();
+                      todayMid.setHours(0, 0, 0, 0);
+                      const isPastDay = isBefore(day, todayMid);
+                      const isMarkedUnavailable = isUnavailableDay(day);
+                      const dateValue = format(day, "yyyy-MM-dd");
+                      const isSelected = createScheduleDate === dateValue;
+
+                      let bg = "transparent";
+                      let fg = "#1e293b";
+                      let border = "1.5px solid transparent";
+                      let cursor = "pointer";
+
+                      if (isPastDay) {
+                        fg = "#cbd5e1";
+                        cursor = "not-allowed";
+                      } else if (isMarkedUnavailable) {
+                        bg = "#fee2e2";
+                        fg = "#991b1b";
+                        border = "1.5px solid #fca5a5";
+                        cursor = "not-allowed";
+                      } else if (isSelected) {
+                        bg = "#2F398A";
+                        fg = "#ffffff";
+                        border = "1.5px solid #2F398A";
+                      } else if (isToday(day)) {
+                        border = "1.5px solid #2F398A";
+                        fg = "#2F398A";
+                      }
+
+                      return (
+                        <div
+                          key={day.toISOString()}
+                          onClick={() => {
+                            if (isPastDay || isMarkedUnavailable) return;
+                            setCreateScheduleDate(dateValue);
+                          }}
+                          style={{
+                            height: "30px",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            borderRadius: "6px",
+                            fontSize: "11px",
+                            fontWeight: isSelected || isToday(day) ? 700 : 500,
+                            cursor,
+                            background: bg,
+                            color: fg,
+                            border,
+                          }}
+                        >
+                          {format(day, "d")}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div style={{ marginTop: "8px", fontSize: "11px", color: "#64748b" }}>
+                    Selected: {createScheduleDate ? formatDateLabel(createScheduleDate) : "None"}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "4px" }}>Schedule Time</div>
+                <select
+                  value={createScheduleTime}
+                  onChange={(event) => setCreateScheduleTime(event.target.value)}
+                  disabled={!createScheduleDate || timeSlotsLoading}
+                  style={{ width: "100%", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "8px 10px", fontSize: "13px" }}
+                >
+                  <option value="">
+                    {!createScheduleDate
+                      ? "Select date first"
+                      : timeSlotsLoading
+                        ? "Loading slots..."
+                        : "Select time"}
+                  </option>
+                  {availableTimeSlots.map((slot) => (
+                    <option key={slot} value={slot}>{slot}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div style={{ fontSize: "11px", fontWeight: 700, color: "#64748b", marginBottom: "4px" }}>Payment Method</div>
+                <select
+                  value={createPaymentMethod}
+                  onChange={(event) => setCreatePaymentMethod(event.target.value)}
+                  style={{ width: "100%", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "8px 10px", fontSize: "13px" }}
+                >
+                  <option value="cash">Cash</option>
+                  <option value="gcash">GCash</option>
+                </select>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                onClick={() => setShowCreateAppointmentModal(false)}
+                style={{
+                  background: "#f1f5f9",
+                  color: "#374151",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "9px 16px",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                }}
+              >
+                Close
+              </button>
+              <button
+                onClick={submitCreateAppointment}
+                disabled={createSaving}
+                style={{
+                  background: createSaving ? "#94a3b8" : "#2F398A",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "9px 16px",
+                  fontWeight: 700,
+                  fontSize: "13px",
+                  cursor: createSaving ? "not-allowed" : "pointer",
+                }}
+              >
+                {createSaving ? "Creating..." : "Create Appointment"}
               </button>
             </div>
           </div>
@@ -1156,12 +1564,14 @@ const ViewBooking: React.FC = () => {
                 </div>
               )}
             </div>
-            <button style={{
+            <button 
+            onClick={createanAppointment}
+            style={{
               background: "#2F398A", color: "#ffffff", border: "none",
               borderRadius: "8px", padding: "7px 16px",
               fontSize: "13px", fontWeight: 700, cursor: "pointer",
             }}>
-              + New Booking
+              + New Appointment
             </button>
           </div>
         </div>
@@ -1277,166 +1687,6 @@ const ViewBooking: React.FC = () => {
           </div> */}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "1rem", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "12px", color: "#64748b", flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-              <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Service Name</span>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", flexWrap: "wrap" }}>
-                <input
-                  type="text"
-                  value={selectedServiceNameInput}
-                  placeholder="Service Name"
-                  readOnly
-                  disabled
-                  style={{
-                    width: "100%",
-                    maxWidth: "1000px",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "6px",
-                    padding: "4px 8px",
-                    fontSize: "11px",
-                    color: "#334155",
-                    background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    flex: 1,
-                    minWidth: "240px",
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(150px, 1fr) minmax(240px, 1.2fr) minmax(240px, 1.3fr)", gap: "10px", alignItems: "start" }}>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                  Mechanic Name
-                </span>
-                <select
-                  value={selectedMechanicIdInput}
-                  onChange={(e) => setSelectedMechanicIdInput(e.target.value)}
-                  disabled={!selectedBooking || selectedRowSaving}
-                  style={{
-                    width: "100%",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "6px",
-                    padding: "4px 8px",
-                    fontSize: "11px",
-                    color: "#334155",
-                    background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                  }}
-                >
-                  
-                  <option value="">Unassigned</option>
-                  {mechanics.map((mechanic) => (
-                    <option key={mechanic.user_id} value={mechanic.user_id}>
-                      {[mechanic.firstname, mechanic.lastname].filter(Boolean).join(" ") || `Mechanic #${mechanic.user_id}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", alignItems: "start" }}>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                  <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Payment Status</span>
-                  <select
-                    value={selectedPaymentStatusInput}
-                    onChange={(e) => {
-                      const nextPaymentStatus = e.target.value;
-                      setSelectedPaymentStatusInput(nextPaymentStatus);
-
-                      if (nextPaymentStatus === "paid" && selectedStatusInput === "Pending") {
-                        setSelectedStatusInput("Confirmed");
-                      }
-                    }}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      width: "100%",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                      textTransform: "capitalize",
-                    }}
-                  >
-                    <option value="" disabled>Select payment</option>
-                    <option value="unpaid">unpaid</option>
-                    <option value="paid">paid</option>
-                  </select>
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                  <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Status</span>
-                  <select
-                    value={selectedStatusInput}
-                    onChange={(e) => setSelectedStatusInput(e.target.value)}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      width: "100%",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    }}
-                  >
-                    <option value="" disabled>Select status</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Confirmed">Confirmed</option>
-                    <option value="Ongoing">Ongoing</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Cancelled">Cancelled</option>
-                    <option value="Missed">Missed</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Schedule Date/Time</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%" }}>
-                  <input
-                    type="date"
-                    value={selectedScheduleDateInput}
-                    onChange={(e) => setSelectedScheduleDateInput(e.target.value)}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      flex: 1,
-                      minWidth: "130px",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    }}
-                  />
-                  <input
-                    type="time"
-                    value={selectedScheduleTimeInput}
-                    onChange={(e) => setSelectedScheduleTimeInput(e.target.value)}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      width: "92px",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {selectedRowSaving && (
-              <span style={{ fontSize: "11px", color: "#64748b" }}>
-                Saving changes...
-              </span>
-            )}
-          </div>
-        </div>
-
         {/* TABLE PART */}
         <div style={{ display: "flex", flexDirection: "column", height: "480px" }}>
           <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
@@ -1489,13 +1739,12 @@ const ViewBooking: React.FC = () => {
                 )}
                 {!bookingsLoading && pagedBookings.map((booking) => {
                   const appointment = appointmentsById[booking.id];
+                  const isEditing = selectedBookingId === booking.id;
                   const paymentStatus = String(
                     appointment?.payment_status ??
-                    (selectedBookingId === booking.id ? selectedPaymentStatusInput : "unpaid")
+                    (isEditing ? selectedPaymentStatusInput : "unpaid")
                   ).trim().toLowerCase() || "unpaid";
-                  const mechanicDisplayName = appointment?.mechanic_id != null
-                    ? resolveMechanicName(appointment.mechanic_id)
-                    : (booking.mechanic || "Unassigned");
+                  const mechanicDisplayName = isEditing ? resolveMechanicName(selectedMechanicIdInput ? Number(selectedMechanicIdInput) : null) : (appointment?.mechanic_id != null ? resolveMechanicName(appointment.mechanic_id) : (booking.mechanic || "Unassigned"));
                   const statusMap: Record<string, { bg: string; color: string }> = {
                     Pending:   { bg: "#fef9c3", color: "#854d0e" },
                     Confirmed: { bg: "#e0e7ff", color: "#3730a3" },
@@ -1504,7 +1753,8 @@ const ViewBooking: React.FC = () => {
                     Cancelled: { bg: "#fee2e2", color: "#991b1b" },
                     Missed:    { bg: "#f3f4f6", color: "#6b7280" },
                   };
-                  const { bg: statusBg, color: statusColor } = statusMap[booking.status] ?? { bg: "#f3f4f6", color: "#374151" };
+                  const currentStatus = isEditing ? selectedStatusInput : (booking.status || "Pending");
+                  const { bg: statusBg, color: statusColor } = statusMap[currentStatus] ?? { bg: "#f3f4f6", color: "#374151" };
                   const paymentMap: Record<string, { bg: string; color: string }> = {
                     paid: { bg: "#dcfce7", color: "#166534" },
                     unpaid: { bg: "#fee2e2", color: "#991b1b" },
@@ -1522,12 +1772,9 @@ const ViewBooking: React.FC = () => {
                       style={{
                         borderBottom: "1px solid #f8fafc",
                         cursor: "pointer",
-                        background: selectedBookingId === booking.id ? "#f8faff" : "#ffffff",
+                        background: selectedBookingId === booking.id ? "#e0e7ff" : "#ffffff",
                       }}
                     >
-                      {/* <td style={{ padding: "12px", color: "#94a3b8", fontSize: "12px", fontWeight: 700 }}>
-                        FR{String(bookingSafePage * BOOKING_PER_PAGE + rowIndex + 1).padStart(3, "0")}
-                      </td> */}
                       <td style={{ padding: "12px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <img
@@ -1547,48 +1794,283 @@ const ViewBooking: React.FC = () => {
                       <td style={{ padding: "12px", color: "#6b7280", maxWidth: "130px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {booking.service}
                       </td>
-                      <td style={{ padding: "12px", color: "#6b7280" }}>{mechanicDisplayName}</td>
-                      <td style={{ padding: "12px", color: "#6b7280", whiteSpace: "nowrap" }}>
-                        {formatDateTimeLabel(appointment?.schedule_date || booking.date)}
+                      <td style={{ padding: "12px" }}>
+                        {isEditing ? (
+                          <select
+                            value={selectedMechanicIdInput}
+                            onChange={(e) => setSelectedMechanicIdInput(e.target.value)}
+                            disabled={selectedRowSaving}
+                            style={{
+                              width: "100%",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: "6px",
+                              padding: "6px 8px",
+                              fontSize: "11px",
+                              color: "#334155",
+                              background: "#ffffff",
+                            }}
+                          >
+                            <option value="">Unassigned</option>
+                            {mechanics.map((mechanic) => (
+                              <option key={mechanic.user_id} value={mechanic.user_id}>
+                                {[mechanic.firstname, mechanic.lastname].filter(Boolean).join(" ") || `Mechanic #${mechanic.user_id}`}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span style={{ color: "#6b7280" }}>{mechanicDisplayName}</span>
+                        )}
                       </td>
-                      <td style={{ padding: "12px", color: "#6b7280", whiteSpace: "nowrap" }}>
-                        {appointment?.schedule_time || "—"}
+                      <td style={{ padding: "12px", position: "relative" }}>
+                        {isEditing ? (
+                          <>
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setShowRowScheduleCalendar((prev) => !prev);
+                              }}
+                              disabled={selectedRowSaving}
+                              style={{
+                                width: "100%",
+                                border: "1px solid #e2e8f0",
+                                borderRadius: "6px",
+                                padding: "6px 8px",
+                                fontSize: "11px",
+                                color: "#334155",
+                                background: "#ffffff",
+                                textAlign: "left",
+                                cursor: selectedRowSaving ? "not-allowed" : "pointer",
+                              }}
+                            >
+                              {selectedScheduleDateInput ? formatDateLabel(selectedScheduleDateInput) : "Select date"}
+                            </button>
+
+                            {showRowScheduleCalendar && (
+                              <div
+                                onClick={(event) => event.stopPropagation()}
+                                style={{
+                                  position: "absolute",
+                                  top: "calc(100% + 6px)",
+                                  left: 0,
+                                  width: "270px",
+                                  background: "#ffffff",
+                                  border: "1.5px solid #e2e8f0",
+                                  borderRadius: "10px",
+                                  boxShadow: "0 16px 36px rgba(15, 23, 42, 0.12)",
+                                  padding: "8px",
+                                  zIndex: 10005,
+                                }}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                                  <button onClick={goToPrevRowMonth} style={{ background: "none", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "2px 8px", fontSize: "10px", cursor: "pointer" }}>Prev</button>
+                                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#0f172a" }}>{format(rowScheduleCalendarMonth, "MMMM yyyy")}</span>
+                                  <button onClick={goToNextRowMonth} style={{ background: "none", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "2px 8px", fontSize: "10px", cursor: "pointer" }}>Next</button>
+                                </div>
+
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "2px" }}>
+                                  {["S", "M", "T", "W", "T", "F", "S"].map((d, idx) => (
+                                    <div key={`${d}-${idx}`} style={{ textAlign: "center", fontSize: "9px", fontWeight: 700, color: "#94a3b8" }}>{d}</div>
+                                  ))}
+                                </div>
+
+                                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
+                                  {Array.from({ length: rowLeadingEmpties }).map((_, i) => <div key={`row-e-${i}`} />)}
+                                  {rowDaysInMonth.map((day) => {
+                                    const todayMid = new Date();
+                                    todayMid.setHours(0, 0, 0, 0);
+                                    const isPastDay = isBefore(day, todayMid);
+                                    const isMarkedUnavailable = isUnavailableDay(day);
+                                    const dateValue = format(day, "yyyy-MM-dd");
+                                    const isSelected = dateValue === selectedScheduleDateInput;
+
+                                    let bg = "transparent";
+                                    let fg = "#1e293b";
+                                    let border = "1px solid transparent";
+                                    let cursor = "pointer";
+
+                                    if (isPastDay) {
+                                      fg = "#cbd5e1";
+                                      cursor = "not-allowed";
+                                    } else if (isMarkedUnavailable) {
+                                      bg = "#fee2e2";
+                                      fg = "#991b1b";
+                                      border = "1px solid #fca5a5";
+                                      cursor = "not-allowed";
+                                    } else if (isSelected) {
+                                      bg = "#2F398A";
+                                      fg = "#ffffff";
+                                      border = "1px solid #2F398A";
+                                    } else if (isToday(day)) {
+                                      border = "1px solid #2F398A";
+                                      fg = "#2F398A";
+                                    }
+
+                                    return (
+                                      <div
+                                        key={day.toISOString()}
+                                        onClick={() => {
+                                          if (isPastDay || isMarkedUnavailable) return;
+                                          setSelectedScheduleDateInput(dateValue);
+                                          setShowRowScheduleCalendar(false);
+                                        }}
+                                        style={{
+                                          height: "24px",
+                                          display: "flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          borderRadius: "5px",
+                                          fontSize: "10px",
+                                          fontWeight: isSelected ? 700 : 500,
+                                          cursor,
+                                          background: bg,
+                                          color: fg,
+                                          border,
+                                        }}
+                                      >
+                                        {format(day, "d")}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <span style={{ color: "#6b7280", whiteSpace: "nowrap" }}>
+                            {formatDateTimeLabel(appointment?.schedule_date || booking.date)}
+                          </span>
+                        )}
+                      </td>
+                      <td style={{ padding: "12px" }}>
+                        {isEditing ? (
+                          <input
+                            type="time"
+                            value={selectedScheduleTimeInput}
+                            onChange={(e) => setSelectedScheduleTimeInput(e.target.value)}
+                            disabled={selectedRowSaving}
+                            style={{
+                              width: "100%",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: "6px",
+                              padding: "6px 8px",
+                              fontSize: "11px",
+                              color: "#334155",
+                              background: "#ffffff",
+                            }}
+                          />
+                        ) : (
+                          <span style={{ color: "#6b7280", whiteSpace: "nowrap" }}>
+                            {appointment?.schedule_time || "—"}
+                          </span>
+                        )}
                       </td>
                       <td style={{ padding: "12px", fontWeight: 700 }}>
                         ₱{Number(booking.amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
                       </td>
                       <td style={{ padding: "12px" }}>
-                        <span style={{
-                          display: "inline-block", padding: "3px 10px", borderRadius: "99px",
-                          fontSize: "11px", fontWeight: 700, background: paymentBg, color: paymentColor,
-                          textTransform: "capitalize",
-                        }}>
-                          {paymentStatus}
-                        </span>
+                        {isEditing ? (
+                          <select
+                            value={selectedPaymentStatusInput}
+                            onChange={(e) => {
+                              const nextPaymentStatus = e.target.value;
+                              setSelectedPaymentStatusInput(nextPaymentStatus);
+                              if (nextPaymentStatus === "paid" && selectedStatusInput === "Pending") {
+                                setSelectedStatusInput("Confirmed");
+                              }
+                            }}
+                            disabled={selectedRowSaving}
+                            style={{
+                              width: "100%",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: "6px",
+                              padding: "6px 8px",
+                              fontSize: "11px",
+                              color: "#334155",
+                              background: "#ffffff",
+                              textTransform: "capitalize",
+                            }}
+                          >
+                            <option value="" disabled>Select</option>
+                            <option value="unpaid">unpaid</option>
+                            <option value="paid">paid</option>
+                          </select>
+                        ) : (
+                          <span style={{
+                            display: "inline-block", padding: "3px 10px", borderRadius: "99px",
+                            fontSize: "11px", fontWeight: 700, background: paymentBg, color: paymentColor,
+                            textTransform: "capitalize",
+                          }}>
+                            {paymentStatus}
+                          </span>
+                        )}
                       </td>
                       <td style={{ padding: "12px" }}>
-                        <span style={{
-                          display: "inline-block", padding: "3px 10px", borderRadius: "99px",
-                          fontSize: "11px", fontWeight: 700, background: statusBg, color: statusColor,
-                        }}>
-                          {booking.status}
-                        </span>
+                        {isEditing ? (
+                          <select
+                            value={selectedStatusInput}
+                            onChange={(e) => setSelectedStatusInput(e.target.value)}
+                            disabled={selectedRowSaving}
+                            style={{
+                              width: "100%",
+                              border: "1px solid #e2e8f0",
+                              borderRadius: "6px",
+                              padding: "6px 8px",
+                              fontSize: "11px",
+                              color: "#334155",
+                              background: "#ffffff",
+                            }}
+                          >
+                            <option value="" disabled>Select</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Ongoing">Ongoing</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                            <option value="Missed">Missed</option>
+                          </select>
+                        ) : (
+                          <span style={{
+                            display: "inline-block", padding: "3px 10px", borderRadius: "99px",
+                            fontSize: "11px", fontWeight: 700, background: statusBg, color: statusColor,
+                          }}>
+                            {currentStatus}
+                          </span>
+                        )}
                       </td>
                       <td style={{ padding: "12px" }}>
-                        <button
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openBookingEditModal(booking);
-                          }}
-                          style={{
-                          background: "#f1f5f9", color: "#374151",
-                          border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                          padding: "4px 10px", fontSize: "11px", fontWeight: 700,
-                          cursor: "pointer", whiteSpace: "nowrap",
-                        }}
-                        >
-                          View
-                        </button>
+                        {isEditing ? (
+                          <button
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              saveSelectedRowDetails();
+                            }}
+                            disabled={selectedRowSaving}
+                            style={{
+                              background: "#2F398A", color: "#ffffff",
+                              border: "1.5px solid #2F398A", borderRadius: "6px",
+                              padding: "4px 10px", fontSize: "11px", fontWeight: 700,
+                              cursor: selectedRowSaving ? "not-allowed" : "pointer", whiteSpace: "nowrap",
+                              opacity: selectedRowSaving ? 0.6 : 1,
+                            }}
+                          >
+                            Save
+                          </button>
+                        ) : (
+                          <button
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openBookingEditModal(booking);
+                            }}
+                            style={{
+                              background: "#f1f5f9", color: "#374151",
+                              border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                              padding: "4px 10px", fontSize: "11px", fontWeight: 700,
+                              cursor: "pointer", whiteSpace: "nowrap",
+                            }}
+                          >
+                            View
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );

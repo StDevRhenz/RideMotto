@@ -1,5 +1,13 @@
 import { apiFetch } from '../config/api';
-import type { StoreUnavailableDate, UpdateAppointmentPayload } from '../types/appointment.type';
+import type {
+  StoreUnavailableDate,
+  UpdateAppointmentPayload,
+  CreateAppointmentPayload,
+  CreateAppointmentResponse,
+  GetAvailableAppointmentsResponse,
+} from '../types/appointment.type';
+
+
 
 export const getAllAppointments = async () => {
   const result = await apiFetch('/appointment/getAllAppointments', {
@@ -7,7 +15,6 @@ export const getAllAppointments = async () => {
   });
   return result;
 };
-
 
 export const updateAppointment = async (payload: UpdateAppointmentPayload) => {
   const result = await apiFetch('/appointment/updateAppointment', {
@@ -44,4 +51,26 @@ export const deleteUnavailableDate = async (id: number): Promise<StoreUnavailabl
     method: 'POST',
   });
   return res as StoreUnavailableDate;
+};
+
+export const createAppointment = async (
+  payload: CreateAppointmentPayload
+): Promise<CreateAppointmentResponse> => {
+  const res = await apiFetch('/appointment/createAppointment', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  return res as CreateAppointmentResponse;
+};
+
+export const getAvailableAppointments = async (date: string): Promise<GetAvailableAppointmentsResponse> => {
+  const res = await apiFetch('/appointment/getAvailableAppointments', {
+    method: 'POST',
+    body: JSON.stringify({ date }),
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+  return res as GetAvailableAppointmentsResponse;
 };
