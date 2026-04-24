@@ -9,11 +9,14 @@ import {
   Eye
 } from 'lucide-react';
 
+import { getAllUserAccv2 } from '@/services/userService'; //getUserInformation
+import { getAllAppointments } from '@/services/appointmentService';
+
 interface StatCardProps {
   title: string;
   value: string | number;
   trend: string;
-  trendType: 'up' | 'down';
+  trendType: 'up' | 'down'
   icon: React.ReactNode;
   iconBg: string;
   iconColor: string;
