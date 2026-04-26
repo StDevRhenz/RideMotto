@@ -1,29 +1,32 @@
-import React, { useEffect, useState } from 'react';
-
+import React, { useEffect, useState, useMemo } from 'react';
 import { 
   ClipboardList, 
   Users, 
   CircleDollarSign, 
   Bell,
-  Check,
+  Eye,
   X,
-  Eye
+  Calendar,
+  Clock,
+  User as UserIcon,
+  Wrench,
+  Package
 } from 'lucide-react';
+import { getAllUserAccv2 } from '../services/userService';
+import { getAllAppointments } from '../services/appointmentService';
 
-import { getAllUserAccv2 } from '@/services/userService'; //getUserInformation
-import { getAllAppointments } from '@/services/appointmentService';
-
+/* ─────────────────────────────────────────────
+   StatCard Component
+───────────────────────────────────────────── */
 interface StatCardProps {
   title: string;
   value: string | number;
-  trend: string;
-  trendType: 'up' | 'down'
   icon: React.ReactNode;
   iconBg: string;
   iconColor: string;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, trend, trendType, icon, iconBg, iconColor }) => {
+const StatCard: React.FC<StatCardProps> = ({ title, value, icon, iconBg, iconColor }) => {
   return (
     <div style={styles.statCard}>
       <div style={styles.statCardHeader}>
@@ -34,13 +37,6 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, trend, trendType, ico
         }}>
           {icon}
         </div>
-        <div style={{ 
-          ...styles.trendBadge,
-          backgroundColor: trendType === 'up' ? '#E6F4EA' : '#FCE8E6', 
-          color: trendType === 'up' ? '#1E8E3E' : '#D93025',
-        }}>
-          {trendType === 'up' ? '+' : ''}{trend}
-        </div>
       </div>
       <div>
         <div style={styles.statTitle}>{title}</div>
@@ -50,97 +46,126 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, trend, trendType, ico
   );
 };
 
+/* ─────────────────────────────────────────────
+   Main Component
+───────────────────────────────────────────── */
 const ViewDashboard: React.FC = () => {
-  const recentBookings = [
-    { id: 'FR001', customer: 'Customer 1', service: 'Scooter Promo', amount: 'P700', status: 'Pending' },
-    { id: 'FR002', customer: 'Customer 2', service: 'CVT Promo Service', amount: 'P180', status: 'Approved' },
-    { id: 'FR003', customer: 'Customer 3', service: 'Underbone Promo', amount: 'P400', status: 'In Progress' },
-    { id: 'FR004', customer: 'Customer 4', service: 'ADV & PCX', amount: 'P800', status: 'Completed' },
-  ];
+  const [loading, setLoading] = useState(true);
+  const [mechanicCount, setMechanicCount] = useState(0);
+  const [appointments, setAppointments] = useState<any[]>([]);
+  const [stats, setStats] = useState({
+    totalBookings: 0,
+    totalRevenue: 0,
+    pendingRequests: 0,
+  });
 
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case 'Pending':
-        return { bg: '#FEF3C7', color: '#92400E' };
-      case 'Approved':
-        return { bg: '#DBEAFE', color: '#1E40AF' };
-      case 'In Progress':
-        return { bg: '#F3E8FF', color: '#6B21A8' };
-      case 'Completed':
-        return { bg: '#D1FAE5', color: '#065F46' };
-      default:
-        return { bg: '#F3F4F6', color: '#374151' };
-    }
-  };
+  // Modal State
+  const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // TESTING SANA IADD NILA AKO SA MFACEBOOK PRE
-
-  const [mechanic, setMechanic] = useState(0);
-  const [totalBookings, setTotalBookings] = useState(0);
-
-  const getReq = async () => {
+  const fetchData = async (isBackground = false) => {
     try {
+      if (!isBackground) setLoading(true);
       const [usersResponse, appointmentsResponse] = await Promise.all([
         getAllUserAccv2(),
         getAllAppointments(),
       ]);
 
-      const mechanicCount = usersResponse.data.filter((user) => user.role === 'mechanic').length;
-      setMechanic(mechanicCount);
+      // 1. Mechanic Count
+      const mechanics = usersResponse.data.filter((user: any) => user.role === 'mechanic').length;
+      setMechanicCount(mechanics);
 
-      const bookingsCount = Array.isArray(appointmentsResponse?.appointment) 
-        ? appointmentsResponse.appointment.length 
-        : 0;
-      setTotalBookings(bookingsCount);
+      // 2. Appointments Data
+      const apps = Array.isArray(appointmentsResponse?.appointment) 
+        ? appointmentsResponse.appointment 
+        : [];
+      
+      setAppointments(apps);
+
+      // 3. Calculate Stats
+      const totalBookings = apps.length;
+      const pendingRequests = apps.filter((a: any) => a.status?.toLowerCase() === 'pending').length;
+      const totalRevenue = apps
+        .filter((a: any) => a.status?.toLowerCase() === 'completed')
+        .reduce((sum: number, a: any) => sum + (parseFloat(a.total_price) || 0), 0);
+
+      setStats({
+        totalBookings,
+        totalRevenue,
+        pendingRequests
+      });
 
     } catch (error) {
-      console.error("There's no data", error);
-      setMechanic(0);
-      setTotalBookings(0);
+      console.error("Dashboard Fetch Error:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
-  // useEffect(() => {
-  //   void getReq();
-  // }, []);
+  useEffect(() => {
+    fetchData();
+    const intervalId = setInterval(() => fetchData(true), 10000);
+    return () => clearInterval(intervalId);
+  }, []);
+
+  const getStatusStyle = (status: string) => {
+    const s = status.toLowerCase();
+    switch (s) {
+      case 'pending': return { bg: '#FEF3C7', color: '#92400E' };
+      case 'approved':
+      case 'confirmed': return { bg: '#DBEAFE', color: '#1E40AF' };
+      case 'in progress':
+      case 'ongoing': return { bg: '#F3E8FF', color: '#6B21A8' };
+      case 'completed': return { bg: '#D1FAE5', color: '#065F46' };
+      case 'cancelled': return { bg: '#FEE2E2', color: '#991B1B' };
+      default: return { bg: '#F3F4F6', color: '#374151' };
+    }
+  };
+
+  const recentBookings = useMemo(() => {
+    return [...appointments]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 5);
+  }, [appointments]);
+
+  const openDetails = (booking: any) => {
+    setSelectedBooking(booking);
+    setIsModalOpen(true);
+  };
+
+  const closeDetails = () => {
+    setIsModalOpen(false);
+    setSelectedBooking(null);
+  };
 
   return (
     <div style={styles.container}>
-      <button style={{backgroundColor: 'green', color: 'red', fontFamily: "system-ui, sans-serif",}}  onClick={getReq}>Click me lalabas ung Total bookings and Mechanic</button>
-      {/* Stat Cards FUCKUOUOI KA PRE LUMALABAS TOTOO MONG UGALI jajja gago huhu tanginamo Jannel 0 */}
+      {/* Stat Cards */}
       <div style={styles.statsGrid}>
         <StatCard 
           title="Total Bookings" 
-          value={totalBookings} 
-          trend="14%" 
-          trendType="up" 
+          value={loading ? "..." : stats.totalBookings} 
           icon={<ClipboardList size={24} />} 
           iconBg="#EFF6FF" 
           iconColor="#3B82F6" 
         />
         <StatCard 
           title="Active Mechanics" 
-          value={mechanic}
-          trend="3" 
-          trendType="up" 
+          value={loading ? "..." : mechanicCount} 
           icon={<Users size={24} />} 
           iconBg="#FFF7ED" 
           iconColor="#F97316" 
         />
         <StatCard 
           title="Total Revenue" 
-          value="P548,670" 
-          trend="15%" 
-          trendType="up" 
+          value={loading ? "..." : `₱${stats.totalRevenue.toLocaleString()}`} 
           icon={<CircleDollarSign size={24} />} 
           iconBg="#F0FDF4" 
           iconColor="#22C55E" 
         />
         <StatCard 
           title="Pending Requests" 
-          value="4" 
-          trend="3" 
-          trendType="down" 
+          value={loading ? "..." : stats.pendingRequests} 
           icon={<Bell size={24} />} 
           iconBg="#FEF2F2" 
           iconColor="#EF4444" 
@@ -149,53 +174,164 @@ const ViewDashboard: React.FC = () => {
 
       {/* Recent Bookings Table */}
       <div style={styles.tableCard}>
-        <h3 style={styles.tableTitle}>Recent Bookings</h3>
-        <table style={styles.table}>
-          <thead>
-            <tr style={styles.tableHeaderRow}>
-              <th style={styles.tableHeader}>ID</th>
-              <th style={styles.tableHeader}>Customer</th>
-              <th style={styles.tableHeader}>Service</th>
-              <th style={styles.tableHeader}>Amount</th>
-              <th style={styles.tableHeader}>Status</th>
-              <th style={styles.tableHeader}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {recentBookings.map((booking) => {
-              const statusStyle = getStatusStyle(booking.status);
-              return (
-                <tr key={booking.id} style={styles.tableRow}>
-                  <td style={styles.idCell}>{booking.id}</td>
-                  <td style={styles.textCell}>{booking.customer}</td>
-                  <td style={styles.textCell}>{booking.service}</td>
-                  <td style={styles.amountCell}>{booking.amount}</td>
-                  <td style={styles.cell}>
-                    <span style={{
-                      ...styles.statusBadge,
-                      backgroundColor: statusStyle.bg,
-                      color: statusStyle.color,
-                    }}>
-                      {booking.status}
-                    </span>
-                  </td>
-                  <td style={styles.cell}>
-                    <div style={styles.actionGroup}>
-                      {booking.status === 'Pending' && (
-                        <>
-                          <Check size={18} style={{ color: '#22C55E', cursor: 'pointer', marginRight: '8px' }} />
-                          <X size={18} style={{ color: '#EF4444', cursor: 'pointer', marginRight: '8px' }} />
-                        </>
-                      )}
-                      <Eye size={18} style={{ color: '#6B7280', cursor: 'pointer' }} />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div style={styles.tableHeaderSection}>
+          <h3 style={styles.tableTitle}>Recent Bookings</h3>
+          <button style={styles.refreshButton} onClick={() => fetchData()} disabled={loading}>
+            {loading ? "Refreshing..." : "Refresh Data"}
+          </button>
+        </div>
+        
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.tableHeaderRow}>
+                <th style={styles.tableHeader}>ID</th>
+                <th style={styles.tableHeader}>Customer</th>
+                <th style={styles.tableHeader}>Service</th>
+                <th style={styles.tableHeader}>Amount</th>
+                <th style={styles.tableHeader}>Status</th>
+                <th style={styles.tableHeader}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && appointments.length === 0 ? (
+                <tr><td colSpan={6} style={styles.loadingCell}>Fetching recent data...</td></tr>
+              ) : recentBookings.length === 0 ? (
+                <tr><td colSpan={6} style={styles.loadingCell}>No bookings found.</td></tr>
+              ) : (
+                recentBookings.map((booking) => {
+                  const statusStyle = getStatusStyle(booking.status);
+                  return (
+                    <tr key={booking.appointment_id} style={styles.tableRow}>
+                      <td style={styles.idCell}>#{booking.appointment_id}</td>
+                      <td style={styles.textCell}>
+                        {booking.customer_firstname || booking.firstname} {booking.customer_lastname || booking.lastname}
+                      </td>
+                      <td style={styles.textCell}>
+                        {booking.services && booking.services.length > 0 
+                          ? booking.services.map((s: any) => s.service_name).join(', ')
+                          : booking.service_name || "Repair/Maintenance"}
+                      </td>
+                      <td style={styles.amountCell}>₱{parseFloat(booking.total_price || 0).toLocaleString()}</td>
+                      <td style={styles.cell}>
+                        <span style={{
+                          ...styles.statusBadge,
+                          backgroundColor: statusStyle.bg,
+                          color: statusStyle.color,
+                        }}>
+                          {booking.status}
+                        </span>
+                      </td>
+                      <td style={styles.cell}>
+                        <div style={styles.actionGroup}>
+                          <button style={styles.iconBtn} onClick={() => openDetails(booking)}>
+                            <Eye size={18} style={{ color: '#6B7280' }} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      {/* Booking Details Modal */}
+      {isModalOpen && selectedBooking && (
+        <div style={styles.modalOverlay} onClick={closeDetails}>
+          <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <h3 style={styles.modalTitle}>Booking Details</h3>
+              <button onClick={closeDetails} style={styles.closeBtn}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <div style={styles.modalBody}>
+              {/* Customer Info */}
+              <div style={styles.detailSection}>
+                <label style={styles.detailLabel}>Customer Name</label>
+                <div style={styles.detailValueContainer}>
+                  <UserIcon size={16} style={styles.detailIcon} />
+                  <span style={styles.detailValue}>
+                    {selectedBooking.customer_firstname || selectedBooking.firstname} {selectedBooking.customer_lastname || selectedBooking.lastname}
+                  </span>
+                </div>
+              </div>
+
+              {/* Service Info */}
+              <div style={styles.detailSection}>
+                <label style={styles.detailLabel}>Services Picked</label>
+                <div style={styles.servicesList}>
+                  {selectedBooking.services && selectedBooking.services.length > 0 ? (
+                    selectedBooking.services.map((s: any, idx: number) => (
+                      <div key={idx} style={styles.detailValueContainer}>
+                        <Package size={16} style={styles.detailIcon} />
+                        <span style={styles.detailValue}>{s.service_name} (₱{parseFloat(s.price).toLocaleString()})</span>
+                      </div>
+                    ))
+                  ) : (
+                    <div style={styles.detailValueContainer}>
+                      <Package size={16} style={styles.detailIcon} />
+                      <span style={styles.detailValue}>{selectedBooking.service_name || "General Service"}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Mechanic Info */}
+              <div style={styles.detailSection}>
+                <label style={styles.detailLabel}>Mechanic Assigned</label>
+                <div style={styles.detailValueContainer}>
+                  <Wrench size={16} style={styles.detailIcon} />
+                  <span style={styles.detailValue}>
+                    {selectedBooking.mechanic_firstname 
+                      ? `${selectedBooking.mechanic_firstname} ${selectedBooking.mechanic_lastname}` 
+                      : "No Mechanic Assigned"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Date & Time */}
+              <div style={styles.modalGrid}>
+                <div style={styles.detailSection}>
+                  <label style={styles.detailLabel}>Schedule Date</label>
+                  <div style={styles.detailValueContainer}>
+                    <Calendar size={16} style={styles.detailIcon} />
+                    <span style={styles.detailValue}>{new Date(selectedBooking.schedule_date).toLocaleDateString()}</span>
+                  </div>
+                </div>
+                <div style={styles.detailSection}>
+                  <label style={styles.detailLabel}>Schedule Time</label>
+                  <div style={styles.detailValueContainer}>
+                    <Clock size={16} style={styles.detailIcon} />
+                    <span style={styles.detailValue}>{selectedBooking.schedule_time}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Total Price */}
+              <div style={{ ...styles.detailSection, marginTop: '8px' }}>
+                <label style={styles.detailLabel}>Total Amount</label>
+                <div style={{ ...styles.detailValueContainer, backgroundColor: '#EFF6FF', borderColor: '#DBEAFE' }}>
+                  <CircleDollarSign size={16} style={{ color: '#2563EB', marginRight: '8px' }} />
+                  <span style={{ ...styles.detailValue, color: '#1E40AF', fontWeight: 700 }}>
+                    ₱{parseFloat(selectedBooking.total_price).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div style={styles.modalFooter}>
+              <button onClick={closeDetails} style={styles.modalCloseBtn}>
+                Close Details
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -205,11 +341,14 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: '24px',
+    padding: '24px',
+    backgroundColor: '#F8FAFC',
+    minHeight: '100vh',
   },
   statsGrid: {
-    display: 'flex',
-    gap: '20px',
-    flexWrap: 'wrap',
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: '24px',
   },
   statCard: {
     backgroundColor: '#fff',
@@ -256,34 +395,61 @@ const styles: Record<string, React.CSSProperties> = {
   tableCard: {
     backgroundColor: '#fff',
     borderRadius: '16px',
-    padding: '24px',
     boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+    overflow: 'hidden',
+  },
+  tableHeaderSection: {
+    padding: '24px',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottom: '1px solid #F1F5F9',
   },
   tableTitle: {
     fontSize: '18px',
     fontWeight: 700,
     color: '#111827',
-    marginBottom: '20px',
+    margin: 0,
+  },
+  refreshButton: {
+    padding: '8px 16px',
+    backgroundColor: '#F1F5F9',
+    color: '#475569',
+    border: 'none',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  tableWrapper: {
+    overflowX: 'auto',
   },
   table: {
     width: '100%',
     borderCollapse: 'collapse',
   },
   tableHeaderRow: {
+    backgroundColor: '#F8FAFC',
     borderBottom: '1px solid #F3F4F6',
   },
   tableHeader: {
     textAlign: 'left',
-    padding: '12px 16px',
+    padding: '16px',
     color: '#6B7280',
     fontSize: '14px',
     fontWeight: 500,
   },
   tableRow: {
     borderBottom: '1px solid #F3F4F6',
+    transition: 'background-color 0.2s',
   },
   cell: {
     padding: '16px',
+  },
+  loadingCell: {
+    padding: '48px',
+    textAlign: 'center',
+    color: '#94A3B8',
   },
   idCell: {
     padding: '16px',
@@ -294,7 +460,7 @@ const styles: Record<string, React.CSSProperties> = {
   textCell: {
     padding: '16px',
     fontSize: '14px',
-    color: '#6B7280',
+    color: '#64748B',
   },
   amountCell: {
     padding: '16px',
@@ -307,12 +473,127 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '20px',
     fontSize: '12px',
     fontWeight: 600,
+    textTransform: 'capitalize',
   },
   actionGroup: {
     display: 'flex',
     alignItems: 'center',
-    padding: '16px',
+    padding: '0 16px',
   },
+  iconBtn: {
+    backgroundColor: 'transparent',
+    border: 'none',
+    cursor: 'pointer',
+    padding: '4px',
+    display: 'flex',
+    alignItems: 'center',
+  },
+
+  /* Modal Styles */
+  modalOverlay: {
+    position: 'fixed',
+    inset: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+    padding: '20px',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: '24px',
+    width: '100%',
+    maxWidth: '500px',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    padding: '24px',
+    borderBottom: '1px solid #F1F5F9',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: 'rgba(248, 250, 252, 0.5)',
+  },
+  modalTitle: {
+    margin: 0,
+    fontSize: '20px',
+    fontWeight: 700,
+    color: '#1E293B',
+  },
+  closeBtn: {
+    backgroundColor: 'transparent',
+    border: 'none',
+    cursor: 'pointer',
+    color: '#94A3B8',
+  },
+  modalBody: {
+    padding: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    maxHeight: '70vh',
+    overflowY: 'auto',
+  },
+  detailSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  detailLabel: {
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#64748B',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  detailValueContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    padding: '10px 16px',
+    backgroundColor: '#F8FAFC',
+    border: '1px solid #E2E8F2',
+    borderRadius: '12px',
+  },
+  detailIcon: {
+    color: '#94A3B8',
+    marginRight: '12px',
+  },
+  detailValue: {
+    fontSize: '14px',
+    color: '#334155',
+    fontWeight: 500,
+  },
+  servicesList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  modalGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '16px',
+  },
+  modalFooter: {
+    padding: '24px',
+    backgroundColor: '#F8FAFC',
+    borderTop: '1px solid #F1F5F9',
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  modalCloseBtn: {
+    padding: '12px 48px',
+    backgroundColor: '#2563EB',
+    color: '#fff',
+    fontWeight: 700,
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    boxShadow: '0 10px 15px -3px rgba(37, 99, 235, 0.3)',
+    transition: 'transform 0.2s',
+  }
 };
 
 export default ViewDashboard;
