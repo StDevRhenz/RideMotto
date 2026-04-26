@@ -1,9 +1,87 @@
-import React, { useEffect, useState } from 'react';
-import { getAllUserAcc, updateUser, createUser } from '../services/userService'; // ← simplified
+import React, { useEffect, useState, useMemo } from 'react';
+import { getAllUserAcc, updateUser, createUser } from '../services/userService';
 import type { User } from '@/types/user.types';
+import { 
+  Users, 
+  UserCheck, 
+  Wrench, 
+  ShieldCheck, 
+  Search, 
+  Plus, 
+  MoreVertical
+} from 'lucide-react';
 
+/* ─────────────────────────────────────────────
+   StatCard Component
+───────────────────────────────────────────── */
+interface StatCardProps {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  bgColor: string;
+}
+
+const StatCard: React.FC<StatCardProps> = ({ label, value, icon, bgColor }) => (
+  <div style={styles.statCard}>
+    <div style={{ ...styles.statIconContainer, backgroundColor: bgColor }}>
+      {icon}
+    </div>
+    <div>
+      <p style={styles.statLabel}>{label}</p>
+      <p style={styles.statValue}>{value}</p>
+    </div>
+  </div>
+);
+
+/* ─────────────────────────────────────────────
+   Badge Components
+───────────────────────────────────────────── */
+const RoleBadge: React.FC<{ role: string }> = ({ role }) => {
+  const normalizedRole = role.toLowerCase();
+  let badgeStyles = { backgroundColor: '#F3F4F6', color: '#374151' };
+  
+  if (normalizedRole === 'admin' || normalizedRole === 'staff') {
+    badgeStyles = { backgroundColor: '#FEF3C7', color: '#92400E' };
+  } else if (normalizedRole === 'mechanic') {
+    badgeStyles = { backgroundColor: '#DBEAFE', color: '#1E40AF' };
+  } else if (normalizedRole === 'customer') {
+    badgeStyles = { backgroundColor: '#F3E8FF', color: '#6B21A8' };
+  }
+
+  const label = normalizedRole === 'staff' || normalizedRole === 'admin' ? 'Admin' : role.charAt(0).toUpperCase() + role.slice(1);
+
+  return (
+    <span style={{ ...styles.badge, ...badgeStyles }}>
+      {label}
+    </span>
+  );
+};
+
+const AvailabilityBadge: React.FC<{ status?: string }> = ({ status }) => {
+  const normalizedStatus = status?.toLowerCase() || 'offline';
+  let badgeStyles = { backgroundColor: '#F3F4F6', color: '#374151' };
+  
+  if (normalizedStatus === 'available') {
+    badgeStyles = { backgroundColor: '#DCFCE7', color: '#166534' };
+  } else if (normalizedStatus === 'busy') {
+    badgeStyles = { backgroundColor: '#FEF9C3', color: '#854D0E' };
+  } else if (normalizedStatus === 'offline') {
+    badgeStyles = { backgroundColor: '#FEE2E2', color: '#991B1B' };
+  }
+
+  return (
+    <span style={{ ...styles.badge, ...badgeStyles }}>
+      {normalizedStatus.charAt(0).toUpperCase() + normalizedStatus.slice(1)}
+    </span>
+  );
+};
+
+/* ─────────────────────────────────────────────
+   Main Component
+───────────────────────────────────────────── */
 const ViewUsers: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
@@ -16,68 +94,50 @@ const ViewUsers: React.FC = () => {
   }>({});
   const [savingUser, setSavingUser] = useState(false);
 
+  // Filters
+  const [searchTerm, setSearchTerm] = useState('');
+  const [roleFilter, setRoleFilter] = useState('All Roles');
+
   const fetchUsers = async () => {
     try {
+      setLoading(true);
       const response = await getAllUserAcc();
       setUsers(Array.isArray(response?.data) ? response.data : []);
     } catch (err: unknown) {
       console.error('Error fetching users:', err);
       setError('Failed to load users.');
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => { fetchUsers(); }, []);
 
+  const stats = useMemo(() => {
+    return {
+      total: users.length,
+      customers: users.filter(u => u.role === 'customer').length,
+      mechanics: users.filter(u => u.role === 'mechanic').length,
+      admins: users.filter(u => u.role === 'admin' || u.role === 'staff').length,
+    };
+  }, [users]);
+
+  const filteredUsers = useMemo(() => {
+    return users.filter(user => {
+      const fullName = `${user.firstname} ${user.lastname}`.toLowerCase();
+      const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || 
+                           user.email.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      const matchesRole = roleFilter === 'All Roles' || 
+                         (roleFilter.toLowerCase() === 'admin' && (user.role === 'admin' || user.role === 'staff')) ||
+                         user.role === roleFilter.toLowerCase();
+      
+      return matchesSearch && matchesRole;
+    });
+  }, [users, searchTerm, roleFilter]);
+
   const formatDate = (dateStr?: string) =>
-    dateStr ? new Date(dateStr).toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
-
-  const getImageUrl = (url?: string) => {
-    if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    const base = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
-    return `${base}${url.startsWith('/') ? url : '/' + url}`;
-  };
-
-  const UserAvatar = ({ user }: { user: User }) => {
-    const src = getImageUrl(user.image_url);
-    const initials = `${user.firstname?.[0] ?? ''}${user.lastname?.[0] ?? ''}`.toUpperCase();
-    return src ? (
-      <img src={src} alt={`${user.firstname} ${user.lastname}`}
-        style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', border: '1px solid #ddd', verticalAlign: 'middle' }} />
-    ) : (
-      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, borderRadius: '50%', background: '#673AB7', color: '#fff', fontSize: '0.72rem', fontWeight: 700, verticalAlign: 'middle' }}>
-        {initials || '?'}
-      </span>
-    );
-  };
-
-  const availabilityBadge = (status?: string) => {
-    const color = status === 'available' ? '#16a34a' : status === 'busy' ? '#d97706' : '#6b7280';
-    return (
-      <span style={{ backgroundColor: color, color: '#fff', padding: '2px 8px', borderRadius: '12px', fontSize: '0.72rem', fontWeight: 600, textTransform: 'capitalize' }}>
-        {status ?? 'offline'}
-      </span>
-    );
-  };
-
-  const roleDropdown = (user: User, options: string[], key: string) => (
-    <select value={user.role} className="status-dropdown" key={`role-${key}`}
-      onChange={async (e) => {
-        const newRole = e.target.value;
-        setUsers(prev => prev.map(u => u.user_id === user.user_id ? { ...u, role: newRole } : u));
-        try { await updateUser({ user_id: user.user_id, role: newRole }); } // ← updateUser na
-        catch (err: unknown) { console.error('Failed to update role:', err); }
-      }}
-    >
-      {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-    </select>
-  );
-
-  const manageBtn = (user: User) => (
-    <button onClick={() => openManage(user)} style={{ padding: '4px 10px', fontSize: '0.72rem', background: '#673AB7', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>
-      Manage
-    </button>
-  );
+    dateStr ? new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
   const handleCreate = async () => {
     if (!formData.firstname || !formData.lastname || !formData.email || !formData.password) { alert('Please fill in all required fields'); return; }
@@ -85,13 +145,21 @@ const ViewUsers: React.FC = () => {
       await createUser(formData);
       setShowModal(false);
       setFormData({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
-      await fetchUsers(); // ← reuse fetchUsers
+      await fetchUsers();
     } catch (err: unknown) { console.error('Failed to create user:', err); alert('Failed to create user'); }
   };
 
   const openManage = (user: User) => {
     setSelectedUser(user);
-    setEditForm({ firstname: user.firstname, lastname: user.lastname, email: user.email, phone: user.phone || '', address: user.address || '', specialty: user.specialty || '', availability: user.availability ?? 'offline' });
+    setEditForm({ 
+      firstname: user.firstname, 
+      lastname: user.lastname, 
+      email: user.email, 
+      phone: user.phone || '', 
+      address: user.address || '', 
+      specialty: user.specialty || '', 
+      availability: user.availability ?? 'offline' 
+    });
     setManageModalOpen(true);
   };
 
@@ -118,285 +186,653 @@ const ViewUsers: React.FC = () => {
     finally { setSavingUser(false); }
   };
 
-  if (error) return <p className="error-message">{error}</p>;
-  if (!users) return <p className="loading-message">Loading users...</p>;
-
-  const mechanics = users.filter(u => u.role === 'mechanic');
-  const customers = users.filter(u => u.role === 'customer');
-  const staff     = users.filter(u => u.role === 'staff');
+  if (error) return <div style={styles.errorContainer}>{error}</div>;
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2>User Accounts ({users.length})</h2>
-        <button onClick={() => setShowModal(true)} style={{ padding: '0.5rem 1.1rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-          + Add User
-        </button>
+    <div style={styles.pageContainer}>
+      {/* Summary Cards */}
+      <div style={styles.statsGrid}>
+        <StatCard 
+          label="Total Users" 
+          value={stats.total} 
+          icon={<Users style={{ color: '#2563EB' }} size={24} />} 
+          bgColor="#EFF6FF" 
+        />
+        <StatCard 
+          label="Customers" 
+          value={stats.customers} 
+          icon={<UserCheck style={{ color: '#F97316' }} size={24} />} 
+          bgColor="#FFF7ED" 
+        />
+        <StatCard 
+          label="Mechanics" 
+          value={stats.mechanics} 
+          icon={<Wrench style={{ color: '#16A34A' }} size={24} />} 
+          bgColor="#F0FDF4" 
+        />
+        <StatCard 
+          label="Admins" 
+          value={stats.admins} 
+          icon={<ShieldCheck style={{ color: '#DC2626' }} size={24} />} 
+          bgColor="#FEF2F2" 
+        />
       </div>
 
-      {/* ── Mechanics ── */}
-      <h3 style={{ marginTop: '2rem' }}>Mechanic Accounts ({mechanics.length})</h3>
-      {mechanics.length === 0 ? <p style={{ color: '#666' }}>No mechanics found.</p> : (
-        <div className="table-wrapper">
-          <table className="user-table">
-            <thead>
-              <tr>
-                <th>Photo</th><th>ID</th><th>Name</th><th>Email</th><th>Phone</th>
-                <th>Role</th><th>Specialty</th><th>Availability</th><th>Joined</th><th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mechanics.map((user, index) => (
-                <MechanicRow
-                  key={`mechanic-${index}`}
-                  user={user} idx={index}
-                  onRoleChange={roleDropdown}
-                  onSpecialtyUpdated={(spec) => setUsers(prev => prev.map(u => u.user_id === user.user_id ? { ...u, specialty: spec } : u))}
-                  actionCell={manageBtn(user)}
-                  formatDate={formatDate}
-                  availabilityBadge={availabilityBadge}
-                  avatar={<UserAvatar user={user} />}
-                />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {/* Filter Bar */}
+      <div style={styles.filterBar}>
+        <div style={styles.filterContent}>
+          <div style={styles.searchContainer}>
+            <label style={styles.filterLabel}>Search</label>
+            <div style={styles.searchWrapper}>
+              <Search style={styles.searchIcon} size={18} />
+              <input 
+                type="text" 
+                placeholder="Search users..." 
+                style={styles.searchInput}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+          
+          <div style={styles.selectContainer}>
+            <label style={styles.filterLabel}>Role</label>
+            <select 
+              style={styles.select}
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+            >
+              <option>All Roles</option>
+              <option>Admin</option>
+              <option>Mechanic</option>
+              <option>Customer</option>
+            </select>
+          </div>
 
-      {/* ── Customers ── */}
-      <h3 style={{ marginTop: '2rem' }}>Customer Accounts ({customers.length})</h3>
-      {customers.length === 0 ? <p style={{ color: '#666' }}>No customers found.</p> : (
-        <div className="table-wrapper">
-          <table className="user-table">
+          <button style={styles.filterButton}>
+            Filter
+          </button>
+        </div>
+      </div>
+
+      {/* All Users Table */}
+      <div style={styles.tableCard}>
+        <div style={styles.tableHeaderSection}>
+          <h2 style={styles.tableTitle}>All Users</h2>
+          <button 
+            onClick={() => setShowModal(true)}
+            style={styles.addUserButton}
+          >
+            <Plus size={18} /> Add user
+          </button>
+        </div>
+
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
             <thead>
-              <tr>
-                <th>Photo</th><th>ID</th><th>Name</th><th>Email</th><th>Phone</th>
-                <th>Address</th><th>Role</th><th>Joined</th><th>Action</th>
+              <tr style={styles.tableHeaderRow}>
+                <th style={styles.th}>Name</th>
+                <th style={styles.th}>Email</th>
+                <th style={styles.th}>Phone</th>
+                <th style={styles.th}>Role</th>
+                <th style={styles.th}>Availability</th>
+                <th style={styles.th}>Joined Date</th>
+                <th style={{ ...styles.th, textAlign: 'right' }}>Action</th>
               </tr>
             </thead>
             <tbody>
-              {customers.map((user, index) => (
-                <tr key={`customer-${index}`}>
-                  <td><UserAvatar user={user} /></td>
-                  <td>{user.user_id}</td>
-                  <td>{user.firstname} {user.lastname}</td>
-                  <td>{user.email}</td>
-                  <td>{user.phone || '—'}</td>
-                  <td className="address-cell">{user.address || '—'}</td>
-                  <td>{roleDropdown(user, ['customer', 'mechanic', 'staff'], `customer-${index}`)}</td>
-                  <td>{formatDate(user.created_at)}</td>
-                  <td>{manageBtn(user)}</td>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} style={styles.emptyCell}>Loading users...</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {/* ── Staff ── */}
-      <h3 style={{ marginTop: '2rem' }}>Staff Accounts ({staff.length})</h3>
-      {staff.length === 0 ? <p style={{ color: '#666' }}>No staff found.</p> : (
-        <div className="table-wrapper">
-          <table className="user-table">
-            <thead>
-              <tr>
-                <th>Photo</th><th>ID</th><th>Name</th><th>Email</th><th>Phone</th>
-                <th>Address</th><th>Role</th><th>Joined</th><th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {staff.map((user, index) => (
-                <tr key={`staff-${index}`}>
-                  <td><UserAvatar user={user} /></td>
-                  <td>{user.user_id}</td>
-                  <td>{user.firstname} {user.lastname}</td>
-                  <td>{user.email}</td>
-                  <td>{user.phone || '—'}</td>
-                  <td className="address-cell">{user.address || '—'}</td>
-                  <td>{roleDropdown(user, ['staff', 'mechanic', 'customer'], `staff-${index}`)}</td>
-                  <td>{formatDate(user.created_at)}</td>
-                  <td>{manageBtn(user)}</td>
+              ) : filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={styles.emptyCell}>No users found match your criteria.</td>
                 </tr>
-              ))}
+              ) : (
+                filteredUsers.map((user) => (
+                  <tr key={user.user_id} style={styles.tableRow}>
+                    <td style={styles.td}>
+                      <div style={styles.userInfo}>
+                        <div style={styles.avatar}>
+                          {user.image_url ? (
+                            <img src={user.image_url} alt="" style={styles.avatarImage} />
+                          ) : (
+                            `${user.firstname[0]}${user.lastname[0]}`.toUpperCase()
+                          )}
+                        </div>
+                        <span style={styles.userName}>{user.firstname} {user.lastname}</span>
+                      </div>
+                    </td>
+                    <td style={styles.textCell}>{user.email}</td>
+                    <td style={styles.textCell}>{user.phone || "—"}</td>
+                    <td style={styles.td}>
+                      <RoleBadge role={user.role} />
+                    </td>
+                    <td style={styles.td}>
+                      {user.role === 'mechanic' ? (
+                        <AvailabilityBadge status={user.availability} />
+                      ) : (
+                        <span style={{ ...styles.badge, backgroundColor: '#F3F4F6', color: '#64748B' }}>
+                          Non-Mechanic
+                        </span>
+                      )}
+                    </td>
+                    <td style={styles.textCell}>{formatDate(user.created_at)}</td>
+                    <td style={{ ...styles.td, textAlign: 'right' }}>
+                      <button 
+                        onClick={() => openManage(user)}
+                        style={styles.actionButton}
+                      >
+                        <MoreVertical size={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
-      )}
+      </div>
 
-      {/* ── Manage Modal ── */}
+      {/* Manage Modal */}
       {manageModalOpen && selectedUser && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100 }}>
-          <div style={{ backgroundColor: '#fff', padding: '1.75rem', borderRadius: '8px', width: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '1.25rem' }}>
-              <UserAvatar user={selectedUser} />
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1rem' }}>{selectedUser.firstname} {selectedUser.lastname}</h3>
-                <span style={{ fontSize: '0.75rem', color: '#888' }}>ID {selectedUser.user_id} · {selectedUser.role}</span>
+        <div style={styles.modalOverlay} onClick={() => setManageModalOpen(false)}>
+          <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <div style={styles.modalAvatarContainer}>
+                <div style={styles.largeAvatar}>
+                  {selectedUser.firstname[0]}{selectedUser.lastname[0]}
+                </div>
+                <div>
+                  <h3 style={styles.modalHeaderTitle}>{selectedUser.firstname} {selectedUser.lastname}</h3>
+                  <p style={styles.modalHeaderSubtitle}>User ID: {selectedUser.user_id} • {selectedUser.role}</p>
+                </div>
               </div>
             </div>
-            <div style={{ display: 'grid', gap: '0.9rem' }}>
-              {([
-                { label: 'First Name', key: 'firstname' },
-                { label: 'Last Name',  key: 'lastname'  },
-                { label: 'Email',      key: 'email'     },
-                { label: 'Phone',      key: 'phone'     },
-              ] as const).map(({ label, key }) => (
-                <div key={key}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>{label}</label>
-                  <input value={editForm[key] || ''} onChange={e => setEditForm(f => ({ ...f, [key]: e.target.value }))} style={inputStyle} />
+            
+            <div style={styles.modalBody}>
+              <div style={styles.modalGrid}>
+                <div style={styles.fieldContainer}>
+                  <label style={styles.modalFieldLabel}>First Name</label>
+                  <input style={styles.modalInput} value={editForm.firstname} onChange={e => setEditForm({ ...editForm, firstname: e.target.value })} />
                 </div>
-              ))}
-              <div>
-                <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Address</label>
-                <textarea value={editForm.address || ''} onChange={e => setEditForm(f => ({ ...f, address: e.target.value }))} style={{ ...inputStyle, minHeight: '70px', resize: 'vertical' }} />
+                <div style={styles.fieldContainer}>
+                  <label style={styles.modalFieldLabel}>Last Name</label>
+                  <input style={styles.modalInput} value={editForm.lastname} onChange={e => setEditForm({ ...editForm, lastname: e.target.value })} />
+                </div>
               </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Email</label>
+                <input style={styles.modalInput} value={editForm.email} onChange={e => setEditForm({ ...editForm, email: e.target.value })} />
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Phone</label>
+                <input style={styles.modalInput} value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} />
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Address</label>
+                <textarea style={styles.modalTextarea} value={editForm.address} onChange={e => setEditForm({ ...editForm, address: e.target.value })} />
+              </div>
+
               {selectedUser.role === 'mechanic' && (
-                <>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Specialty</label>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <input value={editForm.specialty || ''} onChange={e => setEditForm(f => ({ ...f, specialty: e.target.value }))} style={{ ...inputStyle, flex: 1 }} placeholder="e.g. Engine Repair" />
-                      <button onClick={() => setEditForm(f => ({ ...f, specialty: '' }))} style={secondaryBtnStyle}>Clear</button>
-                    </div>
+                <div style={styles.mechanicSection}>
+                  <div style={styles.fieldContainer}>
+                    <label style={styles.modalFieldLabel}>Specialty</label>
+                    <input style={styles.modalInput} value={editForm.specialty} onChange={e => setEditForm({ ...editForm, specialty: e.target.value })} placeholder="e.g. Engine Repair" />
                   </div>
-                  <div>
-                    <label style={{ fontSize: '0.8rem', fontWeight: 600 }}>Availability</label>
-                    <select value={editForm.availability ?? 'offline'} onChange={e => setEditForm(f => ({ ...f, availability: e.target.value as 'available' | 'busy' | 'offline' }))} style={inputStyle}>
+                  <div style={styles.fieldContainer}>
+                    <label style={styles.modalFieldLabel}>Availability</label>
+                    <select style={styles.modalInput} value={editForm.availability} onChange={e => setEditForm({ ...editForm, availability: e.target.value as any })}>
                       <option value="available">Available</option>
                       <option value="busy">Busy</option>
                       <option value="offline">Offline</option>
                     </select>
                   </div>
-                </>
+                </div>
               )}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '1.25rem', gap: '0.6rem' }} className="manage-modal-actions">
-              <button onClick={() => { setManageModalOpen(false); setSelectedUser(null); }} style={secondaryBtnStyle} disabled={savingUser}>Cancel</button>
-              <button onClick={saveManagedUser} style={primaryBtnStyle} disabled={savingUser}>{savingUser ? 'Saving...' : 'Save Changes'}</button>
+
+            <div style={styles.modalFooter}>
+              <button onClick={() => setManageModalOpen(false)} style={styles.modalCancelButton}>Cancel</button>
+              <button onClick={saveManagedUser} style={styles.modalSaveButton} disabled={savingUser}>
+                {savingUser ? 'Saving...' : 'Save Changes'}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── Add User Modal ── */}
+      {/* Add User Modal */}
       {showModal && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
-          <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '8px', width: '500px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <h3 style={{ marginTop: 0 }}>Add New User</h3>
-            {([
-              { label: 'First Name *', key: 'firstname', type: 'text'     },
-              { label: 'Last Name *',  key: 'lastname',  type: 'text'     },
-              { label: 'Email *',      key: 'email',     type: 'email'    },
-              { label: 'Password *',   key: 'password',  type: 'password' },
-              { label: 'Phone (Optional)', key: 'phone', type: 'text'     },
-            ] as const).map(({ label, key, type }) => (
-              <div key={key} style={{ marginBottom: '1rem' }}>
-                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>{label}</label>
-                <input type={type} value={formData[key]} onChange={e => setFormData({ ...formData, [key]: e.target.value })} style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px', fontSize: '0.95rem' }} />
+        <div style={styles.modalOverlay} onClick={() => setShowModal(false)}>
+          <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <h3 style={styles.modalTitle}>Add New User</h3>
+            </div>
+            
+            <div style={styles.modalBody}>
+              <div style={styles.modalGrid}>
+                <div style={styles.fieldContainer}>
+                  <label style={styles.modalFieldLabel}>First Name *</label>
+                  <input style={styles.modalInput} value={formData.firstname} onChange={e => setFormData({ ...formData, firstname: e.target.value })} />
+                </div>
+                <div style={styles.fieldContainer}>
+                  <label style={styles.modalFieldLabel}>Last Name *</label>
+                  <input style={styles.modalInput} value={formData.lastname} onChange={e => setFormData({ ...formData, lastname: e.target.value })} />
+                </div>
               </div>
-            ))}
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Role</label>
-              <select value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })} style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px', fontSize: '0.95rem' }}>
-                <option value="customer">Customer</option>
-                <option value="mechanic">Mechanic</option>
-                <option value="staff">Staff</option>
-              </select>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Email *</label>
+                <input style={styles.modalInput} type="email" value={formData.email} onChange={e => setFormData({ ...formData, email: e.target.value })} />
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Password *</label>
+                <input style={styles.modalInput} type="password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} />
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Phone</label>
+                <input style={styles.modalInput} value={formData.phone} onChange={e => setFormData({ ...formData, phone: e.target.value })} />
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Role</label>
+                <select style={styles.modalInput} value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })}>
+                  <option value="customer">Customer</option>
+                  <option value="mechanic">Mechanic</option>
+                  <option value="staff">Staff</option>
+                </select>
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Address</label>
+                <textarea style={styles.modalTextarea} value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} />
+              </div>
             </div>
-            <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Address (Optional)</label>
-              <textarea value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px', fontSize: '0.95rem', minHeight: '80px', resize: 'vertical' }} />
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-              <button onClick={() => { setShowModal(false); setFormData({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' }); }} style={secondaryBtnStyle}>Cancel</button>
-              <button onClick={handleCreate} style={primaryBtnStyle}>Create User</button>
+
+            <div style={styles.modalFooter}>
+              <button onClick={() => setShowModal(false)} style={styles.modalCancelButton}>Cancel</button>
+              <button onClick={handleCreate} style={styles.modalSaveButton}>Create User</button>
             </div>
           </div>
         </div>
       )}
-
-      <style>{`
-        .table-wrapper { width: 100%; overflow-x: auto; }
-        .user-table { width: 100%; border-collapse: collapse; margin-top: 1rem; background-color: #fff; box-shadow: 0 0 5px rgba(0,0,0,0.1); min-width: 750px; }
-        .user-table th, .user-table td { border: 1px solid #ccc; padding: 0.65rem 0.75rem; text-align: left; font-size: 0.9rem; vertical-align: middle; white-space: nowrap; }
-        .user-table th { background-color: #eee; font-weight: 600; }
-        .user-table tbody tr:hover { background-color: #f9f9f9; }
-        .address-cell { white-space: normal; max-width: 180px; font-size: 0.82rem; color: #555; }
-        .manage-modal-actions button { min-width: 70px; }
-        .status-dropdown { border: none; background-color: transparent; font-size: 0.9rem; font-family: inherit; color: inherit; cursor: pointer; padding: 4px; }
-        .error-message { color: red; font-weight: bold; padding: 1rem; }
-        .loading-message { color: #666; padding: 1rem; }
-      `}</style>
     </div>
   );
 };
 
+/* ─────────────────────────────────────────────
+   Styles
+───────────────────────────────────────────── */
+const styles: Record<string, React.CSSProperties> = {
+  pageContainer: {
+    padding: '24px',
+    backgroundColor: '#F8FAFC',
+    minHeight: '100vh',
+    fontFamily: 'Inter, system-ui, sans-serif',
+  },
+  errorContainer: {
+    padding: '32px',
+    color: '#EF4444',
+    fontWeight: 700,
+  },
+  statsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: '24px',
+    marginBottom: '32px',
+  },
+  statCard: {
+    backgroundColor: '#fff',
+    padding: '24px',
+    borderRadius: '16px',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '16px',
+  },
+  statIconContainer: {
+    width: '56px',
+    height: '56px',
+    borderRadius: '16px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statLabel: {
+    fontSize: '14px',
+    color: '#64748B',
+    fontWeight: 600,
+    margin: 0,
+  },
+  statValue: {
+    fontSize: '24px',
+    fontWeight: 900,
+    color: '#1E293B',
+    margin: 0,
+  },
+  filterBar: {
+    backgroundColor: '#fff',
+    padding: '24px',
+    borderRadius: '16px',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #F1F5F9',
+    marginBottom: '32px',
+  },
+  filterContent: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    gap: '24px',
+  },
+  filterLabel: {
+    display: 'block',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: '#64748B',
+    marginBottom: '8px',
+  },
+  searchContainer: {
+    flex: 1,
+    minWidth: '200px',
+  },
+  searchWrapper: {
+    position: 'relative',
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '12px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    color: '#94A3B8',
+  },
+  searchInput: {
+    width: '100%',
+    padding: '10px 10px 10px 40px',
+    backgroundColor: '#F8FAFC',
+    border: '1px solid #E2E8F2',
+    borderRadius: '12px',
+    outline: 'none',
+    fontSize: '14px',
+    boxSizing: 'border-box',
+  },
+  selectContainer: {
+    width: '192px',
+  },
+  select: {
+    width: '100%',
+    padding: '10px 16px',
+    backgroundColor: '#F8FAFC',
+    border: '1px solid #E2E8F2',
+    borderRadius: '12px',
+    outline: 'none',
+    fontSize: '14px',
+    appearance: 'none',
+    boxSizing: 'border-box',
+  },
+  filterButton: {
+    padding: '10px 32px',
+    backgroundColor: '#2563EB',
+    color: '#fff',
+    fontWeight: 700,
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    boxShadow: '0 10px 15px -3px rgba(37, 99, 235, 0.3)',
+  },
+  tableCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #F1F5F9',
+    overflow: 'hidden',
+  },
+  tableHeaderSection: {
+    padding: '24px',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottom: '1px solid #F1F5F9',
+  },
+  tableTitle: {
+    fontSize: '20px',
+    fontWeight: 700,
+    color: '#1E293B',
+    margin: 0,
+  },
+  addUserButton: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '10px 24px',
+    backgroundColor: '#2563EB',
+    color: '#fff',
+    fontWeight: 700,
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    boxShadow: '0 10px 15px -3px rgba(37, 99, 235, 0.3)',
+  },
+  tableWrapper: {
+    overflowX: 'auto',
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+    textAlign: 'left',
+  },
+  tableHeaderRow: {
+    backgroundColor: 'rgba(248, 250, 252, 0.5)',
+  },
+  th: {
+    padding: '16px 24px',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: '#64748B',
+    borderBottom: '1px solid #F1F5F9',
+  },
+  tableRow: {
+    transition: 'background-color 0.2s',
+  },
+  td: {
+    padding: '16px 24px',
+    borderBottom: '1px solid #F8FAFC',
+  },
+  userInfo: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  avatar: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '50%',
+    backgroundColor: '#E2E8F0',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '14px',
+    fontWeight: 700,
+    color: '#64748B',
+    overflow: 'hidden',
+    border: '2px solid #fff',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+  },
+  userName: {
+    fontWeight: 700,
+    color: '#334155',
+  },
+  textCell: {
+    padding: '16px 24px',
+    fontSize: '14px',
+    color: '#64748B',
+    borderBottom: '1px solid #F8FAFC',
+  },
+  badge: {
+    padding: '4px 12px',
+    borderRadius: '9999px',
+    fontSize: '12px',
+    fontWeight: 700,
+    display: 'inline-block',
+  },
+  actionButton: {
+    padding: '8px',
+    backgroundColor: 'transparent',
+    border: 'none',
+    borderRadius: '8px',
+    color: '#94A3B8',
+    cursor: 'pointer',
+  },
+  emptyCell: {
+    padding: '48px 24px',
+    textAlign: 'center',
+    color: '#94A3B8',
+  },
+  modalOverlay: {
+    position: 'fixed',
+    inset: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1100,
+    padding: '16px',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: '24px',
+    width: '100%',
+    maxWidth: '512px',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+    overflow: 'hidden',
+  },
+  modalHeader: {
+    padding: '24px',
+    borderBottom: '1px solid #F1F5F9',
+    backgroundColor: 'rgba(248, 250, 252, 0.5)',
+  },
+  modalAvatarContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '16px',
+  },
+  largeAvatar: {
+    width: '48px',
+    height: '48px',
+    borderRadius: '50%',
+    backgroundColor: '#DBEAFE',
+    color: '#1E40AF',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontWeight: 700,
+    fontSize: '18px',
+  },
+  modalHeaderTitle: {
+    fontWeight: 700,
+    fontSize: '18px',
+    color: '#1E293B',
+    margin: 0,
+  },
+  modalHeaderSubtitle: {
+    fontSize: '12px',
+    color: '#64748B',
+    textTransform: 'uppercase',
+    fontWeight: 700,
+    letterSpacing: '0.5px',
+    margin: 0,
+  },
+  modalTitle: {
+    fontWeight: 700,
+    fontSize: '20px',
+    color: '#1E293B',
+    margin: 0,
+  },
+  modalBody: {
+    padding: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    maxHeight: '70vh',
+    overflowY: 'auto',
+  },
+  modalGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '16px',
+  },
+  modalFieldLabel: {
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#64748B',
+    textTransform: 'uppercase',
+    marginBottom: '4px',
+  },
+  modalInput: {
+    width: '100%',
+    padding: '10px 16px',
+    backgroundColor: '#F8FAFC',
+    border: '1px solid #E2E8F2',
+    borderRadius: '12px',
+    outline: 'none',
+    fontSize: '14px',
+    boxSizing: 'border-box',
+  },
+  modalTextarea: {
+    width: '100%',
+    padding: '10px 16px',
+    backgroundColor: '#F8FAFC',
+    border: '1px solid #E2E8F2',
+    borderRadius: '12px',
+    outline: 'none',
+    fontSize: '14px',
+    minHeight: '80px',
+    boxSizing: 'border-box',
+    resize: 'vertical',
+  },
+  mechanicSection: {
+    paddingTop: '16px',
+    borderTop: '1px solid #F1F5F9',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  modalFooter: {
+    padding: '24px',
+    backgroundColor: '#F8FAFC',
+    borderTop: '1px solid #F1F5F9',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '12px',
+  },
+  modalCancelButton: {
+    padding: '10px 24px',
+    color: '#475569',
+    fontWeight: 700,
+    backgroundColor: 'transparent',
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+  },
+  modalSaveButton: {
+    padding: '10px 32px',
+    backgroundColor: '#2563EB',
+    color: '#fff',
+    fontWeight: 700,
+    border: 'none',
+    borderRadius: '12px',
+    cursor: 'pointer',
+    boxShadow: '0 10px 15px -3px rgba(37, 99, 235, 0.3)',
+  },
+  fieldContainer: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+};
+
 export default ViewUsers;
-
-// ─── MechanicRow ─────────────────────────────────────────────────
-interface MechanicRowProps {
-  user: User;
-  idx: number;
-  onRoleChange: (user: User, options: string[], key: string) => React.ReactNode;
-  onSpecialtyUpdated: (specialty: string) => void;
-  actionCell?: React.ReactNode;
-  avatar: React.ReactNode;
-  formatDate: (d?: string) => string;
-  availabilityBadge: (s?: string) => React.ReactNode;
-}
-
-const MechanicRow: React.FC<MechanicRowProps> = ({ user, idx, onRoleChange, onSpecialtyUpdated, actionCell, avatar, formatDate, availabilityBadge }) => {
-  const [editing, setEditing]     = useState(false);
-  const [localSpec, setLocalSpec] = useState(user.specialty || '');
-  const [saving, setSaving]       = useState(false);
-
-  const saveSpecialty = async () => {
-    if (!localSpec.trim()) { setEditing(false); return; }
-    try {
-      setSaving(true);
-      await updateUser({ user_id: user.user_id, specialty: localSpec.trim() }); // ← updateUser na
-      onSpecialtyUpdated(localSpec.trim());
-    } catch (e: unknown) {
-      console.error('Failed to update specialty', e);
-    } finally { setSaving(false); setEditing(false); }
-  };
-
-  return (
-    <tr>
-      <td>{avatar}</td>
-      <td>{user.user_id}</td>
-      <td>{user.firstname} {user.lastname}</td>
-      <td>{user.email}</td>
-      <td>{user.phone || '—'}</td>
-      <td>{onRoleChange(user, ['mechanic', 'staff', 'customer'], `mechanic-${idx}`)}</td>
-      <td>
-        {editing ? (
-          <div style={{ display: 'flex', gap: '4px' }}>
-            <input value={localSpec} onChange={e => setLocalSpec(e.target.value)} style={{ padding: '4px', fontSize: '0.85rem', flex: 1 }} placeholder="Enter specialty" disabled={saving} />
-            <button onClick={saveSpecialty} disabled={saving} style={{ padding: '4px 8px', fontSize: '0.75rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>{saving ? 'Saving..' : 'Save'}</button>
-            <button onClick={() => { setEditing(false); setLocalSpec(user.specialty || ''); }} disabled={saving} style={{ padding: '4px 8px', fontSize: '0.75rem', background: '#ccc', color: '#333', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>Cancel</button>
-          </div>
-        ) : (
-          <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {user.specialty || <span style={{ color: '#999' }}>None</span>}
-            <button onClick={() => setEditing(true)} style={{ padding: '2px 6px', fontSize: '0.65rem', background: '#2196F3', color: '#fff', border: 'none', borderRadius: '3px', cursor: 'pointer' }}>Edit</button>
-          </span>
-        )}
-      </td>
-      <td>{availabilityBadge(user.availability)}</td>
-      <td>{formatDate(user.created_at)}</td>
-      <td>{actionCell}</td>
-    </tr>
-  );
-};
-
-// ─── Styles
-const inputStyle: React.CSSProperties = {
-  width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: '4px', fontSize: '0.85rem'
-};
-const primaryBtnStyle: React.CSSProperties = {
-  padding: '0.55rem 1.1rem', background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '4px', fontSize: '0.8rem', cursor: 'pointer', fontWeight: 600
-};
-const secondaryBtnStyle: React.CSSProperties = {
-  padding: '0.55rem 1.1rem', background: '#ccc', color: '#333', border: 'none', borderRadius: '4px', fontSize: '0.8rem', cursor: 'pointer'
-};
