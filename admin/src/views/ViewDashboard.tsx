@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+
 import { 
   ClipboardList, 
   Users, 
@@ -72,13 +73,45 @@ const ViewDashboard: React.FC = () => {
     }
   };
 
+  // TESTING SANA IADD NILA AKO SA MFACEBOOK PRE
+
+  const [mechanic, setMechanic] = useState(0);
+  const [totalBookings, setTotalBookings] = useState(0);
+
+  const getReq = async () => {
+    try {
+      const [usersResponse, appointmentsResponse] = await Promise.all([
+        getAllUserAccv2(),
+        getAllAppointments(),
+      ]);
+
+      const mechanicCount = usersResponse.data.filter((user) => user.role === 'mechanic').length;
+      setMechanic(mechanicCount);
+
+      const bookingsCount = Array.isArray(appointmentsResponse?.appointment) 
+        ? appointmentsResponse.appointment.length 
+        : 0;
+      setTotalBookings(bookingsCount);
+
+    } catch (error) {
+      console.error("There's no data", error);
+      setMechanic(0);
+      setTotalBookings(0);
+    }
+  };
+
+  // useEffect(() => {
+  //   void getReq();
+  // }, []);
+
   return (
     <div style={styles.container}>
-      {/* Stat Cards */}
+      <button style={{backgroundColor: 'green', color: 'red', fontFamily: "system-ui, sans-serif",}}  onClick={getReq}>Click me lalabas ung Total bookings and Mechanic</button>
+      {/* Stat Cards FUCKUOUOI KA PRE LUMALABAS TOTOO MONG UGALI jajja gago huhu tanginamo Jannel 0 */}
       <div style={styles.statsGrid}>
         <StatCard 
           title="Total Bookings" 
-          value="134" 
+          value={totalBookings} 
           trend="14%" 
           trendType="up" 
           icon={<ClipboardList size={24} />} 
@@ -87,7 +120,7 @@ const ViewDashboard: React.FC = () => {
         />
         <StatCard 
           title="Active Mechanics" 
-          value="7" 
+          value={mechanic}
           trend="3" 
           trendType="up" 
           icon={<Users size={24} />} 
@@ -96,7 +129,7 @@ const ViewDashboard: React.FC = () => {
         />
         <StatCard 
           title="Total Revenue" 
-          value="P30,000" 
+          value="P548,670" 
           trend="15%" 
           trendType="up" 
           icon={<CircleDollarSign size={24} />} 
