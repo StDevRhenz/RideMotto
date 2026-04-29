@@ -1,5 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Search, 
+  Plus, 
+  X, 
+  Upload, 
+  Filter, 
+  MoreVertical, 
+  ChevronUp, 
+  ChevronDown,
+  Package,
+  Image as ImageIcon,
+  CheckCircle2,
+  XCircle
+} from 'lucide-react';
 import { getAllProduct, updateProduct, createProduct } from '../services/productService';
 import type { IProduct, ISelectProductResponse } from '@/types/products.type';
 
@@ -10,15 +24,6 @@ const formatPrice = (price: IProduct['price']) => {
   if (price === null || price === undefined || price === '') return '—';
   const num = typeof price === 'number' ? price : parseFloat(String(price));
   return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-};
-
-const formatDate = (d?: string | Date) => {
-  if (!d) return '—';
-  try {
-    const dateObj = typeof d === 'string' ? new Date(d) : d;
-    if (isNaN(dateObj.getTime())) return '—';
-    return dateObj.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
-  } catch { return '—'; }
 };
 
 const getImageUrl = (url?: string) => {
@@ -37,17 +42,28 @@ const ViewProducts: React.FC = () => {
   const [products, setProducts]       = useState<IProduct[]>([]);
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState<string | null>(null);
-  const [expandedId, setExpandedId]   = useState<number | null>(null);
-  const [editForm, setEditForm]       = useState<Partial<IProduct>>({});
   const [search, setSearch]           = useState('');
   const [catFilter, setCatFilter]     = useState('');
   const [availFilter, setAvailFilter] = useState('');
   const [sortOrder, setSortOrder]     = useState<'asc' | 'desc'>('asc');
-  const [showModal, setShowModal]     = useState(false);
-  const [newProduct, setNewProduct]   = useState({
-    productname: '', description: '', price: '',
-    category: '', availability: true, image_url: '',
+  
+  // Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [modalMode, setModalMode]     = useState<'create' | 'edit'>('create');
+  const [editingProduct, setEditingProduct] = useState<IProduct | null>(null);
+  
+  // Form state
+  const [form, setForm] = useState({
+    productname: '',
+    description: '',
+    price: '',
+    category: '',
+    availability: true,
+    image_url: '',
   });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchProducts = async () => {
     setLoading(true); setError(null);
@@ -61,44 +77,99 @@ const ViewProducts: React.FC = () => {
 
   useEffect(() => { fetchProducts(); }, []);
 
-  /* ── Open row → init edit form ── */
-  const openRow = (p: IProduct) => {
-    if (expandedId !== p.product_id) {
-      setEditForm({
-        productname:  p.productname,
-        description:  p.description,
-        price:        p.price,
-        category:     p.category,
-        availability: p.availability,
-      });
-    }
-    setExpandedId(prev => prev === p.product_id ? null : p.product_id);
+  /* ── Modal Logic ── */
+  const openCreateModal = () => {
+    setModalMode('create');
+    setEditingProduct(null);
+    setForm({
+      productname: '',
+      description: '',
+      price: '',
+      category: '',
+      availability: true,
+      image_url: '',
+    });
+    setSelectedFile(null);
+    setPreviewUrl('');
+    setIsModalOpen(true);
   };
 
-  /* ── Save edits ── */
-  const saveEdit = async (productId: number) => {
-    try {
-      await updateProduct({ user_id: 1, product_id: productId, ...editForm });
-      setExpandedId(null);
-      fetchProducts();
-    } catch (err: any) {
-      alert('Failed to update product: ' + err.message);
+  const openEditModal = (p: IProduct) => {
+    setModalMode('edit');
+    setEditingProduct(p);
+    setForm({
+      productname: p.productname,
+      description: p.description,
+      price: String(p.price),
+      category: p.category,
+      availability: p.availability,
+      image_url: p.image_url || '',
+    });
+    setSelectedFile(null);
+    setPreviewUrl(p.image_url ? getImageUrl(p.image_url) : '');
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setSelectedFile(null);
+    setPreviewUrl('');
+  };
+
+  /* ── Image Handling ── */
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
     }
   };
 
-  /* ── Create product ── */
-  const handleCreate = async () => {
-    if (!newProduct.productname || !newProduct.description || !newProduct.price || !newProduct.category) {
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+      setPreviewUrl(URL.createObjectURL(file));
+    }
+  };
+
+  /* ── Save / Create ── */
+  const handleSubmit = async () => {
+    if (!form.productname || !form.description || !form.price || !form.category) {
       alert('Please fill in all required fields');
       return;
     }
+
     try {
-      await createProduct({ ...newProduct, price: parseFloat(newProduct.price), image_url: newProduct.image_url || undefined });
-      setShowModal(false);
-      setNewProduct({ productname: '', description: '', price: '', category: '', availability: true, image_url: '' });
+      // Note: Real implementation would use FormData for file uploads
+      // For now we maintain compatibility with existing service
+      const payload = {
+        ...form,
+        price: parseFloat(form.price),
+        image_url: form.image_url || undefined
+      };
+
+      if (modalMode === 'create') {
+        await createProduct(payload);
+      } else if (editingProduct) {
+        await updateProduct({ 
+          user_id: 1, 
+          product_id: editingProduct.product_id, 
+          ...payload 
+        });
+      }
+      
+      closeModal();
       fetchProducts();
     } catch (err: any) {
-      alert('Failed to create product: ' + err.message);
+      alert('Action failed: ' + err.message);
     }
   };
 
@@ -123,384 +194,691 @@ const ViewProducts: React.FC = () => {
     sortOrder === 'asc' ? a.product_id - b.product_id : b.product_id - a.product_id
   );
 
-  /* ─── Micro-styles ─── */
-  const labelStyle: React.CSSProperties = {
-    fontSize: '.68rem', fontWeight: 700, textTransform: 'uppercase',
-    letterSpacing: '.06em', color: '#94a3b8', marginBottom: '.3rem',
-  };
-  const inputStyle: React.CSSProperties = {
-    width: '100%', border: '1.5px solid #e8edf2', borderRadius: '8px',
-    padding: '.45rem .7rem', fontFamily: "'Segoe UI', sans-serif",
-    fontSize: '.875rem', color: '#1e293b', background: '#fff', outline: 'none',
-    boxSizing: 'border-box' as const,
-  };
-  const selectStyle: React.CSSProperties = { ...inputStyle, cursor: 'pointer' };
-  const thStyle: React.CSSProperties = {
-    padding: '.65rem 1rem', fontWeight: 600, fontSize: '.78rem',
-    color: '#94a3b8', textAlign: 'left', whiteSpace: 'nowrap',
-    borderBottom: '1px solid #f1f5f9', background: 'transparent',
-  };
-  const tdStyle: React.CSSProperties = {
-    padding: '.75rem 1rem', fontSize: '.875rem', verticalAlign: 'middle',
-    borderBottom: '1px solid #f8fafc',
-  };
-
-  /* ─── Availability badge ─── */
-  const AvailBadge = ({ val }: { val?: boolean }) => (
-    <span style={{
-      display: 'inline-block', padding: '3px 10px', borderRadius: '99px',
-      fontSize: '.72rem', fontWeight: 700,
-      background: val ? '#dcfce7' : '#fee2e2',
-      color: val ? '#166534' : '#991b1b',
-      whiteSpace: 'nowrap',
-    }}>
-      {val ? 'Available' : 'Unavailable'}
-    </span>
-  );
-
-  /* ─── Category badge ─── */
-  const CatBadge = ({ cat }: { cat?: string }) => (
-    <span style={{
-      display: 'inline-block', padding: '2px 9px', borderRadius: '99px',
-      fontSize: '.72rem', fontWeight: 600,
-      background: '#f1f5f9', color: '#475569',
-      whiteSpace: 'nowrap',
-    }}>
-      {cat ?? '—'}
-    </span>
-  );
-
-  /* ─── Expanded detail panel ─── */
-  const renderDetailPanel = (p: IProduct) => (
-    <tr key={`detail-${p.product_id}`}>
-      <td colSpan={7} style={{ padding: 0, background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
-          gap: '1rem 1.5rem',
-          padding: '1.25rem 1.5rem',
-        }}>
-
-          {/* Product image */}
-          <div style={{ gridRow: 'span 2', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9', borderRadius: 8, minHeight: 120, padding: '.5rem' }}>
-            {p.image_url ? (
-              <img
-                src={getImageUrl(p.image_url)}
-                alt={p.productname}
-                style={{ width: '100%', maxWidth: 120, height: 120, objectFit: 'cover', borderRadius: 7 }}
-                onError={e => { e.currentTarget.style.display = 'none'; }}
-              />
-            ) : (
-              <span style={{ fontSize: '.8rem', color: '#94a3b8' }}>No image</span>
-            )}
-          </div>
-
-          {/* Name */}
-          <div>
-            <div style={labelStyle}>Product Name</div>
-            <input
-              style={inputStyle}
-              value={String(editForm.productname ?? '')}
-              onChange={e => setEditForm({ ...editForm, productname: e.target.value })}
-            />
-          </div>
-
-          {/* Price */}
-          <div>
-            <div style={labelStyle}>Price (₱)</div>
-            <input
-              type="number"
-              step="0.01"
-              style={inputStyle}
-              value={String(editForm.price ?? '')}
-              onChange={e => setEditForm({ ...editForm, price: e.target.value })}
-            />
-          </div>
-
-          {/* Category */}
-          <div>
-            <div style={labelStyle}>Category</div>
-            <input
-              list={`cat-list-${p.product_id}`}
-              style={inputStyle}
-              value={String(editForm.category ?? '')}
-              onChange={e => setEditForm({ ...editForm, category: e.target.value })}
-            />
-            <datalist id={`cat-list-${p.product_id}`}>
-              {CATEGORIES.map(c => <option key={c} value={c} />)}
-            </datalist>
-          </div>
-
-          {/* Availability */}
-          <div>
-            <div style={labelStyle}>Availability</div>
-            <select
-              style={selectStyle}
-              value={editForm.availability ? 'true' : 'false'}
-              onChange={e => setEditForm({ ...editForm, availability: e.target.value === 'true' })}
-            >
-              <option value="true">Available</option>
-              <option value="false">Unavailable</option>
-            </select>
-          </div>
-
-          {/* Description */}
-          <div style={{ gridColumn: 'span 2' }}>
-            <div style={labelStyle}>Description</div>
-            <textarea
-              style={{ ...inputStyle, minHeight: 72, resize: 'vertical' }}
-              value={String(editForm.description ?? '')}
-              onChange={e => setEditForm({ ...editForm, description: e.target.value })}
-            />
-          </div>
-
-          {/* Dates */}
-          <div>
-            <div style={labelStyle}>Created At</div>
-            <div style={{ fontSize: '.875rem', color: '#64748b' }}>{formatDate(p.created_at)}</div>
-          </div>
-          <div>
-            <div style={labelStyle}>Updated At</div>
-            <div style={{ fontSize: '.875rem', color: '#64748b' }}>{formatDate(p.updated_at)}</div>
-          </div>
-
-        </div>
-
-        {/* Actions */}
-        <div style={{ padding: '0 1.5rem 1.25rem', display: 'flex', gap: '.5rem' }}>
-          <button
-            type="button"
-            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '6px 20px', borderRadius: '6px', fontSize: '.85rem', fontWeight: 600, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}
-            onClick={() => saveEdit(p.product_id)}
-          >
-            Save Changes
-          </button>
-          <button
-            type="button"
-            style={{ background: '#fff', color: '#374151', border: '1px solid #d1d5db', padding: '6px 16px', borderRadius: '6px', fontSize: '.85rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}
-            onClick={() => setExpandedId(null)}
-          >
-            Cancel
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-
-  /* ─── Main row ─── */
-  const renderRow = (p: IProduct) => {
-    const isExpanded = expandedId === p.product_id;
-    return (
-      <React.Fragment key={p.product_id}>
-        <tr
-          style={{ borderBottom: isExpanded ? 'none' : '1px solid #f1f5f9', background: isExpanded ? '#f0f7ff' : '#fff', cursor: 'pointer', transition: 'background .12s' }}
-          onClick={() => openRow(p)}
-          onMouseEnter={e => { if (!isExpanded) (e.currentTarget as HTMLElement).style.background = '#f8fafc'; }}
-          onMouseLeave={e => { if (!isExpanded) (e.currentTarget as HTMLElement).style.background = '#fff'; }}
-        >
-          {/* ID */}
-          <td style={{ ...tdStyle, color: '#94a3b8', fontSize: '.78rem', fontWeight: 600 }}>
-            #{p.product_id}
-          </td>
-
-          {/* Image */}
-          <td style={tdStyle}>
-            {p.image_url ? (
-              <img
-                src={getImageUrl(p.image_url)}
-                alt={p.productname}
-                style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, display: 'block' }}
-                onError={e => { e.currentTarget.style.display = 'none'; }}
-              />
-            ) : (
-              <div style={{ width: 40, height: 40, borderRadius: 6, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: '.65rem', color: '#cbd5e1' }}>—</span>
-              </div>
-            )}
-          </td>
-
-          {/* Name */}
-          <td style={tdStyle}>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{p.productname}</span>
-          </td>
-
-          {/* Description */}
-          <td style={{ ...tdStyle, color: '#64748b', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {p.description ?? '—'}
-          </td>
-
-          {/* Price */}
-          <td style={{ ...tdStyle, fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap' }}>
-            {formatPrice(p.price)}
-          </td>
-
-          {/* Category */}
-          <td style={tdStyle}><CatBadge cat={p.category} /></td>
-
-          {/* Availability */}
-          <td style={tdStyle}><AvailBadge val={p.availability} /></td>
-        </tr>
-        {isExpanded && renderDetailPanel(p)}
-      </React.Fragment>
-    );
-  };
-
-  /* ─── Render ─── */
   return (
-    <div style={{ fontFamily: "'Segoe UI', sans-serif", minHeight: '100vh', color: '#0f172a', padding: '1.5rem' }}>
-
-      {/* ── Add Product Modal ── */}
-      {showModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
-          onClick={() => setShowModal(false)}>
-          <div style={{ background: '#fff', borderRadius: 16, padding: '2rem', width: 480, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,.15)' }}
-            onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>Add New Product</div>
-                <div style={{ fontSize: '.78rem', color: '#94a3b8', marginTop: 3 }}>Fill in the details below.</div>
-              </div>
-              <button type="button" style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#94a3b8' }} onClick={() => setShowModal(false)}>✕</button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              {([
-                { label: 'Product Name *', key: 'productname', type: 'text'   },
-                { label: 'Price *',        key: 'price',       type: 'number' },
-                { label: 'Category *',     key: 'category',    type: 'text'   },
-                { label: 'Image URL',      key: 'image_url',   type: 'text'   },
-              ] as { label: string; key: string; type: string }[]).map(({ label, key, type }) => (
-                <div key={key}>
-                  <div style={{ ...labelStyle, fontSize: '.7rem', marginBottom: '.35rem' }}>{label}</div>
-                  <input type={type} style={{ ...inputStyle, background: '#f8fafc' }}
-                    value={String((newProduct as any)[key])}
-                    onChange={e => setNewProduct({ ...newProduct, [key]: e.target.value })} />
-                </div>
-              ))}
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div style={{ ...labelStyle, fontSize: '.7rem', marginBottom: '.35rem' }}>Description *</div>
-                <textarea style={{ ...inputStyle, background: '#f8fafc', minHeight: 72, resize: 'vertical' }}
-                  value={newProduct.description} onChange={e => setNewProduct({ ...newProduct, description: e.target.value })} />
-              </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div style={{ ...labelStyle, fontSize: '.7rem', marginBottom: '.35rem' }}>Availability</div>
-                <select style={{ ...selectStyle, background: '#f8fafc' }}
-                  value={newProduct.availability ? 'true' : 'false'}
-                  onChange={e => setNewProduct({ ...newProduct, availability: e.target.value === 'true' })}>
-                  <option value="true">Available</option>
-                  <option value="false">Unavailable</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '.5rem', justifyContent: 'flex-end', marginTop: '1.5rem' }}>
-              <button type="button" onClick={() => setShowModal(false)}
-                style={{ background: '#fff', color: '#374151', border: '1.5px solid #e2e8f0', padding: '8px 18px', borderRadius: 8, fontSize: '.875rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}>
-                Cancel
-              </button>
-              <button type="button" onClick={handleCreate}
-                style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '8px 22px', borderRadius: 8, fontSize: '.875rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}>
-                Create Product
-              </button>
+    <div style={styles.container}>
+      
+      {/* ── Filter Section ── */}
+      <div style={styles.filterCard}>
+        <div style={styles.filterGrid}>
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Search</label>
+            <div style={styles.searchWrapper}>
+              <Search size={18} style={styles.searchIcon} />
+              <input 
+                type="text" 
+                placeholder="Search products..." 
+                value={search} 
+                onChange={e => setSearch(e.target.value)}
+                style={styles.searchInput} 
+              />
             </div>
           </div>
-        </div>
-      )}
 
-      {/* ── Filter Card ── */}
-      <div style={{ background: '#fff', borderRadius: 16, padding: '1.25rem 1.5rem', marginBottom: '1.25rem', boxShadow: '0 1px 4px rgba(0,0,0,.05)', border: '1px solid #f0f4f8' }}>
-        <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-
-          {/* Search */}
-          <div style={{ flex: 2, minWidth: 180 }}>
-            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Search</div>
-            <input type="text" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}
-              style={{ ...inputStyle, background: '#f8fafc' }} />
-          </div>
-
-          {/* Category */}
-          <div style={{ flex: 1, minWidth: 140 }}>
-            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Category</div>
-            <select value={catFilter} onChange={e => setCatFilter(e.target.value)}
-              style={{ ...selectStyle, background: '#f8fafc' }}>
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Category</label>
+            <select 
+              value={catFilter} 
+              onChange={e => setCatFilter(e.target.value)}
+              style={styles.select}
+            >
               <option value="">All Categories</option>
               {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
 
-          {/* Availability */}
-          <div style={{ flex: 1, minWidth: 140 }}>
-            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Availability</div>
-            <select value={availFilter} onChange={e => setAvailFilter(e.target.value)}
-              style={{ ...selectStyle, background: '#f8fafc' }}>
-              <option value="">All</option>
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Availability</label>
+            <select 
+              value={availFilter} 
+              onChange={e => setAvailFilter(e.target.value)}
+              style={styles.select}
+            >
+              <option value="">All Statuses</option>
               <option value="true">Available</option>
               <option value="false">Unavailable</option>
             </select>
           </div>
 
-          {/* Filter button */}
-          <button type="button"
-            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '.55rem 1.75rem', borderRadius: 8, fontSize: '.9rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap', alignSelf: 'flex-end' }}>
+          <button style={styles.filterBtn}>
+            <Filter size={16} />
             Filter
           </button>
-
-          {/* Clear */}
-          {(search || catFilter || availFilter) && (
-            <button type="button" onClick={() => { setSearch(''); setCatFilter(''); setAvailFilter(''); }}
-              style={{ background: '#f8fafc', color: '#64748b', border: '1.5px solid #e2e8f0', padding: '.55rem 1rem', borderRadius: 8, fontSize: '.85rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap', alignSelf: 'flex-end' }}>
-              Clear
-            </button>
-          )}
         </div>
       </div>
 
-      {/* ── Main Card ── */}
-      <div style={{ background: '#fff', borderRadius: 16, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,.05)', border: '1px solid #f0f4f8' }}>
-
-        {/* Card header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '.75rem' }}>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>
-            All Products ({visible.length})
-          </span>
-          <button type="button" onClick={() => setShowModal(true)}
-            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '.5rem 1.25rem', borderRadius: 8, fontFamily: "'Segoe UI', sans-serif", fontSize: '.875rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            + Add Product
+      {/* ── Main Content Section ── */}
+      <div style={styles.mainCard}>
+        <div style={styles.cardHeader}>
+          <div style={styles.headerTitleGroup}>
+            <Package size={22} style={{ color: '#2563eb' }} />
+            <h2 style={styles.cardTitle}>All Products ({visible.length})</h2>
+          </div>
+          <button style={styles.addBtn} onClick={openCreateModal}>
+            <Plus size={18} />
+            Add Product
           </button>
         </div>
 
-        {error && <p style={{ color: '#dc2626', marginBottom: '1rem', fontSize: '.875rem' }}>{error}</p>}
+        {error && <div style={styles.errorBanner}>{error}</div>}
 
-        {/* Table */}
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 640 }}>
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
             <thead>
-              <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                {['ID', 'Image', 'Name', 'Description', 'Price', 'Category', 'Availability'].map(h => (
-                  h === 'ID' ? (
-                    <th key={h}
-                      style={{ ...thStyle, cursor: 'pointer', userSelect: 'none' }}
-                      onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}>
-                      ID {sortOrder === 'asc' ? '↑' : '↓'}
-                    </th>
-                  ) : (
-                    <th key={h} style={thStyle}>{h}</th>
-                  )
-                ))}
+              <tr style={styles.tableHeaderRow}>
+                <th style={{ ...styles.th, cursor: 'pointer' }} onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}>
+                  <div style={styles.thContent}>
+                    ID {sortOrder === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  </div>
+                </th>
+                <th style={styles.th}>Image</th>
+                <th style={styles.th}>Product Name</th>
+                <th style={styles.th}>Description</th>
+                <th style={styles.th}>Price</th>
+                <th style={styles.th}>Category</th>
+                <th style={styles.th}>Status</th>
+                <th style={styles.th}>Action</th>
               </tr>
             </thead>
             <tbody>
-              {loading && <tr><td colSpan={7} style={{ ...tdStyle, textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>Loading…</td></tr>}
-              {!loading && products.length === 0 && <tr><td colSpan={7} style={{ ...tdStyle, textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>No products found.</td></tr>}
-              {!loading && products.length > 0 && visible.length === 0 && <tr><td colSpan={7} style={{ ...tdStyle, textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>No results match your filters.</td></tr>}
-              {visible.map(p => renderRow(p))}
+              {loading ? (
+                <tr><td colSpan={8} style={styles.loadingCell}>Loading products...</td></tr>
+              ) : visible.length === 0 ? (
+                <tr><td colSpan={8} style={styles.loadingCell}>No products found.</td></tr>
+              ) : (
+                visible.map(p => (
+                  <tr key={p.product_id} style={styles.tableRow}>
+                    <td style={styles.tdId}>#{p.product_id}</td>
+                    <td style={styles.td}>
+                      <div style={styles.imgContainer}>
+                        {p.image_url ? (
+                          <img src={getImageUrl(p.image_url)} alt={p.productname} style={styles.tableImg} />
+                        ) : (
+                          <ImageIcon size={20} style={{ color: '#cbd5e1' }} />
+                        )}
+                      </div>
+                    </td>
+                    <td style={styles.tdName}>{p.productname}</td>
+                    <td style={styles.tdDesc}>{p.description}</td>
+                    <td style={styles.tdPrice}>{formatPrice(p.price)}</td>
+                    <td style={styles.td}>
+                      <span style={styles.categoryBadge}>{p.category}</span>
+                    </td>
+                    <td style={styles.td}>
+                      <div style={{
+                        ...styles.statusBadge,
+                        backgroundColor: p.availability ? '#dcfce7' : '#fee2e2',
+                        color: p.availability ? '#166534' : '#991b1b',
+                      }}>
+                        {p.availability ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                        {p.availability ? 'Available' : 'Unavailable'}
+                      </div>
+                    </td>
+                    <td style={styles.td}>
+                      <button style={styles.actionBtn} onClick={() => openEditModal(p)}>
+                        <MoreVertical size={18} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* ── Create/Edit Modal ── */}
+      {isModalOpen && (
+        <div style={styles.modalOverlay} onClick={closeModal}>
+          <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
+              <div>
+                <h3 style={styles.modalTitle}>{modalMode === 'create' ? 'Add New Product' : 'Edit Product'}</h3>
+                <p style={styles.modalSubtitle}>Fill in the details below.</p>
+              </div>
+              <button style={styles.closeBtn} onClick={closeModal}><X size={20} /></button>
+            </div>
+
+            <div style={styles.modalBody}>
+              <div style={styles.modalGrid}>
+                {/* Product Name */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Product Name *</label>
+                  <input 
+                    type="text" 
+                    style={styles.input} 
+                    value={form.productname} 
+                    onChange={e => setForm({...form, productname: e.target.value})} 
+                  />
+                </div>
+
+                {/* Price */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Price *</label>
+                  <input 
+                    type="number" 
+                    style={styles.input} 
+                    value={form.price} 
+                    onChange={e => setForm({...form, price: e.target.value})} 
+                  />
+                </div>
+
+                {/* Category */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Category *</label>
+                  <select 
+                    style={styles.input} 
+                    value={form.category} 
+                    onChange={e => setForm({...form, category: e.target.value})}
+                  >
+                    <option value="">Select Category</option>
+                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+
+                {/* Availability */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Availability</label>
+                  <select 
+                    style={styles.input} 
+                    value={form.availability ? 'true' : 'false'} 
+                    onChange={e => setForm({...form, availability: e.target.value === 'true'})}
+                  >
+                    <option value="true">Available</option>
+                    <option value="false">Unavailable</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Description */}
+              <div style={styles.formGroup}>
+                <label style={styles.label}>Description *</label>
+                <textarea 
+                  style={styles.textarea} 
+                  value={form.description} 
+                  onChange={e => setForm({...form, description: e.target.value})}
+                />
+              </div>
+
+              {/* Image Upload Area */}
+              <div style={styles.formGroup}>
+                <label style={styles.label}>Product Image</label>
+                <div 
+                  style={{
+                    ...styles.dropZone,
+                    borderColor: previewUrl ? '#2563eb' : '#e2e8f0',
+                    backgroundColor: previewUrl ? '#f8fafc' : '#fff'
+                  }}
+                  onDragOver={onDragOver}
+                  onDrop={onDrop}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    style={{ display: 'none' }} 
+                    accept="image/*"
+                    onChange={handleFileChange}
+                  />
+                  {previewUrl ? (
+                    <div style={styles.previewWrapper}>
+                      <img src={previewUrl} alt="Preview" style={styles.previewImg} />
+                      <div style={styles.previewOverlay}>
+                        <Upload size={20} />
+                        <span>Change Image</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={styles.dropZoneContent}>
+                      <div style={styles.uploadIconCircle}>
+                        <Upload size={20} style={{ color: '#2563eb' }} />
+                      </div>
+                      <p style={styles.uploadText}>
+                        <span style={{ fontWeight: 600, color: '#2563eb' }}>Click to upload</span> or drag and drop
+                      </p>
+                      <p style={styles.uploadSubtext}>PNG, JPG or WEBP (MAX. 800x400px)</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div style={styles.modalFooter}>
+              <button style={styles.cancelBtn} onClick={closeModal}>Cancel</button>
+              <button style={styles.submitBtn} onClick={handleSubmit}>
+                {modalMode === 'create' ? 'Create Product' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
+};
+
+/* ─────────────────────────────────────────────
+   Styles
+───────────────────────────────────────────── */
+const styles: Record<string, React.CSSProperties> = {
+  container: {
+    padding: '24px',
+    backgroundColor: '#f8fafc',
+    minHeight: '100vh',
+    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+  },
+  
+  // Filters
+  filterCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    marginBottom: '24px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+  },
+  filterGrid: {
+    display: 'flex',
+    gap: '20px',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+  },
+  filterItem: {
+    flex: '1',
+    minWidth: '200px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  filterLabel: {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#475569',
+  },
+  searchWrapper: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '12px',
+    color: '#94a3b8',
+  },
+  searchInput: {
+    width: '100%',
+    padding: '10px 12px 10px 40px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    transition: 'border-color 0.2s',
+  },
+  select: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#fff',
+  },
+  filterBtn: {
+    padding: '10px 24px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
+
+  // Main Card
+  mainCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+  },
+  cardHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '24px',
+  },
+  headerTitleGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  cardTitle: {
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#1e293b',
+    margin: 0,
+  },
+  addBtn: {
+    padding: '10px 20px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
+  errorBanner: {
+    padding: '12px 16px',
+    backgroundColor: '#fef2f2',
+    color: '#b91c1c',
+    borderRadius: '8px',
+    marginBottom: '16px',
+    fontSize: '14px',
+    border: '1px solid #fecaca',
+  },
+
+  // Table
+  tableWrapper: {
+    overflowX: 'auto',
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+  },
+  tableHeaderRow: {
+    borderBottom: '1px solid #f1f5f9',
+  },
+  th: {
+    textAlign: 'left',
+    padding: '16px',
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#64748b',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  thContent: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+  },
+  tableRow: {
+    borderBottom: '1px solid #f1f5f9',
+    transition: 'background-color 0.2s',
+  },
+  td: {
+    padding: '16px',
+    fontSize: '14px',
+    color: '#475569',
+  },
+  tdId: {
+    padding: '16px',
+    fontSize: '13px',
+    fontWeight: 700,
+    color: '#94a3b8',
+  },
+  tdName: {
+    padding: '16px',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: '#1e293b',
+  },
+  tdDesc: {
+    padding: '16px',
+    fontSize: '14px',
+    color: '#64748b',
+    maxWidth: '250px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  tdPrice: {
+    padding: '16px',
+    fontSize: '14px',
+    fontWeight: 700,
+    color: '#1e293b',
+  },
+  imgContainer: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '8px',
+    backgroundColor: '#f1f5f9',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  tableImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+  },
+  categoryBadge: {
+    padding: '4px 10px',
+    backgroundColor: '#f1f5f9',
+    color: '#475569',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  statusBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '4px 12px',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 700,
+  },
+  actionBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#94a3b8',
+    cursor: 'pointer',
+    padding: '4px',
+  },
+  loadingCell: {
+    padding: '40px',
+    textAlign: 'center',
+    color: '#94a3b8',
+    fontSize: '14px',
+  },
+
+  // Modal
+  modalOverlay: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1000,
+    padding: '20px',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: '20px',
+    width: '100%',
+    maxWidth: '550px',
+    maxHeight: '90vh',
+    overflowY: 'auto',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+  },
+  modalHeader: {
+    padding: '24px',
+    borderBottom: '1px solid #f1f5f9',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  modalTitle: {
+    margin: 0,
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#1e293b',
+  },
+  modalSubtitle: {
+    margin: '4px 0 0',
+    fontSize: '13px',
+    color: '#94a3b8',
+  },
+  closeBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#94a3b8',
+    cursor: 'pointer',
+  },
+  modalBody: {
+    padding: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '20px',
+  },
+  modalGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '20px',
+  },
+  formGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  label: {
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#64748b',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  input: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#f8fafc',
+    transition: 'border-color 0.2s',
+  },
+  textarea: {
+    padding: '12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#f8fafc',
+    minHeight: '100px',
+    resize: 'vertical',
+  },
+  
+  // Drag & Drop
+  dropZone: {
+    border: '2px dashed #e2e8f0',
+    borderRadius: '12px',
+    padding: '24px',
+    textAlign: 'center',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+    minHeight: '160px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropZoneContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  uploadIconCircle: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '50%',
+    backgroundColor: '#eff6ff',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: '4px',
+  },
+  uploadText: {
+    fontSize: '14px',
+    color: '#64748b',
+    margin: 0,
+  },
+  uploadSubtext: {
+    fontSize: '12px',
+    color: '#94a3b8',
+    margin: 0,
+  },
+  previewWrapper: {
+    position: 'relative',
+    width: '100%',
+    maxHeight: '200px',
+    borderRadius: '8px',
+    overflow: 'hidden',
+  },
+  previewImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+  },
+  previewOverlay: {
+    position: 'absolute',
+    inset: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#fff',
+    fontSize: '13px',
+    fontWeight: 600,
+    gap: '8px',
+    opacity: 0,
+    transition: 'opacity 0.2s',
+  },
+  // Note: opacity: 1 on hover would be handled by a state or CSS class if using actual CSS
+
+  modalFooter: {
+    padding: '24px',
+    borderTop: '1px solid #f1f5f9',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '12px',
+    backgroundColor: '#f8fafc',
+    borderBottomLeftRadius: '20px',
+    borderBottomRightRadius: '20px',
+  },
+  cancelBtn: {
+    padding: '10px 24px',
+    backgroundColor: '#fff',
+    color: '#475569',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  submitBtn: {
+    padding: '10px 24px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 700,
+    cursor: 'pointer',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
 };
 
 export default ViewProducts;
