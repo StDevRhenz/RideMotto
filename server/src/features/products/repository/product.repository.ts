@@ -26,11 +26,11 @@ import { ICreateProductRequest, ICreateProductResponse, IDeleteProductRequest, I
 
 export async function createProductRepository(productData: ICreateProductRequest): Promise<ICreateProductResponse> {
     try {
-    const { productname, description, price, availability } = productData;
+    const { productname, description, price, availability, category, image_url, quantity } = productData;
 
     const result = await pool.query(
-        "INSERT INTO products (productname, description, price, availability) VALUES ($1, $2, $3, $4) RETURNING *",
-        [productname, description, price, availability]
+        "INSERT INTO products (productname, description, price, availability, category, image_url, quantity) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *",
+        [productname, description, price, availability, category, image_url, quantity]
     );
     const newProduct = result.rows[0];
 
@@ -82,6 +82,7 @@ export const updateProductRepository = async (product_id: number, updates: IUpda
     const newCategory = updates.category || undefined;
     const newImageUrl = updates.image_url || undefined;
     const updatedBy = updates.updated_by || undefined;
+    const quantity = updates.quantity || undefined;
 
     const result = await pool.query(
       `UPDATE products
@@ -91,10 +92,11 @@ export const updateProductRepository = async (product_id: number, updates: IUpda
            availability = COALESCE($4, availability),
            category = COALESCE($5, category),
            image_url = COALESCE($6, image_url),
-           updated_by = COALESCE($7, updated_by)
-       WHERE product_id = $8
+           updated_by = COALESCE($7, updated_by),
+           quantity = COALESCE($8, quantity)
+       WHERE product_id = $9
        RETURNING *`,
-      [newName, newDescription, newPrice, newAvailability, newCategory, newImageUrl, updatedBy, product_id]
+      [newName, newDescription, newPrice, newAvailability, newCategory, newImageUrl, updatedBy, quantity, product_id]
     );
     
     return {

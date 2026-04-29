@@ -11,9 +11,9 @@ export const createProductController = async (req: Request, res: Response): Prom
         // image_url ay gagawing optional na lang
         // Hindi pa maayos ang validation dito, ayusin pa
         // fix the response galing sa service to controller
-        const { productname, description, price, availability, category, image_url } = req.body;
+        const { productname, description, price, availability, category, image_url, quantity } = req.body;
 
-        const result = await createProductServices({ productname, description, price, availability, category, image_url });
+        const result = await createProductServices({ productname, description, price, availability, category, image_url, quantity });
         
         if (result.error) {
             return res.status(400).json(result);

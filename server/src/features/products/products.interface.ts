@@ -20,6 +20,7 @@ export interface ICreateProductRequest {
     category?: string;
     image_url?: string;
     created_at?: Date;
+    quantity?: number;
 }
 
 export interface ICreateProductResponse {
@@ -34,6 +35,7 @@ export interface IUpdateProductRequest {
     productname?: string;
     description?: string;
     price?: number;
+    quantity?: number;
     availability?: boolean;
     category?: string;
     updated_at?: Date;

@@ -8,10 +8,10 @@ export const updateProductController = async (req: Request<{}, {}, IUpdateProduc
 
     try {
 
-        const {user_id, product_id, productname, description, price, availability, image_url } = req.body;
+        const {user_id, product_id, productname, description, price, availability, image_url, quantity, category } = req.body;
         
 
-        const result = await updateProductServices(product_id, {user_id, product_id, productname, description, price, availability, image_url });
+        const result = await updateProductServices(product_id, {user_id, product_id, productname, description, price, availability, image_url, quantity, category });
 
         if(result.error){
             return res.status(404).json(result)
