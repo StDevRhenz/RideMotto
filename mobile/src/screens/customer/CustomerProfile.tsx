@@ -446,6 +446,7 @@ const styles = StyleSheet.create({
     color: "#2F398A",
     marginBottom: 6,
     fontSize: 14,
+    fontFamily: 'Inter',
   },
   input: {
     width: "100%",
@@ -457,6 +458,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: "#2F398A",
     backgroundColor: "#fff",
+    fontFamily: 'Inter',
   },
 
   saveButton: {
@@ -467,18 +469,20 @@ const styles = StyleSheet.create({
     // marginTop: 5,
     alignItems: "center",
   },
-  saveText: { color: "#fff", fontWeight: "600", fontSize: 16 },
+  saveText: { color: "#fff", fontWeight: "600", fontSize: 16, fontFamily: 'Inter' },
 
   nameText: {
     fontSize: 22,
     fontWeight: "bold",
     marginBottom: 5,
     color: "#2F398A",
+    fontFamily: 'Inter',
   },
   roleText: {
     fontSize: 16,
     color: "#2F398A",
     marginBottom: 20,
+    fontFamily: 'Inter',
   },
   section: {
     alignSelf: "flex-start",
@@ -494,23 +498,27 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginBottom: 4,
     fontSize: 13,
+    fontFamily: 'Inter',
   },
   detailValue: {
     color: "#000",
     fontWeight: "400",
     fontSize: 14,
+    fontFamily: 'Inter',
   },
   sectionTitle: {
     fontWeight: "bold",
     marginBottom: 5,
     color: "#2F398A",
     fontSize: 16,
+    fontFamily: 'Inter',
   },
   contact: {
     fontWeight: "bold",
     // marginBottom: 10,
     color: "#2F398A",
     fontSize: 16,
+    fontFamily: 'Inter',
   },
 
   logoutButtonFlat: {
@@ -527,6 +535,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 16,
     marginLeft: 8,
+    fontFamily: 'Inter',
   },
   passwordButton:{
     // width: "90%",
@@ -540,7 +549,8 @@ const styles = StyleSheet.create({
 
   passwordText: {
     color: "#ACACAC",
-    fontSize: 12
+    fontSize: 12,
+    fontFamily: 'Inter',
   },
 
   scrollContent: {
