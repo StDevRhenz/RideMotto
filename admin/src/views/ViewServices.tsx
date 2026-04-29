@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { getAllServices, updateService, createService } from '../services/service.Service';
 import type { Service, ISelectServiceResponse } from '@/types/services.type';
+import { getImageUrl } from "@/utils/Helpers";
 
 /* ─────────────────────────────────────────────
    Helpers
@@ -27,12 +28,6 @@ const formatPrice = (price: Service['price']) => {
   return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const getImageUrl = (url?: string) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const base = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
-  return `${base}${url.startsWith('/') ? url : '/' + url}`;
-};
 
 /* ─────────────────────────────────────────────
    Component

@@ -31,7 +31,8 @@ import {
   formatDateForInput,
   formatDateLabel,
   formatDateLabelLong,
-  resolveImageUrl,
+  // resolveImageUrl,
+  getImageUrl,
   safeParseISO,
 } from "@/utils/Helpers";
 import Default from "@/assets/default.jpg"
@@ -135,6 +136,7 @@ const ViewBooking: React.FC = () => {
   const [editingEntry, setEditingEntry] = useState<StoreUnavailableDate | null>(null);
   const [editReason, setEditReason] = useState("");
   const bookingFilterRef = useRef<HTMLDivElement | null>(null);
+
 
   const {
     unavailableDates,
@@ -858,7 +860,7 @@ const ViewBooking: React.FC = () => {
 
   const selectedAppointment = bookingToEdit ? appointmentsById[bookingToEdit.id] : undefined;
   const selectedServices = selectedAppointment?.services ?? [];
-  const selectedProofImageUrl = resolveImageUrl(selectedAppointment?.proof_image_url);
+  const selectedProofImageUrl = getImageUrl(selectedAppointment?.proof_image_url);
 
   return (
     <div style={{ fontFamily: "'Segoe UI', sans-serif", color: "#0f172a" }}>
@@ -1762,7 +1764,7 @@ const ViewBooking: React.FC = () => {
                   };
                   const { bg: paymentBg, color: paymentColor } = paymentMap[paymentStatus.toLowerCase()] ?? { bg: "#f1f5f9", color: "#475569" };
                   const customerImage = appointment?.customer_id
-                    ? resolveImageUrl(usersById[appointment.customer_id]?.image_url)
+                    ? getImageUrl(usersById[appointment.customer_id]?.image_url)
                     : null;
                   const customerImageSrc = customerImage || Default;
                   return (

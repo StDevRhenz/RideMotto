@@ -10,6 +10,7 @@ import {
   Plus, 
   MoreVertical
 } from 'lucide-react';
+import { getImageUrl } from "@/utils/Helpers";
 
 /* ─────────────────────────────────────────────
    StatCard Component
@@ -255,7 +256,6 @@ const ViewUsers: React.FC = () => {
         </div>
       </div>
 
-      {/* All Users Table */}
       <div style={styles.tableCard}>
         <div style={styles.tableHeaderSection}>
           <h2 style={styles.tableTitle}>All Users</h2>
@@ -296,7 +296,7 @@ const ViewUsers: React.FC = () => {
                       <div style={styles.userInfo}>
                         <div style={styles.avatar}>
                           {user.image_url ? (
-                            <img src={user.image_url} alt="" style={styles.avatarImage} />
+                            <img src={getImageUrl(user.image_url)} alt="" style={styles.avatarImage} />
                           ) : (
                             `${user.firstname[0]}${user.lastname[0]}`.toUpperCase()
                           )}

@@ -1,6 +1,6 @@
 import { format, parseISO } from "date-fns";
 
-const API_BASE_URL = (import.meta.env.VITE_BASE_URL || "").replace(/\/$/, "");
+// const API_BASE_URL = (import.meta.env.VITE_BASE_URL || "").replace(/\/$/, "");
 
 export const safeParseISO = (dateString?: string | null): Date | null => {
   if (typeof dateString !== "string" || !dateString.trim()) return null;
@@ -24,9 +24,17 @@ export const formatDateForInput = (dateString?: string | null): string => {
   return typeof dateString === "string" ? dateString.slice(0, 10) : "";
 };
 
-export const resolveImageUrl = (imageUrl?: string): string | null => {
-  if (!imageUrl) return null;
-  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
-  if (!API_BASE_URL) return imageUrl;
-  return `${API_BASE_URL}${imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`}`;
+// hindi nagana remove nalang sa susunod
+// export const resolveImageUrl = (imageUrl?: string): string | null => {
+//   if (!imageUrl) return null;
+//   if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
+//   if (!API_BASE_URL) return imageUrl;
+//   return `${API_BASE_URL}${imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`}`;
+// };
+
+export const getImageUrl = (url?: string) => {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://')) return url;
+  const base = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
+  return `${base}${url.startsWith('/') ? url : '/' + url}`;
 };

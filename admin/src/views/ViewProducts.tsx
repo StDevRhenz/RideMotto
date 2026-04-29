@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { getAllProduct, updateProduct, createProduct } from '../services/productService';
 import type { IProduct, ISelectProductResponse } from '@/types/products.type';
-
+import { getImageUrl} from "@/utils/Helpers";
 /* ─────────────────────────────────────────────
    Helpers
 ───────────────────────────────────────────── */
@@ -26,12 +26,6 @@ const formatPrice = (price: IProduct['price']) => {
   return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const getImageUrl = (url?: string) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const base = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
-  return `${base}${url.startsWith('/') ? url : '/' + url}`;
-};
 
 const CATEGORIES = ['Engine', 'Brakes', 'Suspension', 'Electrical', 'Body', 'Tires', 'Accessories', 'Other'];
 
