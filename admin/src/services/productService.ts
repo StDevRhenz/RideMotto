@@ -17,6 +17,7 @@ export const createProduct = async (data: {
     category: string;
     availability?: boolean;
     image_url?: string;
+    quantity?: number; //di muna naka strict
 }) => {
     const result = await apiFetch('/products/createProduct', {
         method: 'POST',
@@ -34,6 +35,7 @@ export const updateProduct = async (data: {
     price?: number | string;
     category?: string;
     image_url?: string;
+    quantity?: number;
 }) => {
     const result = await apiFetch('/products/updateProduct', {
         method: 'PATCH',
