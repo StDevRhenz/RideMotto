@@ -2041,22 +2041,40 @@ const ViewBooking: React.FC = () => {
                       </td>
                       <td style={{ padding: "12px" }}>
                         {isEditing ? (
-                          <button
-                            onClick={(event) => {
-                              event.stopPropagation();
+                          <div style={{ display: "flex", gap: "8px" }}>
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
                               saveSelectedRowDetails();
-                            }}
-                            disabled={selectedRowSaving}
-                            style={{
-                              background: "#2F398A", color: "#ffffff",
-                              border: "1.5px solid #2F398A", borderRadius: "6px",
-                              padding: "4px 10px", fontSize: "11px", fontWeight: 700,
-                              cursor: selectedRowSaving ? "not-allowed" : "pointer", whiteSpace: "nowrap",
-                              opacity: selectedRowSaving ? 0.6 : 1,
-                            }}
-                          >
-                            Save
-                          </button>
+                              }}
+                              disabled={selectedRowSaving}
+                              style={{
+                                background: "#2F398A", color: "#ffffff",
+                                border: "1.5px solid #2F398A", borderRadius: "6px",
+                                padding: "4px 10px", fontSize: "11px", fontWeight: 700,
+                                cursor: selectedRowSaving ? "not-allowed" : "pointer", whiteSpace: "nowrap",
+                                opacity: selectedRowSaving ? 0.6 : 1,
+                              }}
+                            >
+                              Save
+                            </button>
+                            <button
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setSelectedBookingId(null);
+                              }}
+                              disabled={selectedRowSaving}
+                              style={{
+                                background: "#f1f5f9", color: "#374151",
+                                border: "1.5px solid #e2e8f0", borderRadius: "6px",
+                                padding: "4px 10px", fontSize: "11px", fontWeight: 700,
+                                cursor: selectedRowSaving ? "not-allowed" : "pointer", whiteSpace: "nowrap",
+                                opacity: selectedRowSaving ? 0.6 : 1,
+                              }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
                         ) : (
                           <button
                             onClick={(event) => {
