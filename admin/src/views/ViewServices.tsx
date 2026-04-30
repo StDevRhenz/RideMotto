@@ -294,9 +294,9 @@ const ViewServices: React.FC = () => {
                       </div>
                     </td>
                     <td style={styles.td}>
-                      <button style={styles.actionBtn} onClick={() => openEditModal(s)}>
-                        <MoreVertical size={18} />
-                      </button>
+                        <button style={styles.actionBtn} onClick={() => openEditModal(s)}>
+                          view
+                        </button> 
                     </td>
                   </tr>
                 ))
@@ -645,11 +645,15 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 700,
   },
   actionBtn: {
-    background: 'none',
+    padding: '6px 14px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
     border: 'none',
-    color: '#94a3b8',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
     cursor: 'pointer',
-    padding: '4px',
+    transition: 'all 0.2s',
   },
   loadingCell: {
     padding: '40px',

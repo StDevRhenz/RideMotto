@@ -28,6 +28,7 @@ const formatPrice = (price: IProduct['price']) => {
 
 
 const CATEGORIES = ['Engine', 'Brakes', 'Suspension', 'Electrical', 'Body', 'Tires', 'Accessories', 'Other'];
+const ITEMS_PER_PAGE = 8;
 
 /* ─────────────────────────────────────────────
    Component
@@ -39,10 +40,18 @@ const ViewProducts: React.FC = () => {
   const [search, setSearch]           = useState('');
   const [catFilter, setCatFilter]     = useState('');
   const [availFilter, setAvailFilter] = useState('');
-  const [sortOrder, setSortOrder]     = useState<'asc' | 'desc'>('asc');
+  const [sortConfig, setSortConfig]     = useState<{
+    field: 'product_id' | 'productname' | 'created_at' | 'price';
+    order: 'asc' | 'desc';
+  }>({ field: 'product_id', order: 'asc' });
+  const [currentPage, setCurrentPage] = useState(0);
   
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSortModalOpen, setIsSortModalOpen] = useState(false);
+  const sortPopoverRef = useRef<HTMLDivElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
+
   const [modalMode, setModalMode]     = useState<'create' | 'edit'>('create');
   const [editingProduct, setEditingProduct] = useState<IProduct | null>(null);
   
@@ -71,6 +80,27 @@ const ViewProducts: React.FC = () => {
   };
 
   useEffect(() => { fetchProducts(); }, []);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [search, catFilter, availFilter]);
+
+  // Handle click outside for sort popover
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isSortModalOpen &&
+        sortPopoverRef.current &&
+        !sortPopoverRef.current.contains(event.target as Node) &&
+        sortButtonRef.current &&
+        !sortButtonRef.current.contains(event.target as Node)
+      ) {
+        setIsSortModalOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isSortModalOpen]);
 
   /* ── Modal Logic ── */
   const openCreateModal = () => {
@@ -193,8 +223,32 @@ const ViewProducts: React.FC = () => {
       if (p.availability !== want) return false;
     }
     return true;
-  }).sort((a, b) =>
-    sortOrder === 'asc' ? a.product_id - b.product_id : b.product_id - a.product_id
+  }).sort((a, b) => {
+    const { field, order } = sortConfig;
+    let comparison = 0;
+
+    if (field === 'product_id') {
+      comparison = a.product_id - b.product_id;
+    } else if (field === 'productname') {
+      comparison = (a.productname || '').localeCompare(b.productname || '');
+    } else if (field === 'price') {
+      const pA = typeof a.price === 'number' ? a.price : parseFloat(String(a.price)) || 0;
+      const pB = typeof b.price === 'number' ? b.price : parseFloat(String(b.price)) || 0;
+      comparison = pA - pB;
+    } else if (field === 'created_at') {
+      const dA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const dB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      comparison = dA - dB;
+    }
+
+    return order === 'asc' ? comparison : -comparison;
+  });
+
+  const totalPages = Math.ceil(visible.length / ITEMS_PER_PAGE);
+  const safePage = Math.min(currentPage, Math.max(0, totalPages - 1));
+  const pagedProducts = visible.slice(
+    safePage * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
   );
 
   return (
@@ -242,10 +296,62 @@ const ViewProducts: React.FC = () => {
             </select>
           </div>
 
-          <button style={styles.filterBtn}>
-            <Filter size={16} />
-            Filter
-          </button>
+          <div style={{ position: 'relative' }}>
+            <button 
+              ref={sortButtonRef}
+              style={styles.filterBtn}
+              onClick={() => setIsSortModalOpen(!isSortModalOpen)}
+            >
+              <Filter size={16} />
+              Sort
+            </button>
+
+            {/* ── Sort Pop-over ── */}
+            {isSortModalOpen && (
+              <div 
+                ref={sortPopoverRef}
+                style={styles.popover}
+              >
+                <div style={styles.popoverHeader}>
+                  <h3 style={styles.popoverTitle}>Sort Products</h3>
+                </div>
+                <div style={styles.popoverBody}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Sort By</label>
+                    <select 
+                      style={styles.input} 
+                      value={sortConfig.field} 
+                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as any})}
+                    >
+                      <option value="product_id">ID Number</option>
+                      <option value="productname">Alphabetical (Name)</option>
+                      <option value="price">Price</option>
+                      <option value="created_at">Date Added</option>
+                    </select>
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Order</label>
+                    <select 
+                      style={styles.input} 
+                      value={sortConfig.order} 
+                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as any})}
+                    >
+                      <option value="asc">Ascending {sortConfig.field === 'productname' ? '(A-Z)' : ''}</option>
+                      <option value="desc">Descending {sortConfig.field === 'productname' ? '(Z-A)' : ''}</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={styles.popoverFooter}>
+                  <button 
+                    style={styles.submitBtnSmall} 
+                    onClick={() => setIsSortModalOpen(false)}
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -268,10 +374,8 @@ const ViewProducts: React.FC = () => {
           <table style={styles.table}>
             <thead>
               <tr style={styles.tableHeaderRow}>
-                <th style={{ ...styles.th, cursor: 'pointer' }} onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}>
-                  <div style={styles.thContent}>
-                    ID {sortOrder === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                  </div>
+                <th style={styles.th}>
+                  <div style={styles.thContent}>ID</div>
                 </th>
                 <th style={styles.th}>Image</th>
                 <th style={styles.th}>Product Name</th>
@@ -285,10 +389,10 @@ const ViewProducts: React.FC = () => {
             <tbody>
               {loading ? (
                 <tr><td colSpan={8} style={styles.loadingCell}>Loading products...</td></tr>
-              ) : visible.length === 0 ? (
+              ) : pagedProducts.length === 0 ? (
                 <tr><td colSpan={8} style={styles.loadingCell}>No products found.</td></tr>
               ) : (
-                visible.map(p => (
+                pagedProducts.map(p => (
                   <tr key={p.product_id} style={styles.tableRow}>
                     <td style={styles.tdId}>#{p.product_id}</td>
                     <td style={styles.td}>
@@ -317,8 +421,8 @@ const ViewProducts: React.FC = () => {
                       </div>
                     </td>
                     <td style={styles.td}>
-                      <button style={styles.actionBtn} onClick={() => openEditModal(p)}>
-                        <MoreVertical size={18} />
+                      <button style={styles.viewBtn} onClick={() => openEditModal(p)}>
+                        View
                       </button>
                     </td>
                   </tr>
@@ -327,6 +431,52 @@ const ViewProducts: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* ── Pagination ── */}
+        {totalPages > 1 && (
+          <div style={styles.pagination}>
+            <button 
+              style={{
+                ...styles.pageBtn,
+                opacity: safePage === 0 ? 0.5 : 1,
+                cursor: safePage === 0 ? 'not-allowed' : 'pointer'
+              }}
+              onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+              disabled={safePage === 0}
+            >
+              Previous
+            </button>
+            
+            <div style={styles.pageNumbers}>
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <button
+                  key={i}
+                  style={{
+                    ...styles.pageNum,
+                    backgroundColor: i === safePage ? '#2563eb' : 'transparent',
+                    color: i === safePage ? '#fff' : '#64748b',
+                    borderColor: i === safePage ? '#2563eb' : '#e2e8f0',
+                  }}
+                  onClick={() => setCurrentPage(i)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+
+            <button 
+              style={{
+                ...styles.pageBtn,
+                opacity: safePage >= totalPages - 1 ? 0.5 : 1,
+                cursor: safePage >= totalPages - 1 ? 'not-allowed' : 'pointer'
+              }}
+              onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+              disabled={safePage >= totalPages - 1}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ── Create/Edit Modal ── */}
@@ -690,6 +840,17 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '12px',
     fontWeight: 700,
   },
+  viewBtn: {
+    padding: '6px 14px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
   actionBtn: {
     background: 'none',
     border: 'none',
@@ -702,6 +863,94 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center',
     color: '#94a3b8',
     fontSize: '14px',
+  },
+
+  // Pagination
+  pagination: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: '20px',
+    marginTop: '20px',
+    borderTop: '1px solid #f1f5f9',
+  },
+  pageNumbers: {
+    display: 'flex',
+    gap: '8px',
+    alignItems: 'center',
+  },
+  pageBtn: {
+    padding: '8px 16px',
+    backgroundColor: '#fff',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#475569',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+  pageNum: {
+    width: '32px',
+    height: '32px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    border: '1.5px solid #e2e8f0',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+
+  // Popover
+  popover: {
+    position: 'absolute',
+    top: 'calc(100% + 8px)',
+    right: 0,
+    width: '280px',
+    backgroundColor: '#fff',
+    borderRadius: '12px',
+    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #e2e8f0',
+    zIndex: 50,
+    padding: '16px',
+    animation: 'fadeIn 0.2s ease-out',
+  },
+  popoverHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '12px',
+    paddingBottom: '8px',
+    borderBottom: '1px solid #f1f5f9',
+  },
+  popoverTitle: {
+    fontSize: '14px',
+    fontWeight: 700,
+    color: '#1e293b',
+    margin: 0,
+  },
+  popoverBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  popoverFooter: {
+    marginTop: '16px',
+    display: 'flex',
+    justifyContent: 'flex-end',
+  },
+  submitBtnSmall: {
+    padding: '8px 16px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
   },
 
   // Modal

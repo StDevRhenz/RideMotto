@@ -224,8 +224,8 @@ const ViewDashboard: React.FC = () => {
                       </td>
                       <td style={styles.cell}>
                         <div style={styles.actionGroup}>
-                          <button style={styles.iconBtn} onClick={() => openDetails(booking)}>
-                            <Eye size={18} style={{ color: '#6B7280' }} />
+                          <button style={styles.viewBtn} onClick={() => openDetails(booking)}>
+                            view
                           </button>
                         </div>
                       </td>
@@ -480,13 +480,16 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     padding: '0 16px',
   },
-  iconBtn: {
-    backgroundColor: 'transparent',
+  viewBtn: {
+    padding: '6px 14px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
     border: 'none',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
     cursor: 'pointer',
-    padding: '4px',
-    display: 'flex',
-    alignItems: 'center',
+    transition: 'all 0.2s',
   },
 
   /* Modal Styles */
