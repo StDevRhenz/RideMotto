@@ -94,10 +94,28 @@ const ViewUsers: React.FC = () => {
     availability?: 'available' | 'busy' | 'offline';
   }>({});
   const [savingUser, setSavingUser] = useState(false);
+  const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
+
+  const handleRoleChange = async (user: User, newRole: string) => {
+    try {
+      setSavingUser(true);
+      await updateUser({
+        user_id: user.user_id,
+        role: newRole,
+      });
+      await fetchUsers();
+      setEditingRoleId(null);
+    } catch (err) {
+      console.error('Error updating role:', err);
+      alert('Failed to update role');
+    } finally {
+      setSavingUser(false);
+    }
+  };
 
   const fetchUsers = async () => {
     try {
@@ -307,7 +325,24 @@ const ViewUsers: React.FC = () => {
                     <td style={styles.textCell}>{user.email}</td>
                     <td style={styles.textCell}>{user.phone || "—"}</td>
                     <td style={styles.td}>
-                      <RoleBadge role={user.role} />
+                      {editingRoleId === user.user_id ? (
+                        <select 
+                          style={styles.select}
+                          value={user.role}
+                          onChange={(e) => handleRoleChange(user, e.target.value)}
+                          onBlur={() => setEditingRoleId(null)}
+                          autoFocus
+                        >
+                          <option value="admin">Admin</option>
+                          <option value="mechanic">Mechanic</option>
+                          <option value="customer">Customer</option>
+                          <option value="staff">Staff</option>
+                        </select>
+                      ) : (
+                        <div onClick={() => setEditingRoleId(user.user_id)} style={{ cursor: 'pointer' }}>
+                          <RoleBadge role={user.role} />
+                        </div>
+                      )}
                     </td>
                     <td style={styles.td}>
                       {user.role === 'mechanic' ? (
