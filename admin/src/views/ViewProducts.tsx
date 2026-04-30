@@ -54,6 +54,7 @@ const ViewProducts: React.FC = () => {
     category: '',
     availability: true,
     image_url: '',
+    quantity: 0,
   });
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
@@ -82,6 +83,7 @@ const ViewProducts: React.FC = () => {
       category: '',
       availability: true,
       image_url: '',
+      quantity: 0,
     });
     setSelectedFile(null);
     setPreviewUrl('');
@@ -98,6 +100,7 @@ const ViewProducts: React.FC = () => {
       category: p.category,
       availability: p.availability,
       image_url: p.image_url || '',
+      quantity: p.quantity ?? 0,
     });
     setSelectedFile(null);
     setPreviewUrl(p.image_url ? getImageUrl(p.image_url) : '');
@@ -141,12 +144,18 @@ const ViewProducts: React.FC = () => {
       return;
     }
 
+    if (form.quantity < 0) {
+      alert('Quantity cannot be negative');
+      return;
+    }
+
     try {
       // Note: Real implementation would use FormData for file uploads
       // For now we maintain compatibility with existing service
       const payload = {
         ...form,
         price: parseFloat(form.price),
+        quantity: form.quantity,
         image_url: form.image_url || undefined
       };
 
@@ -369,12 +378,24 @@ const ViewProducts: React.FC = () => {
                   </select>
                 </div>
 
+                {/* Quantity */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Quantity *</label>
+                  <input
+                    type="number"
+                    style={styles.input}
+                    value={String(form.quantity)}
+                    onChange={e => setForm({...form, quantity: parseInt(e.target.value) || 0})}
+                    min={0}
+                  />
+                </div>
+
                 {/* Availability */}
                 <div style={styles.formGroup}>
                   <label style={styles.label}>Availability</label>
-                  <select 
-                    style={styles.input} 
-                    value={form.availability ? 'true' : 'false'} 
+                  <select
+                    style={styles.input}
+                    value={form.availability ? 'true' : 'false'}
                     onChange={e => setForm({...form, availability: e.target.value === 'true'})}
                   >
                     <option value="true">Available</option>

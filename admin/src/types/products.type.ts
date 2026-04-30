@@ -5,6 +5,7 @@ export interface IProduct {
   price: number | string;
   availability: boolean;
   category: string;
+  quantity?: number;
   image_url?: string;
   created_at?: string | Date;
   updated_at?: string | Date;
