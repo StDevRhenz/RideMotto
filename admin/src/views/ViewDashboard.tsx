@@ -10,10 +10,35 @@ import {
   Clock,
   User as UserIcon,
   Wrench,
-  Package
+  Package,
+  TrendingUp
 } from 'lucide-react';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
 import { getAllUserAccv2 } from '../services/userService';
 import { getAllAppointments } from '../services/appointmentService';
+
+// Register ChartJS
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler
+);
 
 /* ─────────────────────────────────────────────
    StatCard Component
@@ -55,8 +80,11 @@ const ViewDashboard: React.FC = () => {
   const [appointments, setAppointments] = useState<any[]>([]);
   const [stats, setStats] = useState({
     totalBookings: 0,
-    totalRevenue: 0,
+    monthlyRevenue: 0,
+    lastMonthRevenue: 0,
     pendingRequests: 0,
+    currentWeekly: [0, 0, 0, 0],
+    pastWeekly: [0, 0, 0, 0],
   });
 
   // Modal State
@@ -83,16 +111,45 @@ const ViewDashboard: React.FC = () => {
       setAppointments(apps);
 
       // 3. Calculate Stats
-      const totalBookings = apps.length;
-      const pendingRequests = apps.filter((a: any) => a.status?.toLowerCase() === 'pending').length;
-      const totalRevenue = apps
-        .filter((a: any) => a.status?.toLowerCase() === 'completed')
-        .reduce((sum: number, a: any) => sum + (parseFloat(a.total_price) || 0), 0);
+      const now = new Date();
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
+      const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
+      const lastMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+
+      const currentWeekly = [0, 0, 0, 0];
+      const pastWeekly = [0, 0, 0, 0];
+      let pendingRequests = 0;
+
+      apps.forEach((a: any) => {
+        if (a.status?.toLowerCase() === 'pending') pendingRequests++;
+        if (a.status?.toLowerCase() !== 'completed') return;
+
+        // Prioritize schedule_date for revenue tracking
+        const appDate = new Date(a.schedule_date || a.created_at);
+        const day = appDate.getDate();
+        const month = appDate.getMonth();
+        const year = appDate.getFullYear();
+        const price = parseFloat(a.total_price) || 0;
+
+        // Determine Week Index (0 to 3)
+        const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
+
+        if (month === currentMonth && year === currentYear) {
+          currentWeekly[weekIndex] += price;
+        } else if (month === lastMonth && year === lastMonthYear) {
+          pastWeekly[weekIndex] += price;
+        }
+      });
 
       setStats({
-        totalBookings,
-        totalRevenue,
-        pendingRequests
+        totalBookings: apps.length,
+        monthlyRevenue: currentWeekly.reduce((a, b) => a + b, 0),
+        lastMonthRevenue: pastWeekly.reduce((a, b) => a + b, 0),
+        pendingRequests,
+        currentWeekly,
+        pastWeekly
       });
 
     } catch (error) {
@@ -157,8 +214,8 @@ const ViewDashboard: React.FC = () => {
           iconColor="#F97316" 
         />
         <StatCard 
-          title="Total Revenue" 
-          value={loading ? "..." : `₱${stats.totalRevenue.toLocaleString()}`} 
+          title="Monthly Revenue" 
+          value={loading ? "..." : `₱${stats.monthlyRevenue.toLocaleString()}`} 
           icon={<CircleDollarSign size={24} />} 
           iconBg="#F0FDF4" 
           iconColor="#22C55E" 
@@ -235,6 +292,86 @@ const ViewDashboard: React.FC = () => {
               )}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Revenue Chart Section */}
+      <div style={styles.chartCard}>
+        <div style={styles.chartHeader}>
+          <div style={styles.chartTitleGroup}>
+            <TrendingUp size={20} style={{ color: '#2563EB' }} />
+            <h3 style={styles.chartTitle}>Revenue Comparison</h3>
+          </div>
+          <div style={styles.chartLegend}>
+            <div style={styles.legendItem}>
+              <div style={{ ...styles.legendDot, backgroundColor: '#94A3B8' }} />
+              <span>Past Month</span>
+            </div>
+            <div style={styles.legendItem}>
+              <div style={{ ...styles.legendDot, backgroundColor: '#3B82F6' }} />
+              <span>Current Month</span>
+            </div>
+          </div>
+        </div>
+        <div style={styles.chartWrapper}>
+          <Line 
+            data={{
+              labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+              datasets: [
+                {
+                  label: 'Past Month',
+                  data: stats.pastWeekly,
+                  borderColor: '#94A3B8',
+                  backgroundColor: 'rgba(148, 163, 184, 0.1)',
+                  tension: 0.4,
+                  fill: true,
+                  pointRadius: 0,
+                  borderDash: [5, 5],
+                },
+                {
+                  label: 'Current Month',
+                  data: stats.currentWeekly,
+                  borderColor: '#3B82F6',
+                  backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                  tension: 0.4,
+                  fill: true,
+                  pointBackgroundColor: '#3B82F6',
+                  pointBorderColor: '#fff',
+                  pointBorderWidth: 2,
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                }
+              ]
+            }}
+            options={{
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  mode: 'index',
+                  intersect: false,
+                  callbacks: {
+                    label: (context) => `₱${context.parsed.y.toLocaleString()}`
+                  }
+                }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  grid: { color: '#F1F5F9' },
+                  ticks: {
+                    callback: (value) => `₱${value.toLocaleString()}`,
+                    font: { size: 11 }
+                  }
+                },
+                x: {
+                  grid: { display: false },
+                  ticks: { font: { size: 11 } }
+                }
+              }
+            }}
+          />
         </div>
       </div>
 
@@ -490,6 +627,52 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all 0.2s',
+  },
+
+  /* Chart Styles */
+  chartCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.05)',
+  },
+  chartHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '24px',
+  },
+  chartTitleGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  chartTitle: {
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#111827',
+    margin: 0,
+  },
+  chartLegend: {
+    display: 'flex',
+    gap: '16px',
+  },
+  legendItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '12px',
+    color: '#64748B',
+    fontWeight: 500,
+  },
+  legendDot: {
+    width: '8px',
+    height: '8px',
+    borderRadius: '50%',
+  },
+  chartWrapper: {
+    height: '300px',
+    width: '100%',
   },
 
   /* Modal Styles */
