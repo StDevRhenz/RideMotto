@@ -123,16 +123,26 @@ const ViewDashboard: React.FC = () => {
       const currentWeekly = [0, 0, 0, 0];
       const pastWeekly = [0, 0, 0, 0];
       let pendingRequests = 0;
+      let totalBookingsThisMonth = 0;
 
       apps.forEach((a: any) => {
         if (a.status?.toLowerCase() === 'pending') pendingRequests++;
-        if (a.status?.toLowerCase() !== 'completed') return;
-
-        // Prioritize schedule_date for revenue tracking
+        
         const appDate = new Date(a.schedule_date || a.created_at);
         const day = appDate.getDate();
         const month = appDate.getMonth();
         const year = appDate.getFullYear();
+
+        if (month === currentMonth && year === currentYear) {
+          totalBookingsThisMonth++;
+        }
+
+        // Revenue tracking: Must be COMPLETED AND PAID
+        const isCompleted = a.status?.toLowerCase() === 'completed';
+        const isPaid = a.payment_status?.toLowerCase() === 'paid';
+
+        if (!isCompleted || !isPaid) return;
+
         const price = parseFloat(a.total_price) || 0;
 
         // Determine Week Index (0 to 3)
@@ -146,7 +156,7 @@ const ViewDashboard: React.FC = () => {
       });
 
       setStats({
-        totalBookings: apps.length,
+        totalBookings: totalBookingsThisMonth,
         monthlyRevenue: currentWeekly.reduce((a, b) => a + b, 0),
         lastMonthRevenue: pastWeekly.reduce((a, b) => a + b, 0),
         pendingRequests,
@@ -204,7 +214,7 @@ const ViewDashboard: React.FC = () => {
       {/* Stat Cards */}
       <div style={styles.statsGrid}>
         <StatCard 
-          title="Total Bookings" 
+          title="Monthly Total Bookings" 
           value={loading ? "..." : stats.totalBookings} 
           icon={<ClipboardList size={24} />} 
           iconBg="#EFF6FF" 
