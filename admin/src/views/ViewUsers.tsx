@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { getAllUserAcc, updateUser, createUser } from '../services/userService';
 import type { User } from '@/types/user.types';
 import { 
@@ -109,9 +110,10 @@ const ViewUsers: React.FC = () => {
       });
       await fetchUsers();
       setEditingRoleId(null);
+      toast.success(`Role updated to ${newRole} for ${user.firstname}`);
     } catch (err) {
       console.error('Error updating role:', err);
-      alert('Failed to update role');
+      toast.error('Failed to update role');
     } finally {
       setSavingUser(false);
     }
@@ -124,6 +126,7 @@ const ViewUsers: React.FC = () => {
       setUsers(Array.isArray(response?.data) ? response.data : []);
     } catch (err: unknown) {
       console.error('Error fetching users:', err);
+      toast.error('Failed to load users');
       setError('Failed to load users.');
     } finally {
       setLoading(false);
@@ -159,13 +162,20 @@ const ViewUsers: React.FC = () => {
     dateStr ? new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
   const handleCreate = async () => {
-    if (!formData.firstname || !formData.lastname || !formData.email || !formData.password) { alert('Please fill in all required fields'); return; }
+    if (!formData.firstname || !formData.lastname || !formData.email || !formData.password) { 
+      toast.error('Please fill in all required fields'); 
+      return; 
+    }
     try {
       await createUser(formData);
       setShowModal(false);
       setFormData({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
       await fetchUsers();
-    } catch (err: unknown) { console.error('Failed to create user:', err); alert('Failed to create user'); }
+      toast.success('User created successfully!');
+    } catch (err: unknown) { 
+      console.error('Failed to create user:', err); 
+      toast.error('Failed to create user'); 
+    }
   };
 
   const openManage = (user: User) => {
@@ -201,7 +211,11 @@ const ViewUsers: React.FC = () => {
       setUsers(prev => prev.map(u => u.user_id === selectedUser.user_id ? { ...u, ...editForm } : u));
       setManageModalOpen(false);
       setSelectedUser(null);
-    } catch (e: unknown) { console.error('Failed to save user updates', e); alert('Failed to save changes'); }
+      toast.success('User details updated!');
+    } catch (e: unknown) { 
+      console.error('Failed to save user updates', e); 
+      toast.error('Failed to save changes'); 
+    }
     finally { setSavingUser(false); }
   };
 

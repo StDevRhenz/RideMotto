@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
@@ -174,12 +175,12 @@ const ViewProducts: React.FC = () => {
   /* ── Save / Create ── */
   const handleSubmit = async () => {
     if (!form.productname || !form.description || !form.price || !form.category) {
-      alert('Please fill in all required fields');
+      toast.error('Please fill in all required fields');
       return;
     }
 
     if (form.quantity < 0) {
-      alert('Quantity cannot be negative');
+      toast.error('Quantity cannot be negative');
       return;
     }
 
@@ -195,18 +196,20 @@ const ViewProducts: React.FC = () => {
 
       if (modalMode === 'create') {
         await createProduct(payload);
+        toast.success('Product created successfully!');
       } else if (editingProduct) {
         await updateProduct({ 
           user_id: 1, 
           product_id: editingProduct.product_id, 
           ...payload 
         });
+        toast.success('Product updated successfully!');
       }
       
       closeModal();
       fetchProducts();
     } catch (err: any) {
-      alert('Action failed: ' + err.message);
+      toast.error('Action failed: ' + err.message);
     }
   };
 

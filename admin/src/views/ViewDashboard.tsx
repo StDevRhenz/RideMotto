@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { 
   ClipboardList, 
   Users, 
@@ -155,6 +156,7 @@ const ViewDashboard: React.FC = () => {
 
     } catch (error) {
       console.error("Dashboard Fetch Error:", error);
+      toast.error("Failed to load dashboard data. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -235,9 +237,9 @@ const ViewDashboard: React.FC = () => {
       <div style={styles.tableCard}>
         <div style={styles.tableHeaderSection}>
           <h3 style={styles.tableTitle}>Recent Bookings</h3>
-          <button style={styles.refreshButton} onClick={() => fetchData()} disabled={loading}>
+          {/* <button style={styles.refreshButton} onClick={() => fetchData()} disabled={loading}>
             {loading ? "Refreshing..." : "Refresh Data"}
-          </button>
+          </button> */}
         </div>
         
         <div style={styles.tableWrapper}>

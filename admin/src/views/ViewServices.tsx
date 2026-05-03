@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
@@ -168,7 +169,7 @@ const ViewServices: React.FC = () => {
   /* ── Save / Create ── */
   const handleSubmit = async () => {
     if (!form.name || !form.description || !form.price) {
-      alert('Please fill in all required fields');
+      toast.error('Please fill in all required fields');
       return;
     }
 
@@ -181,17 +182,19 @@ const ViewServices: React.FC = () => {
 
       if (modalMode === 'create') {
         await createService(payload);
+        toast.success('Service created successfully!');
       } else if (editingService && editingService.service_id) {
         await updateService({ 
           service_id: editingService.service_id, 
           ...payload 
         });
+        toast.success('Service updated successfully!');
       }
       
       closeModal();
       fetchServices();
     } catch (err: any) {
-      alert('Action failed: ' + err.message);
+      toast.error('Action failed: ' + err.message);
     }
   };
 
