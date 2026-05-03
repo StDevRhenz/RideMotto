@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { 
   Search, 
   Plus, 
@@ -18,6 +18,7 @@ import {
 import { getAllServices, updateService, createService } from '../services/service.Service';
 import type { Service, ISelectServiceResponse } from '@/types/services.type';
 import { getImageUrl } from "@/utils/Helpers";
+import DataPoller from '@/components/DataPoller';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -67,17 +68,20 @@ const ViewServices: React.FC = () => {
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchServices = async () => {
-    setLoading(true); setError(null);
+  const fetchServices = useCallback(async (isBackground = false) => {
+    if (!isBackground) setLoading(true); 
+    setError(null);
     try {
       const res: ISelectServiceResponse = await getAllServices();
       setServices(res.services ?? []);
     } catch (err: any) {
       setError(err.message || 'Error fetching services');
-    } finally { setLoading(false); }
-  };
+    } finally { 
+      if (!isBackground) setLoading(false); 
+    }
+  }, []);
 
-  useEffect(() => { fetchServices(); }, []);
+  useEffect(() => { fetchServices(); }, [fetchServices]);
 
   useEffect(() => {
     setCurrentPage(0);
@@ -234,8 +238,11 @@ const ViewServices: React.FC = () => {
     safePage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
   );
 
+  const fetchBackground = useCallback(() => fetchServices(true), [fetchServices]);
+
   return (
     <div style={styles.container}>
+      <DataPoller onPoll={fetchBackground} interval={30000} />
       
       {/* ── Filter Section ── */}
       <div style={styles.filterCard}>

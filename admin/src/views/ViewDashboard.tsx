@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { 
   ClipboardList, 
   Users, 
@@ -27,6 +27,7 @@ import {
 import { Line } from 'react-chartjs-2';
 import { getAllUserAccv2 } from '../services/userService';
 import { getAllAppointments } from '../services/appointmentService';
+import DataPoller from '@/components/DataPoller';
 
 // Register ChartJS
 ChartJS.register(
@@ -91,7 +92,7 @@ const ViewDashboard: React.FC = () => {
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchData = async (isBackground = false) => {
+  const fetchData = useCallback(async (isBackground = false) => {
     try {
       if (!isBackground) setLoading(true);
       const [usersResponse, appointmentsResponse] = await Promise.all([
@@ -100,7 +101,7 @@ const ViewDashboard: React.FC = () => {
       ]);
 
       // 1. Mechanic Count
-      const mechanics = usersResponse.data.filter((user: any) => user.role === 'mechanic').length;
+      const mechanics = (usersResponse.data || []).filter((user: any) => user.role === 'mechanic').length;
       setMechanicCount(mechanics);
 
       // 2. Appointments Data
@@ -157,13 +158,13 @@ const ViewDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const fetchBackground = useCallback(() => fetchData(true), [fetchData]);
 
   useEffect(() => {
     fetchData();
-    const intervalId = setInterval(() => fetchData(true), 10000);
-    return () => clearInterval(intervalId);
-  }, []);
+  }, [fetchData]);
 
   const getStatusStyle = (status: string) => {
     const s = status.toLowerCase();
@@ -197,6 +198,7 @@ const ViewDashboard: React.FC = () => {
 
   return (
     <div style={styles.container}>
+      <DataPoller onPoll={fetchBackground} interval={10000} />
       {/* Stat Cards */}
       <div style={styles.statsGrid}>
         <StatCard 
