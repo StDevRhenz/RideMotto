@@ -96,6 +96,7 @@ const ViewUsers: React.FC = () => {
   }>({});
   const [savingUser, setSavingUser] = useState(false);
   const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
+  const [editingAvailabilityId, setEditingAvailabilityId] = useState<number | null>(null);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -114,6 +115,24 @@ const ViewUsers: React.FC = () => {
     } catch (err) {
       console.error('Error updating role:', err);
       toast.error('Failed to update role');
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
+  const handleAvailabilityChange = async (user: User, newStatus: string) => {
+    try {
+      setSavingUser(true);
+      await updateUser({
+        user_id: user.user_id,
+        availability: newStatus as any,
+      });
+      await fetchUsers();
+      setEditingAvailabilityId(null);
+      toast.success(`Availability set to ${newStatus} for ${user.firstname}`);
+    } catch (err) {
+      console.error('Error updating availability:', err);
+      toast.error('Failed to update availability');
     } finally {
       setSavingUser(false);
     }
@@ -341,7 +360,7 @@ const ViewUsers: React.FC = () => {
                     <td style={styles.td}>
                       {editingRoleId === user.user_id ? (
                         <select 
-                          style={styles.select}
+                          style={styles.inlineSelect}
                           value={user.role}
                           onChange={(e) => handleRoleChange(user, e.target.value)}
                           onBlur={() => setEditingRoleId(null)}
@@ -353,14 +372,30 @@ const ViewUsers: React.FC = () => {
                           <option value="staff">Staff</option>
                         </select>
                       ) : (
-                        <div onClick={() => setEditingRoleId(user.user_id)} style={{ cursor: 'pointer' }}>
+                        <div onClick={() => setEditingRoleId(user.user_id)} style={{ cursor: 'pointer', display: 'inline-block' }}>
                           <RoleBadge role={user.role} />
                         </div>
                       )}
                     </td>
                     <td style={styles.td}>
                       {user.role === 'mechanic' ? (
-                        <AvailabilityBadge status={user.availability} />
+                        editingAvailabilityId === user.user_id ? (
+                          <select 
+                            style={styles.inlineSelect}
+                            value={user.availability || 'offline'}
+                            onChange={(e) => handleAvailabilityChange(user, e.target.value)}
+                            onBlur={() => setEditingAvailabilityId(null)}
+                            autoFocus
+                          >
+                            <option value="available">Available</option>
+                            <option value="busy">Busy</option>
+                            <option value="offline">Offline</option>
+                          </select>
+                        ) : (
+                          <div onClick={() => setEditingAvailabilityId(user.user_id)} style={{ cursor: 'pointer', display: 'inline-block' }}>
+                            <AvailabilityBadge status={user.availability} />
+                          </div>
+                        )
                       ) : (
                         <span style={{ ...styles.badge, backgroundColor: '#F3F4F6', color: '#64748B' }}>
                           Non-Mechanic
@@ -616,6 +651,18 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '14px',
     appearance: 'none',
     boxSizing: 'border-box',
+  },
+  inlineSelect: {
+    padding: '4px 8px',
+    borderRadius: '8px',
+    border: '1.5px solid #E2E8F0',
+    fontSize: '12px',
+    fontWeight: 700,
+    outline: 'none',
+    backgroundColor: '#fff',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    color: '#334155',
   },
   filterButton: {
     padding: '10px 32px',
