@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
@@ -17,6 +18,7 @@ import {
 import { getAllProduct, updateProduct, createProduct } from '../services/productService';
 import type { IProduct, ISelectProductResponse } from '@/types/products.type';
 import { getImageUrl} from "@/utils/Helpers";
+import DataPoller from '@/components/DataPoller';
 /* ─────────────────────────────────────────────
    Helpers
 ───────────────────────────────────────────── */
@@ -69,17 +71,20 @@ const ViewProducts: React.FC = () => {
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchProducts = async () => {
-    setLoading(true); setError(null);
+  const fetchProducts = useCallback(async (isBackground = false) => {
+    if (!isBackground) setLoading(true); 
+    setError(null);
     try {
       const res: ISelectProductResponse = await getAllProduct();
       setProducts(res.products ?? []);
     } catch (err: any) {
       setError(err.message || 'Error fetching products');
-    } finally { setLoading(false); }
-  };
+    } finally { 
+      if (!isBackground) setLoading(false); 
+    }
+  }, []);
 
-  useEffect(() => { fetchProducts(); }, []);
+  useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
   useEffect(() => {
     setCurrentPage(0);
@@ -170,12 +175,12 @@ const ViewProducts: React.FC = () => {
   /* ── Save / Create ── */
   const handleSubmit = async () => {
     if (!form.productname || !form.description || !form.price || !form.category) {
-      alert('Please fill in all required fields');
+      toast.error('Please fill in all required fields');
       return;
     }
 
     if (form.quantity < 0) {
-      alert('Quantity cannot be negative');
+      toast.error('Quantity cannot be negative');
       return;
     }
 
@@ -191,18 +196,20 @@ const ViewProducts: React.FC = () => {
 
       if (modalMode === 'create') {
         await createProduct(payload);
+        toast.success('Product created successfully!');
       } else if (editingProduct) {
         await updateProduct({ 
           user_id: 1, 
           product_id: editingProduct.product_id, 
           ...payload 
         });
+        toast.success('Product updated successfully!');
       }
       
       closeModal();
       fetchProducts();
     } catch (err: any) {
-      alert('Action failed: ' + err.message);
+      toast.error('Action failed: ' + err.message);
     }
   };
 
@@ -251,8 +258,11 @@ const ViewProducts: React.FC = () => {
     safePage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
   );
 
+  const fetchBackground = useCallback(() => fetchProducts(true), [fetchProducts]);
+
   return (
     <div style={styles.container}>
+      <DataPoller onPoll={fetchBackground} interval={30000} />
       
       {/* ── Filter Section ── */}
       <div style={styles.filterCard}>

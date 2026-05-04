@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
@@ -18,6 +19,7 @@ import {
 import { getAllServices, updateService, createService } from '../services/service.Service';
 import type { Service, ISelectServiceResponse } from '@/types/services.type';
 import { getImageUrl } from "@/utils/Helpers";
+import DataPoller from '@/components/DataPoller';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -67,17 +69,20 @@ const ViewServices: React.FC = () => {
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const fetchServices = async () => {
-    setLoading(true); setError(null);
+  const fetchServices = useCallback(async (isBackground = false) => {
+    if (!isBackground) setLoading(true); 
+    setError(null);
     try {
       const res: ISelectServiceResponse = await getAllServices();
       setServices(res.services ?? []);
     } catch (err: any) {
       setError(err.message || 'Error fetching services');
-    } finally { setLoading(false); }
-  };
+    } finally { 
+      if (!isBackground) setLoading(false); 
+    }
+  }, []);
 
-  useEffect(() => { fetchServices(); }, []);
+  useEffect(() => { fetchServices(); }, [fetchServices]);
 
   useEffect(() => {
     setCurrentPage(0);
@@ -164,7 +169,7 @@ const ViewServices: React.FC = () => {
   /* ── Save / Create ── */
   const handleSubmit = async () => {
     if (!form.name || !form.description || !form.price) {
-      alert('Please fill in all required fields');
+      toast.error('Please fill in all required fields');
       return;
     }
 
@@ -177,17 +182,19 @@ const ViewServices: React.FC = () => {
 
       if (modalMode === 'create') {
         await createService(payload);
+        toast.success('Service created successfully!');
       } else if (editingService && editingService.service_id) {
         await updateService({ 
           service_id: editingService.service_id, 
           ...payload 
         });
+        toast.success('Service updated successfully!');
       }
       
       closeModal();
       fetchServices();
     } catch (err: any) {
-      alert('Action failed: ' + err.message);
+      toast.error('Action failed: ' + err.message);
     }
   };
 
@@ -234,8 +241,11 @@ const ViewServices: React.FC = () => {
     safePage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
   );
 
+  const fetchBackground = useCallback(() => fetchServices(true), [fetchServices]);
+
   return (
     <div style={styles.container}>
+      <DataPoller onPoll={fetchBackground} interval={30000} />
       
       {/* ── Filter Section ── */}
       <div style={styles.filterCard}>

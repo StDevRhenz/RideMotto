@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import toast from 'react-hot-toast';
 import { 
   ClipboardList, 
   Users, 
@@ -27,6 +28,7 @@ import {
 import { Line } from 'react-chartjs-2';
 import { getAllUserAccv2 } from '../services/userService';
 import { getAllAppointments } from '../services/appointmentService';
+import DataPoller from '@/components/DataPoller';
 
 // Register ChartJS
 ChartJS.register(
@@ -91,7 +93,7 @@ const ViewDashboard: React.FC = () => {
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchData = async (isBackground = false) => {
+  const fetchData = useCallback(async (isBackground = false) => {
     try {
       if (!isBackground) setLoading(true);
       const [usersResponse, appointmentsResponse] = await Promise.all([
@@ -100,7 +102,7 @@ const ViewDashboard: React.FC = () => {
       ]);
 
       // 1. Mechanic Count
-      const mechanics = usersResponse.data.filter((user: any) => user.role === 'mechanic').length;
+      const mechanics = (usersResponse.data || []).filter((user: any) => user.role === 'mechanic').length;
       setMechanicCount(mechanics);
 
       // 2. Appointments Data
@@ -121,16 +123,26 @@ const ViewDashboard: React.FC = () => {
       const currentWeekly = [0, 0, 0, 0];
       const pastWeekly = [0, 0, 0, 0];
       let pendingRequests = 0;
+      let totalBookingsThisMonth = 0;
 
       apps.forEach((a: any) => {
         if (a.status?.toLowerCase() === 'pending') pendingRequests++;
-        if (a.status?.toLowerCase() !== 'completed') return;
-
-        // Prioritize schedule_date for revenue tracking
+        
         const appDate = new Date(a.schedule_date || a.created_at);
         const day = appDate.getDate();
         const month = appDate.getMonth();
         const year = appDate.getFullYear();
+
+        if (month === currentMonth && year === currentYear) {
+          totalBookingsThisMonth++;
+        }
+
+        // Revenue tracking: Must be COMPLETED AND PAID
+        const isCompleted = a.status?.toLowerCase() === 'completed';
+        const isPaid = a.payment_status?.toLowerCase() === 'paid';
+
+        if (!isCompleted || !isPaid) return;
+
         const price = parseFloat(a.total_price) || 0;
 
         // Determine Week Index (0 to 3)
@@ -144,7 +156,7 @@ const ViewDashboard: React.FC = () => {
       });
 
       setStats({
-        totalBookings: apps.length,
+        totalBookings: totalBookingsThisMonth,
         monthlyRevenue: currentWeekly.reduce((a, b) => a + b, 0),
         lastMonthRevenue: pastWeekly.reduce((a, b) => a + b, 0),
         pendingRequests,
@@ -154,16 +166,17 @@ const ViewDashboard: React.FC = () => {
 
     } catch (error) {
       console.error("Dashboard Fetch Error:", error);
+      toast.error("Failed to load dashboard data. Please try again.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const fetchBackground = useCallback(() => fetchData(true), [fetchData]);
 
   useEffect(() => {
     fetchData();
-    const intervalId = setInterval(() => fetchData(true), 10000);
-    return () => clearInterval(intervalId);
-  }, []);
+  }, [fetchData]);
 
   const getStatusStyle = (status: string) => {
     const s = status.toLowerCase();
@@ -197,10 +210,11 @@ const ViewDashboard: React.FC = () => {
 
   return (
     <div style={styles.container}>
+      <DataPoller onPoll={fetchBackground} interval={10000} />
       {/* Stat Cards */}
       <div style={styles.statsGrid}>
         <StatCard 
-          title="Total Bookings" 
+          title="Monthly Total Bookings" 
           value={loading ? "..." : stats.totalBookings} 
           icon={<ClipboardList size={24} />} 
           iconBg="#EFF6FF" 
@@ -233,9 +247,9 @@ const ViewDashboard: React.FC = () => {
       <div style={styles.tableCard}>
         <div style={styles.tableHeaderSection}>
           <h3 style={styles.tableTitle}>Recent Bookings</h3>
-          <button style={styles.refreshButton} onClick={() => fetchData()} disabled={loading}>
+          {/* <button style={styles.refreshButton} onClick={() => fetchData()} disabled={loading}>
             {loading ? "Refreshing..." : "Refresh Data"}
-          </button>
+          </button> */}
         </div>
         
         <div style={styles.tableWrapper}>

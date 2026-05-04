@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import toast from 'react-hot-toast';
 import { getAllUserAcc, updateUser, createUser } from '../services/userService';
 import type { User } from '@/types/user.types';
 import { 
@@ -95,6 +96,7 @@ const ViewUsers: React.FC = () => {
   }>({});
   const [savingUser, setSavingUser] = useState(false);
   const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
+  const [editingAvailabilityId, setEditingAvailabilityId] = useState<number | null>(null);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -109,9 +111,28 @@ const ViewUsers: React.FC = () => {
       });
       await fetchUsers();
       setEditingRoleId(null);
+      toast.success(`Role updated to ${newRole} for ${user.firstname}`);
     } catch (err) {
       console.error('Error updating role:', err);
-      alert('Failed to update role');
+      toast.error('Failed to update role');
+    } finally {
+      setSavingUser(false);
+    }
+  };
+
+  const handleAvailabilityChange = async (user: User, newStatus: string) => {
+    try {
+      setSavingUser(true);
+      await updateUser({
+        user_id: user.user_id,
+        availability: newStatus as any,
+      });
+      await fetchUsers();
+      setEditingAvailabilityId(null);
+      toast.success(`Availability set to ${newStatus} for ${user.firstname}`);
+    } catch (err) {
+      console.error('Error updating availability:', err);
+      toast.error('Failed to update availability');
     } finally {
       setSavingUser(false);
     }
@@ -124,6 +145,7 @@ const ViewUsers: React.FC = () => {
       setUsers(Array.isArray(response?.data) ? response.data : []);
     } catch (err: unknown) {
       console.error('Error fetching users:', err);
+      toast.error('Failed to load users');
       setError('Failed to load users.');
     } finally {
       setLoading(false);
@@ -159,13 +181,20 @@ const ViewUsers: React.FC = () => {
     dateStr ? new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
 
   const handleCreate = async () => {
-    if (!formData.firstname || !formData.lastname || !formData.email || !formData.password) { alert('Please fill in all required fields'); return; }
+    if (!formData.firstname || !formData.lastname || !formData.email || !formData.password) { 
+      toast.error('Please fill in all required fields'); 
+      return; 
+    }
     try {
       await createUser(formData);
       setShowModal(false);
       setFormData({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
       await fetchUsers();
-    } catch (err: unknown) { console.error('Failed to create user:', err); alert('Failed to create user'); }
+      toast.success('User created successfully!');
+    } catch (err: unknown) { 
+      console.error('Failed to create user:', err); 
+      toast.error('Failed to create user'); 
+    }
   };
 
   const openManage = (user: User) => {
@@ -201,7 +230,11 @@ const ViewUsers: React.FC = () => {
       setUsers(prev => prev.map(u => u.user_id === selectedUser.user_id ? { ...u, ...editForm } : u));
       setManageModalOpen(false);
       setSelectedUser(null);
-    } catch (e: unknown) { console.error('Failed to save user updates', e); alert('Failed to save changes'); }
+      toast.success('User details updated!');
+    } catch (e: unknown) { 
+      console.error('Failed to save user updates', e); 
+      toast.error('Failed to save changes'); 
+    }
     finally { setSavingUser(false); }
   };
 
@@ -327,7 +360,7 @@ const ViewUsers: React.FC = () => {
                     <td style={styles.td}>
                       {editingRoleId === user.user_id ? (
                         <select 
-                          style={styles.select}
+                          style={styles.inlineSelect}
                           value={user.role}
                           onChange={(e) => handleRoleChange(user, e.target.value)}
                           onBlur={() => setEditingRoleId(null)}
@@ -339,14 +372,30 @@ const ViewUsers: React.FC = () => {
                           <option value="staff">Staff</option>
                         </select>
                       ) : (
-                        <div onClick={() => setEditingRoleId(user.user_id)} style={{ cursor: 'pointer' }}>
+                        <div onClick={() => setEditingRoleId(user.user_id)} style={{ cursor: 'pointer', display: 'inline-block' }}>
                           <RoleBadge role={user.role} />
                         </div>
                       )}
                     </td>
                     <td style={styles.td}>
                       {user.role === 'mechanic' ? (
-                        <AvailabilityBadge status={user.availability} />
+                        editingAvailabilityId === user.user_id ? (
+                          <select 
+                            style={styles.inlineSelect}
+                            value={user.availability || 'offline'}
+                            onChange={(e) => handleAvailabilityChange(user, e.target.value)}
+                            onBlur={() => setEditingAvailabilityId(null)}
+                            autoFocus
+                          >
+                            <option value="available">Available</option>
+                            <option value="busy">Busy</option>
+                            <option value="offline">Offline</option>
+                          </select>
+                        ) : (
+                          <div onClick={() => setEditingAvailabilityId(user.user_id)} style={{ cursor: 'pointer', display: 'inline-block' }}>
+                            <AvailabilityBadge status={user.availability} />
+                          </div>
+                        )
                       ) : (
                         <span style={{ ...styles.badge, backgroundColor: '#F3F4F6', color: '#64748B' }}>
                           Non-Mechanic
@@ -602,6 +651,18 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '14px',
     appearance: 'none',
     boxSizing: 'border-box',
+  },
+  inlineSelect: {
+    padding: '4px 8px',
+    borderRadius: '8px',
+    border: '1.5px solid #E2E8F0',
+    fontSize: '12px',
+    fontWeight: 700,
+    outline: 'none',
+    backgroundColor: '#fff',
+    cursor: 'pointer',
+    fontFamily: 'inherit',
+    color: '#334155',
   },
   filterButton: {
     padding: '10px 32px',
