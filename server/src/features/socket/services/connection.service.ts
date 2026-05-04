@@ -5,18 +5,16 @@ import { logSocketEvent } from "../repository/socketEvent.repository";
 import { activeJobService } from "./activejob.service";
 import { getTrackingByMechanicId, getActiveTrackingByCustomerId } from "../repository/tracking.repository";
 import { findUserById } from "../../auth/repository/user.repository";
+import { customerRequestService } from "./customerRequest.service";
 
-// In-memory storage — keyed by socketId
 const activeUsers = new Map<string, SocketUser>();
 
-// ✅ Secondary lookup — keyed by userId for quick duplicate detection
 const userIdToSocketId = new Map<string, string>();
 
 export const connectionService = {
   async registerUser(socket: Socket, data: UserRegisterData): Promise<SocketUser> {
     const userId = data.userId.toString();
 
-    // Detect duplicate session — remove old socket entry if exists
     const existingSocketId = userIdToSocketId.get(userId);
     if (existingSocketId && existingSocketId !== socket.id) {
       console.log(`Duplicate session for user ${userId} — removing old socket: ${existingSocketId}`);
@@ -39,7 +37,6 @@ export const connectionService = {
 
     console.log(`${data.role.toUpperCase()} registered: ${userId}`);
 
-    // Check DB for active job — restore session if found
     await this.handleRejoin(socket, userId, data.role);
 
     return user;
@@ -48,10 +45,16 @@ export const connectionService = {
   async handleRejoin(socket: Socket, userId: string, role: string): Promise<void> {
     try {
       if (role === "mechanic") {
-        // Query DB — getTrackingByMechanicId already filters 'en route' | 'arrived'
         const tracking = await getTrackingByMechanicId(Number(userId));
 
-        if (!tracking) return; // Walang active job — normal login lang
+        if (!tracking) {
+          const pendingRequests = customerRequestService.getAllRequests();
+          if (pendingRequests.length > 0) {
+            console.log(`📬 Sending ${pendingRequests.length} pending customer requests to mechanic ${userId}`);
+            socket.emit("pending_customer_requests", { requests: pendingRequests });
+          }
+          return;
+        }
 
         console.log(`Mechanic ${userId} has active job — tracking_id: ${tracking.tracking_id}`);
 
@@ -128,7 +131,6 @@ export const connectionService = {
           trackingStatus: tracking.status, // 'en route' or 'arrived'
         });
 
-        // Notify mechanic if online
         const mechanicSocketId = userIdToSocketId.get(tracking.mechanic_id.toString());
         if (mechanicSocketId) {
           socket.to(mechanicSocketId).emit("customer_reconnected", {
@@ -138,7 +140,6 @@ export const connectionService = {
       }
     } catch (error) {
       console.error("Error handling rejoin:", error);
-      // Non-fatal — hindi mag-crash ang app kahit mag-fail ang rejoin
     }
   },
 

@@ -73,6 +73,18 @@ export const useMechanicSocket = () => {
       });
     });
 
+    socket.on("pending_customer_requests", (data) => {
+      console.log("Pending customer requests received:", data.requests);
+      setCustomerRequests((prev) => {
+        // Merge pending requests with existing ones, avoiding duplicates
+        const existingIds = new Set(prev.map((req) => req.customerId));
+        const newRequests = data.requests.filter(
+          (req: any) => !existingIds.has(req.customerId)
+        );
+        return [...prev, ...newRequests];
+      });
+    });
+
     socket.on("customer_location_update", (data) => {
       if (activeCustomerRef.current?.customerId === data.customerId) {
         setCustomerLocation({ latitude: data.lat, longitude: data.lng });
@@ -102,6 +114,7 @@ export const useMechanicSocket = () => {
       socket.off("disconnect", handleDisconnect);
       socket.off("rejoin_session");
       socket.off("new_customer_request");
+      socket.off("pending_customer_requests");
       socket.off("customer_location_update");
       socket.off("customer_cancelled");
       socket.off("job_completed");
