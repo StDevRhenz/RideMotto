@@ -9,13 +9,11 @@ import {
   ShieldCheck, 
   Search, 
   Plus, 
-  MoreVertical
+  MoreVertical,
+  X
 } from 'lucide-react';
 import { getImageUrl } from "@/utils/Helpers";
 
-/* ─────────────────────────────────────────────
-   StatCard Component
-───────────────────────────────────────────── */
 interface StatCardProps {
   label: string;
   value: number;
@@ -35,9 +33,7 @@ const StatCard: React.FC<StatCardProps> = ({ label, value, icon, bgColor }) => (
   </div>
 );
 
-/* ─────────────────────────────────────────────
-   Badge Components
-───────────────────────────────────────────── */
+
 const RoleBadge: React.FC<{ role: string }> = ({ role }) => {
   const normalizedRole = role.toLowerCase();
   let badgeStyles = { backgroundColor: '#F3F4F6', color: '#374151' };
@@ -78,15 +74,12 @@ const AvailabilityBadge: React.FC<{ status?: string }> = ({ status }) => {
   );
 };
 
-/* ─────────────────────────────────────────────
-   Main Component
-───────────────────────────────────────────── */
 const ViewUsers: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
+  const [formData, setFormData] = useState({ firstname: '', lastname: '', email: '', password: '', confirmPassword: '', role: 'customer', phone: '', address: '' });
   const [manageModalOpen, setManageModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [editForm, setEditForm] = useState<{
@@ -98,7 +91,7 @@ const ViewUsers: React.FC = () => {
   const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
   const [editingAvailabilityId, setEditingAvailabilityId] = useState<number | null>(null);
 
-  // Filters
+
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
 
@@ -185,10 +178,23 @@ const ViewUsers: React.FC = () => {
       toast.error('Please fill in all required fields'); 
       return; 
     }
+    if (formData.password !== formData.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    if (formData.password.length < 8) {
+      toast.error('Password must be at least 8 characters');
+      return;
+    }
+    const passwordNumbers = (formData.password.match(/\d/g) || []).length;
+    if (passwordNumbers < 2) {
+      toast.error('Password must contain at least 2 numbers');
+      return;
+    }
     try {
       await createUser(formData);
       setShowModal(false);
-      setFormData({ firstname: '', lastname: '', email: '', password: '', role: 'customer', phone: '', address: '' });
+      setFormData({ firstname: '', lastname: '', email: '', password: '', confirmPassword: '', role: 'customer', phone: '', address: '' });
       await fetchUsers();
       toast.success('User created successfully!');
     } catch (err: unknown) { 
@@ -421,7 +427,7 @@ const ViewUsers: React.FC = () => {
 
       {/* Manage Modal */}
       {manageModalOpen && selectedUser && (
-        <div style={styles.modalOverlay} onClick={() => setManageModalOpen(false)}>
+        <div style={styles.modalOverlay}>
           <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
             <div style={styles.modalHeader}>
               <div style={styles.modalAvatarContainer}>
@@ -433,6 +439,12 @@ const ViewUsers: React.FC = () => {
                   <p style={styles.modalHeaderSubtitle}>User ID: {selectedUser.user_id} • {selectedUser.role}</p>
                 </div>
               </div>
+              <button 
+                onClick={() => setManageModalOpen(false)}
+                style={styles.closeButton}
+              >
+                <X size={24} />
+              </button>
             </div>
             
             <div style={styles.modalBody}>
@@ -489,10 +501,16 @@ const ViewUsers: React.FC = () => {
 
       {/* Add User Modal */}
       {showModal && (
-        <div style={styles.modalOverlay} onClick={() => setShowModal(false)}>
+        <div style={styles.modalOverlay}>
           <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
             <div style={styles.modalHeader}>
               <h3 style={styles.modalTitle}>Add New User</h3>
+              <button 
+                onClick={() => setShowModal(false)}
+                style={styles.closeButton}
+              >
+                <X size={24} />
+              </button>
             </div>
             
             <div style={styles.modalBody}>
@@ -512,7 +530,12 @@ const ViewUsers: React.FC = () => {
               </div>
               <div style={styles.fieldContainer}>
                 <label style={styles.modalFieldLabel}>Password *</label>
-                <input style={styles.modalInput} type="password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} />
+                <input style={styles.modalInput} type="password" value={formData.password} onChange={e => setFormData({ ...formData, password: e.target.value })} placeholder="Min 8 chars, 2+ numbers" />
+                <p style={styles.helpText}>Must be at least 8 characters with 2+ numbers</p>
+              </div>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Confirm Password *</label>
+                <input style={styles.modalInput} type="password" value={formData.confirmPassword} onChange={e => setFormData({ ...formData, confirmPassword: e.target.value })} />
               </div>
               <div style={styles.fieldContainer}>
                 <label style={styles.modalFieldLabel}>Phone</label>
@@ -810,6 +833,21 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '24px',
     borderBottom: '1px solid #F1F5F9',
     backgroundColor: 'rgba(248, 250, 252, 0.5)',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  closeButton: {
+    backgroundColor: 'transparent',
+    border: 'none',
+    color: '#94A3B8',
+    cursor: 'pointer',
+    padding: '4px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '8px',
+    transition: 'background-color 0.2s, color 0.2s',
   },
   modalAvatarContainer: {
     display: 'flex',
@@ -928,6 +966,12 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',
+  },
+  helpText: {
+    fontSize: '11px',
+    color: '#94A3B8',
+    margin: '2px 0 0 0',
+    fontStyle: 'italic',
   },
 };
 
