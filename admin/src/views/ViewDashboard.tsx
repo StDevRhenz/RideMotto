@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import toast from 'react-hot-toast';
 import { 
   ClipboardList, 
@@ -12,8 +12,11 @@ import {
   User as UserIcon,
   Wrench,
   Package,
-  TrendingUp
+  TrendingUp,
+  Download,
+  ChevronDown
 } from 'lucide-react';
+import * as XLSX from 'xlsx';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -95,6 +98,19 @@ const ViewDashboard: React.FC = () => {
   // Modal State
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
+  const [hoveredRange, setHoveredRange] = useState<string | null>(null);
+  const exportPopoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (exportPopoverRef.current && !exportPopoverRef.current.contains(event.target as Node)) {
+        setIsExportPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const fetchData = useCallback(async (isBackground = false) => {
     try {
@@ -219,6 +235,97 @@ const ViewDashboard: React.FC = () => {
     setSelectedBooking(null);
   };
 
+  const handleExportRevenue = (range: 'current' | 'last' | 'year') => {
+    try {
+      const now = new Date();
+      let filtered: any[] = [];
+      let filename = '';
+      let rangeLabel = '';
+
+      if (range === 'current') {
+        const currentMonth = now.getMonth();
+        const currentYear = now.getFullYear();
+        rangeLabel = now.toLocaleString('default', { month: 'long' });
+        filtered = appointments.filter((a: any) => {
+          const appDate = new Date(a.schedule_date || a.created_at);
+          return a.status?.toLowerCase() === 'completed' && 
+                 a.payment_status?.toLowerCase() === 'paid' &&
+                 appDate.getMonth() === currentMonth && 
+                 appDate.getFullYear() === currentYear;
+        });
+        filename = `Revenue_Report_${rangeLabel}_${currentYear}.xlsx`;
+      } else if (range === 'last') {
+        const lastMonthDate = new Date();
+        lastMonthDate.setMonth(now.getMonth() - 1);
+        const lastMonth = lastMonthDate.getMonth();
+        const lastMonthYear = lastMonthDate.getFullYear();
+        rangeLabel = lastMonthDate.toLocaleString('default', { month: 'long' });
+        filtered = appointments.filter((a: any) => {
+          const appDate = new Date(a.schedule_date || a.created_at);
+          return a.status?.toLowerCase() === 'completed' && 
+                 a.payment_status?.toLowerCase() === 'paid' &&
+                 appDate.getMonth() === lastMonth && 
+                 appDate.getFullYear() === lastMonthYear;
+        });
+        filename = `Revenue_Report_${rangeLabel}_${lastMonthYear}.xlsx`;
+      } else if (range === 'year') {
+        const currentYear = now.getFullYear();
+        rangeLabel = `Full_Year_${currentYear}`;
+        filtered = appointments.filter((a: any) => {
+          const appDate = new Date(a.schedule_date || a.created_at);
+          return a.status?.toLowerCase() === 'completed' && 
+                 a.payment_status?.toLowerCase() === 'paid' &&
+                 appDate.getFullYear() === currentYear;
+        });
+        filename = `Revenue_Report_${rangeLabel}.xlsx`;
+      }
+
+      if (filtered.length === 0) {
+        toast.error(`No completed and paid bookings found for ${rangeLabel.replace('_', ' ')}.`);
+        setIsExportPopoverOpen(false);
+        return;
+      }
+
+      // Prepare data for Excel
+      const excelData = filtered.map(a => ({
+        'Date': new Date(a.schedule_date || a.created_at).toLocaleDateString(),
+        'Customer': `${a.customer_firstname || a.firstname} ${a.customer_lastname || a.lastname}`,
+        'Services': a.services && a.services.length > 0 
+          ? a.services.map((s: any) => s.service_name).join(', ')
+          : a.service_name || "Repair/Maintenance",
+        'Amount': parseFloat(a.total_price) || 0,
+        'Status': a.status,
+        'Payment Status': a.payment_status
+      }));
+
+      // Add a total row
+      const totalRevenue = excelData.reduce((acc, curr) => acc + curr['Amount'], 0);
+      excelData.push({
+        'Date': 'TOTAL REVENUE',
+        'Customer': '',
+        'Services': '',
+        'Amount': totalRevenue,
+        'Status': '',
+        'Payment Status': ''
+      } as any);
+
+      // Create workbook and worksheet
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      const wscols = [{wch: 15}, {wch: 25}, {wch: 40}, {wch: 12}, {wch: 15}, {wch: 15}];
+      ws['!cols'] = wscols;
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Revenue Report");
+
+      XLSX.writeFile(wb, filename);
+      toast.success(`Revenue report for ${rangeLabel.replace('_', ' ')} exported!`);
+      setIsExportPopoverOpen(false);
+    } catch (err) {
+      console.error("Export Error:", err);
+      toast.error("Failed to export revenue data.");
+    }
+  };
+
   return (
     <div style={styles.container}>
       <DataPoller onPoll={fetchBackground} interval={10000} />
@@ -258,9 +365,48 @@ const ViewDashboard: React.FC = () => {
       <div style={styles.tableCard}>
         <div style={styles.tableHeaderSection}>
           <h3 style={styles.tableTitle}>Recent Bookings</h3>
-          {/* <button style={styles.refreshButton} onClick={() => fetchData()} disabled={loading}>
-            {loading ? "Refreshing..." : "Refresh Data"}
-          </button> */}
+          
+          <div style={{ position: 'relative' }} ref={exportPopoverRef}>
+            <button 
+              style={styles.exportBtn} 
+              onClick={() => setIsExportPopoverOpen(!isExportPopoverOpen)} 
+              disabled={loading}
+            >
+              <Download size={16} />
+              Export Revenue
+              <ChevronDown size={14} style={{ marginLeft: '4px' }} />
+            </button>
+
+            {isExportPopoverOpen && (
+              <div style={styles.exportPopover}>
+                <div style={styles.popoverHeader}>Select Range</div>
+                <button 
+                  style={{ ...styles.popoverItem, backgroundColor: hoveredRange === 'current' ? '#F8FAFC' : 'transparent', color: hoveredRange === 'current' ? '#2563EB' : '#475569' }} 
+                  onMouseEnter={() => setHoveredRange('current')}
+                  onMouseLeave={() => setHoveredRange(null)}
+                  onClick={() => handleExportRevenue('current')}
+                >
+                  Current Month
+                </button>
+                <button 
+                  style={{ ...styles.popoverItem, backgroundColor: hoveredRange === 'last' ? '#F8FAFC' : 'transparent', color: hoveredRange === 'last' ? '#2563EB' : '#475569' }} 
+                  onMouseEnter={() => setHoveredRange('last')}
+                  onMouseLeave={() => setHoveredRange(null)}
+                  onClick={() => handleExportRevenue('last')}
+                >
+                  Last Month
+                </button>
+                <button 
+                  style={{ ...styles.popoverItem, backgroundColor: hoveredRange === 'year' ? '#F8FAFC' : 'transparent', color: hoveredRange === 'year' ? '#2563EB' : '#475569' }} 
+                  onMouseEnter={() => setHoveredRange('year')}
+                  onMouseLeave={() => setHoveredRange(null)}
+                  onClick={() => handleExportRevenue('year')}
+                >
+                  Full Year ({new Date().getFullYear()})
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         
         <div style={styles.tableWrapper}>
@@ -672,6 +818,58 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all 0.2s',
+  },
+  exportBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '8px 16px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '13px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+  exportPopover: {
+    position: 'absolute',
+    top: 'calc(100% + 8px)',
+    right: 0,
+    backgroundColor: '#fff',
+    borderRadius: '12px',
+    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #F1F5F9',
+    zIndex: 100,
+    width: '200px',
+    overflow: 'hidden',
+    padding: '8px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  popoverHeader: {
+    padding: '8px 12px',
+    fontSize: '11px',
+    fontWeight: 700,
+    color: '#94A3B8',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  popoverItem: {
+    padding: '10px 12px',
+    fontSize: '13px',
+    fontWeight: 500,
+    color: '#475569',
+    backgroundColor: 'transparent',
+    border: 'none',
+    borderRadius: '8px',
+    textAlign: 'left',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+    display: 'block',
+    width: '100%',
   },
 
   /* Chart Styles */

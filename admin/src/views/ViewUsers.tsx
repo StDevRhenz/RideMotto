@@ -307,9 +307,9 @@ const ViewUsers: React.FC = () => {
             </select>
           </div>
 
-          <button style={styles.filterButton}>
+          {/* <button style={styles.filterButton}>
             Filter
-          </button>
+          </button> */}
         </div>
       </div>
 
