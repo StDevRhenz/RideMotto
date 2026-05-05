@@ -10,9 +10,11 @@ import {
   Search, 
   Plus, 
   MoreVertical,
-  X
+  X,
+  Filter
 } from 'lucide-react';
 import { getImageUrl } from "@/utils/Helpers";
+import { useRef } from 'react';
 
 interface StatCardProps {
   label: string;
@@ -91,6 +93,29 @@ const ViewUsers: React.FC = () => {
   const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
   const [editingAvailabilityId, setEditingAvailabilityId] = useState<number | null>(null);
 
+  const [isSortPopoverOpen, setIsSortPopoverOpen] = useState(false);
+  const [sortConfig, setSortConfig] = useState<{
+    field: 'name' | 'email' | 'created_at';
+    order: 'asc' | 'desc';
+  }>({ field: 'name', order: 'asc' });
+  const sortPopoverRef = useRef<HTMLDivElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isSortPopoverOpen &&
+        sortPopoverRef.current &&
+        !sortPopoverRef.current.contains(event.target as Node) &&
+        sortButtonRef.current &&
+        !sortButtonRef.current.contains(event.target as Node)
+      ) {
+        setIsSortPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isSortPopoverOpen]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
@@ -167,8 +192,27 @@ const ViewUsers: React.FC = () => {
                          user.role === roleFilter.toLowerCase();
       
       return matchesSearch && matchesRole;
+    }).sort((a, b) => {
+      const { field, order } = sortConfig;
+      let comparison = 0;
+
+      if (field === 'user_id') {
+        comparison = a.user_id - b.user_id;
+      } else if (field === 'name') {
+        const nameA = `${a.firstname} ${a.lastname}`.toLowerCase();
+        const nameB = `${b.firstname} ${b.lastname}`.toLowerCase();
+        comparison = nameA.localeCompare(nameB);
+      } else if (field === 'email') {
+        comparison = a.email.toLowerCase().localeCompare(b.email.toLowerCase());
+      } else if (field === 'created_at') {
+        const dA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const dB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        comparison = dA - dB;
+      }
+
+      return order === 'asc' ? comparison : -comparison;
     });
-  }, [users, searchTerm, roleFilter]);
+  }, [users, searchTerm, roleFilter, sortConfig]);
 
   const formatDate = (dateStr?: string) =>
     dateStr ? new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
@@ -307,9 +351,61 @@ const ViewUsers: React.FC = () => {
             </select>
           </div>
 
-          {/* <button style={styles.filterButton}>
-            Filter
-          </button> */}
+          <div style={{ position: 'relative' }}>
+            <button 
+              ref={sortButtonRef}
+              style={styles.sortButton}
+              onClick={() => setIsSortPopoverOpen(!isSortPopoverOpen)}
+            >
+              <Filter size={16} />
+              Sort
+            </button>
+
+            {/* ── Sort Pop-over ── */}
+            {isSortPopoverOpen && (
+              <div 
+                ref={sortPopoverRef}
+                style={styles.popover}
+              >
+                <div style={styles.popoverHeader}>
+                  <h3 style={styles.popoverTitle}>Sort Users</h3>
+                </div>
+                <div style={styles.popoverBody}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Sort By</label>
+                    <select 
+                      style={styles.modalInput} 
+                      value={sortConfig.field} 
+                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as any})}
+                    >
+                      <option value="name">Alphabetical (Name)</option>
+                      <option value="email">Email</option>
+                      <option value="created_at">Date Joined</option>
+                    </select>
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Order</label>
+                    <select 
+                      style={styles.modalInput} 
+                      value={sortConfig.order} 
+                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as any})}
+                    >
+                      <option value="asc">Ascending {sortConfig.field === 'name' ? '(A-Z)' : ''}</option>
+                      <option value="desc">Descending {sortConfig.field === 'name' ? '(Z-A)' : ''}</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={styles.popoverFooter}>
+                  <button 
+                    style={styles.popoverApplyBtn} 
+                    onClick={() => setIsSortPopoverOpen(false)}
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -696,6 +792,71 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '12px',
     cursor: 'pointer',
     boxShadow: '0 10px 15px -3px rgba(37, 99, 235, 0.3)',
+  },
+  sortButton: {
+    padding: '10px 24px',
+    backgroundColor: '#2563EB',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '12px',
+    fontSize: '14px',
+    fontWeight: 700,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    boxShadow: '0 10px 15px -3px rgba(37, 99, 235, 0.3)',
+    marginTop: 'auto',
+  },
+  popover: {
+    position: 'absolute',
+    top: 'calc(100% + 8px)',
+    right: 0,
+    width: '280px',
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #F1F5F9',
+    zIndex: 100,
+    padding: '20px',
+    animation: 'fadeIn 0.2s ease-out',
+  },
+  popoverHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '16px',
+    paddingBottom: '12px',
+    borderBottom: '1px solid #F1F5F9',
+  },
+  popoverTitle: {
+    fontSize: '15px',
+    fontWeight: 800,
+    color: '#1E293B',
+    margin: 0,
+  },
+  popoverBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+  },
+  popoverFooter: {
+    marginTop: '20px',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    paddingTop: '12px',
+    borderTop: '1px solid #F1F5F9',
+  },
+  popoverApplyBtn: {
+    padding: '8px 20px',
+    backgroundColor: '#2563EB',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '13px',
+    fontWeight: 700,
+    cursor: 'pointer',
+    boxShadow: '0 4px 6px -1px rgba(37, 99, 235, 0.2)',
   },
   tableCard: {
     backgroundColor: '#fff',
