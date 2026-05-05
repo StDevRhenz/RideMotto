@@ -31,6 +31,7 @@ import {
 import { Line } from 'react-chartjs-2';
 import { getAllUserAccv2 } from '../services/userService';
 import { getAllAppointments } from '../services/appointmentService';
+import { getRecentRescues } from '../services/trackingService';
 import DataPoller from '@/components/DataPoller';
 import { getImageUrl } from '@/utils/Helpers';
 import Default from '@/assets/default.jpg';
@@ -46,6 +47,16 @@ ChartJS.register(
   Legend,
   Filler
 );
+
+/* ─────────────────────────────────────────────
+   Helpers
+───────────────────────────────────────────── */
+function getFullName(firstname: string | null | undefined, lastname: string | null | undefined, fallback: string) {
+  if (firstname && lastname) return `${firstname} ${lastname}`;
+  if (firstname) return firstname;
+  if (lastname) return lastname;
+  return fallback;
+}
 
 /* ─────────────────────────────────────────────
    StatCard Component
@@ -85,6 +96,7 @@ const ViewDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [mechanicCount, setMechanicCount] = useState(0);
   const [appointments, setAppointments] = useState<any[]>([]);
+  const [rescues, setRescues] = useState<any[]>([]);
   const [usersById, setUsersById] = useState<Record<number, any>>({});
   const [stats, setStats] = useState({
     totalBookings: 0,
@@ -115,9 +127,10 @@ const ViewDashboard: React.FC = () => {
   const fetchData = useCallback(async (isBackground = false) => {
     try {
       if (!isBackground) setLoading(true);
-      const [usersResponse, appointmentsResponse] = await Promise.all([
+      const [usersResponse, appointmentsResponse, rescuesData] = await Promise.all([
         getAllUserAccv2(),
         getAllAppointments(),
+        getRecentRescues(200) // Increase limit for stats
       ]);
 
       // 1. Mechanic Count
@@ -132,12 +145,15 @@ const ViewDashboard: React.FC = () => {
       }, {});
       setUsersById(usersMap);
 
-      // 2. Appointments Data
+      // 2. Data
       const apps = Array.isArray(appointmentsResponse?.appointment) 
         ? appointmentsResponse.appointment 
         : [];
       
+      const resData = Array.isArray(rescuesData) ? rescuesData : [];
+      
       setAppointments(apps);
+      setRescues(resData);
 
       // 3. Calculate Stats
       const now = new Date();
@@ -152,6 +168,7 @@ const ViewDashboard: React.FC = () => {
       let pendingRequests = 0;
       let totalBookingsThisMonth = 0;
 
+      // 3.1 Appointments Stats
       apps.forEach((a: any) => {
         if (a.status?.toLowerCase() === 'pending') pendingRequests++;
         
@@ -171,14 +188,36 @@ const ViewDashboard: React.FC = () => {
         if (!isCompleted || !isPaid) return;
 
         const price = parseFloat(a.total_price) || 0;
-
-        // Determine Week Index (0 to 3)
         const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
 
         if (month === currentMonth && year === currentYear) {
           currentWeekly[weekIndex] += price;
         } else if (month === lastMonth && year === lastMonthYear) {
           pastWeekly[weekIndex] += price;
+        }
+      });
+
+      // 3.2 Rescue Stats (Completed & Paid)
+      resData.forEach((r: any) => {
+        const rDate = new Date(r.created_at);
+        const day = rDate.getDate();
+        const month = rDate.getMonth();
+        const year = rDate.getFullYear();
+
+        if (month === currentMonth && year === currentYear) {
+          // Rescue counts as booking
+          totalBookingsThisMonth++;
+        }
+
+        if (r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid') {
+          const price = parseFloat(r.rescue_fee) || 0;
+          const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
+
+          if (month === currentMonth && year === currentYear) {
+            currentWeekly[weekIndex] += price;
+          } else if (month === lastMonth && year === lastMonthYear) {
+            pastWeekly[weekIndex] += price;
+          }
         }
       });
 
@@ -225,6 +264,12 @@ const ViewDashboard: React.FC = () => {
       .slice(0, 5);
   }, [appointments]);
 
+  const recentRescuesTableData = useMemo(() => {
+    return [...rescues]
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .slice(0, 5);
+  }, [rescues]);
+
   const openDetails = (booking: any) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
@@ -238,20 +283,25 @@ const ViewDashboard: React.FC = () => {
   const handleExportRevenue = (range: 'current' | 'last' | 'year') => {
     try {
       const now = new Date();
-      let filtered: any[] = [];
+      let filteredApps: any[] = [];
+      let filteredRescues: any[] = [];
       let filename = '';
       let rangeLabel = '';
 
+      const currentMonth = now.getMonth();
+      const currentYear = now.getFullYear();
+
       if (range === 'current') {
-        const currentMonth = now.getMonth();
-        const currentYear = now.getFullYear();
         rangeLabel = now.toLocaleString('default', { month: 'long' });
-        filtered = appointments.filter((a: any) => {
+        filteredApps = appointments.filter((a: any) => {
           const appDate = new Date(a.schedule_date || a.created_at);
-          return a.status?.toLowerCase() === 'completed' && 
-                 a.payment_status?.toLowerCase() === 'paid' &&
-                 appDate.getMonth() === currentMonth && 
-                 appDate.getFullYear() === currentYear;
+          return a.status?.toLowerCase() === 'completed' && a.payment_status?.toLowerCase() === 'paid' &&
+                 appDate.getMonth() === currentMonth && appDate.getFullYear() === currentYear;
+        });
+        filteredRescues = rescues.filter((r: any) => {
+          const rDate = new Date(r.created_at);
+          return r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid' &&
+                 rDate.getMonth() === currentMonth && rDate.getFullYear() === currentYear;
         });
         filename = `Revenue_Report_${rangeLabel}_${currentYear}.xlsx`;
       } else if (range === 'last') {
@@ -260,58 +310,75 @@ const ViewDashboard: React.FC = () => {
         const lastMonth = lastMonthDate.getMonth();
         const lastMonthYear = lastMonthDate.getFullYear();
         rangeLabel = lastMonthDate.toLocaleString('default', { month: 'long' });
-        filtered = appointments.filter((a: any) => {
+        filteredApps = appointments.filter((a: any) => {
           const appDate = new Date(a.schedule_date || a.created_at);
-          return a.status?.toLowerCase() === 'completed' && 
-                 a.payment_status?.toLowerCase() === 'paid' &&
-                 appDate.getMonth() === lastMonth && 
-                 appDate.getFullYear() === lastMonthYear;
+          return a.status?.toLowerCase() === 'completed' && a.payment_status?.toLowerCase() === 'paid' &&
+                 appDate.getMonth() === lastMonth && appDate.getFullYear() === lastMonthYear;
+        });
+        filteredRescues = rescues.filter((r: any) => {
+          const rDate = new Date(r.created_at);
+          return r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid' &&
+                 rDate.getMonth() === lastMonth && rDate.getFullYear() === lastMonthYear;
         });
         filename = `Revenue_Report_${rangeLabel}_${lastMonthYear}.xlsx`;
       } else if (range === 'year') {
-        const currentYear = now.getFullYear();
         rangeLabel = `Full_Year_${currentYear}`;
-        filtered = appointments.filter((a: any) => {
+        filteredApps = appointments.filter((a: any) => {
           const appDate = new Date(a.schedule_date || a.created_at);
-          return a.status?.toLowerCase() === 'completed' && 
-                 a.payment_status?.toLowerCase() === 'paid' &&
+          return a.status?.toLowerCase() === 'completed' && a.payment_status?.toLowerCase() === 'paid' &&
                  appDate.getFullYear() === currentYear;
+        });
+        filteredRescues = rescues.filter((r: any) => {
+          const rDate = new Date(r.created_at);
+          return r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid' &&
+                 rDate.getFullYear() === currentYear;
         });
         filename = `Revenue_Report_${rangeLabel}.xlsx`;
       }
 
-      if (filtered.length === 0) {
-        toast.error(`No completed and paid bookings found for ${rangeLabel.replace('_', ' ')}.`);
+      if (filteredApps.length === 0 && filteredRescues.length === 0) {
+        toast.error(`No completed and paid records found for ${rangeLabel.replace('_', ' ')}.`);
         setIsExportPopoverOpen(false);
         return;
       }
 
       // Prepare data for Excel
-      const excelData = filtered.map(a => ({
+      const appData = filteredApps.map(a => ({
+        'Type': 'Appointment',
         'Date': new Date(a.schedule_date || a.created_at).toLocaleDateString(),
         'Customer': `${a.customer_firstname || a.firstname} ${a.customer_lastname || a.lastname}`,
-        'Services': a.services && a.services.length > 0 
+        'Details': a.services && a.services.length > 0 
           ? a.services.map((s: any) => s.service_name).join(', ')
           : a.service_name || "Repair/Maintenance",
         'Amount': parseFloat(a.total_price) || 0,
-        'Status': a.status,
-        'Payment Status': a.payment_status
+        'Status': a.status
       }));
 
+      const rescueData = filteredRescues.map(r => ({
+        'Type': 'Rescue',
+        'Date': new Date(r.created_at).toLocaleDateString(),
+        'Customer': `${r.customer_firstname} ${r.customer_lastname}`,
+        'Details': r.problem_type || r.problem_description || "Emergency Rescue",
+        'Amount': parseFloat(r.rescue_fee) || 0,
+        'Status': r.status
+      }));
+
+      const combinedData = [...appData, ...rescueData];
+
       // Add a total row
-      const totalRevenue = excelData.reduce((acc, curr) => acc + curr['Amount'], 0);
-      excelData.push({
-        'Date': 'TOTAL REVENUE',
+      const totalRevenue = combinedData.reduce((acc, curr) => acc + curr['Amount'], 0);
+      combinedData.push({
+        'Type': 'TOTAL REVENUE',
+        'Date': '',
         'Customer': '',
-        'Services': '',
+        'Details': '',
         'Amount': totalRevenue,
-        'Status': '',
-        'Payment Status': ''
+        'Status': ''
       } as any);
 
       // Create workbook and worksheet
-      const ws = XLSX.utils.json_to_sheet(excelData);
-      const wscols = [{wch: 15}, {wch: 25}, {wch: 40}, {wch: 12}, {wch: 15}, {wch: 15}];
+      const ws = XLSX.utils.json_to_sheet(combinedData);
+      const wscols = [{wch: 12}, {wch: 15}, {wch: 25}, {wch: 40}, {wch: 12}, {wch: 12}];
       ws['!cols'] = wscols;
 
       const wb = XLSX.utils.book_new();
@@ -476,6 +543,55 @@ const ViewDashboard: React.FC = () => {
                             view
                           </button>
                         </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Recent Rescue Bookings Table */}
+      <div style={{ ...styles.tableCard, marginTop: '24px' }}>
+        <div style={styles.tableHeaderSection}>
+          <h3 style={styles.tableTitle}>Recent Rescue Bookings</h3>
+        </div>
+        
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.tableHeaderRow}>
+                <th style={styles.tableHeader}>Customer</th>
+                <th style={styles.tableHeader}>Issue</th>
+                <th style={styles.tableHeader}>Rescue Fee</th>
+                <th style={styles.tableHeader}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && rescues.length === 0 ? (
+                <tr><td colSpan={4} style={styles.loadingCell}>Fetching rescue data...</td></tr>
+              ) : recentRescuesTableData.length === 0 ? (
+                <tr><td colSpan={4} style={styles.loadingCell}>No rescue records found.</td></tr>
+              ) : (
+                recentRescuesTableData.map((rescue) => {
+                  const statusStyle = getStatusStyle(rescue.status);
+                  const customerName = getFullName(rescue.customer_firstname, rescue.customer_lastname, `Customer #${rescue.customer_id}`);
+
+                  return (
+                    <tr key={rescue.tracking_id} style={styles.tableRow}>
+                      <td style={styles.textCell}>{customerName}</td>
+                      <td style={styles.textCell}>{rescue.problem_type || rescue.problem_description || "Emergency Rescue"}</td>
+                      <td style={styles.amountCell}>₱{parseFloat(rescue.rescue_fee || 0).toLocaleString()}</td>
+                      <td style={styles.cell}>
+                        <span style={{
+                          ...styles.statusBadge,
+                          backgroundColor: statusStyle.bg,
+                          color: statusStyle.color,
+                        }}>
+                          {rescue.status}
+                        </span>
                       </td>
                     </tr>
                   );
