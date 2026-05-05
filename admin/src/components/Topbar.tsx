@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuthStore } from "@/store/authStore";
 import { useLocation } from "react-router-dom";
 import type { AppRoutes } from "@/types/navigationTypes";
@@ -23,14 +24,20 @@ const TopBar: React.FC = () => {
   const [isProfilePopoverOpen, setIsProfilePopoverOpen] = useState(false)
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false)
   const profilePopoverRef = useRef<HTMLDivElement | null>(null)
+  const profileMenuRef = useRef<HTMLDivElement | null>(null)
+  const profileButtonRef = useRef<HTMLButtonElement | null>(null)
+  const [profileMenuPosition, setProfileMenuPosition] = useState<{ top: number; right: number } | null>(null)
 
   const currentPage = pageTitles[location.pathname as AppRoutes]
   const initial = user ? user.firstname.charAt(0).toUpperCase() : "?"
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
-      if (!profilePopoverRef.current) return
-      if (!profilePopoverRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      const isInsideTrigger = profilePopoverRef.current?.contains(target) ?? false
+      const isInsideMenu = profileMenuRef.current?.contains(target) ?? false
+
+      if (!isInsideTrigger && !isInsideMenu) {
         setIsProfilePopoverOpen(false)
       }
     }
@@ -49,6 +56,30 @@ const TopBar: React.FC = () => {
       document.removeEventListener("keydown", handleEscape)
     }
   }, [])
+
+  useEffect(() => {
+    if (!isProfilePopoverOpen) {
+      setProfileMenuPosition(null)
+      return
+    }
+
+    const updateMenuPosition = () => {
+      if (!profileButtonRef.current) return
+
+      const rect = profileButtonRef.current.getBoundingClientRect()
+      setProfileMenuPosition({
+        top: rect.bottom + 12,
+        right: Math.max(16, window.innerWidth - rect.right),
+      })
+    }
+
+    updateMenuPosition()
+    window.addEventListener("resize", updateMenuPosition)
+
+    return () => {
+      window.removeEventListener("resize", updateMenuPosition)
+    }
+  }, [isProfilePopoverOpen])
 
   const handleLogout = () => {
     clearAuth()
@@ -83,6 +114,7 @@ const TopBar: React.FC = () => {
           </div>
 
           <button
+            ref={profileButtonRef}
             type="button"
             aria-haspopup="menu"
             aria-expanded={isProfilePopoverOpen}
@@ -125,19 +157,22 @@ const TopBar: React.FC = () => {
             </span>
           </button>
 
-          {isProfilePopoverOpen && (
-            <div style={{
-              zIndex: 9999,
-              position: "absolute",
-              top: "calc(100% + 12px)",
-              right: 0,
-              minWidth: 200,
-              borderRadius: 16,
-              backgroundColor: "#FFFFFF",
-              boxShadow: "0 18px 40px rgba(15, 23, 42, 0.16)",
-              border: "1px solid #E8E8EF",
-              overflow: "hidden",
-            }}>
+          {isProfilePopoverOpen && profileMenuPosition && createPortal(
+            <div
+              ref={profileMenuRef}
+              style={{
+                zIndex: 214748364,
+                position: "fixed",
+                top: profileMenuPosition.top,
+                right: profileMenuPosition.right,
+                minWidth: 200,
+                borderRadius: 16,
+                backgroundColor: "#FFFFFF",
+                boxShadow: "0 18px 40px rgba(15, 23, 42, 0.16)",
+                border: "1px solid #E8E8EF",
+                overflow: "hidden",
+              }}
+            >
               {/* Mini header */}
               <div style={{
                 padding: "10px 14px 8px",
@@ -215,7 +250,8 @@ const TopBar: React.FC = () => {
               >
                 Logout
               </button>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </header>
