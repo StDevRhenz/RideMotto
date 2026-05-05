@@ -334,14 +334,14 @@ const ViewServices: React.FC = () => {
             )}
           </div>
 
-          {(search || availFilter) && (
+          {/* {(search || availFilter) && (
             <button 
               style={styles.clearBtn} 
               onClick={() => { setSearch(''); setAvailFilter(''); }}
             >
               Clear
             </button>
-          )}
+          )} */}
         </div>
       </div>
 
