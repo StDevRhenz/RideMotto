@@ -29,6 +29,8 @@ import { Line } from 'react-chartjs-2';
 import { getAllUserAccv2 } from '../services/userService';
 import { getAllAppointments } from '../services/appointmentService';
 import DataPoller from '@/components/DataPoller';
+import { getImageUrl } from '@/utils/Helpers';
+import Default from '@/assets/default.jpg';
 
 // Register ChartJS
 ChartJS.register(
@@ -80,6 +82,7 @@ const ViewDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [mechanicCount, setMechanicCount] = useState(0);
   const [appointments, setAppointments] = useState<any[]>([]);
+  const [usersById, setUsersById] = useState<Record<number, any>>({});
   const [stats, setStats] = useState({
     totalBookings: 0,
     monthlyRevenue: 0,
@@ -102,8 +105,16 @@ const ViewDashboard: React.FC = () => {
       ]);
 
       // 1. Mechanic Count
-      const mechanics = (usersResponse.data || []).filter((user: any) => user.role === 'mechanic').length;
+      const allUsers = usersResponse.data || [];
+      const mechanics = allUsers.filter((user: any) => user.role === 'mechanic').length;
       setMechanicCount(mechanics);
+
+      // 1.5 Build usersById map
+      const usersMap = allUsers.reduce((acc: any, user: any) => {
+        acc[user.user_id] = user;
+        return acc;
+      }, {});
+      setUsersById(usersMap);
 
       // 2. Appointments Data
       const apps = Array.isArray(appointmentsResponse?.appointment) 
@@ -256,7 +267,7 @@ const ViewDashboard: React.FC = () => {
           <table style={styles.table}>
             <thead>
               <tr style={styles.tableHeaderRow}>
-                <th style={styles.tableHeader}>ID</th>
+                
                 <th style={styles.tableHeader}>Customer</th>
                 <th style={styles.tableHeader}>Service</th>
                 <th style={styles.tableHeader}>Amount</th>
@@ -266,17 +277,37 @@ const ViewDashboard: React.FC = () => {
             </thead>
             <tbody>
               {loading && appointments.length === 0 ? (
-                <tr><td colSpan={6} style={styles.loadingCell}>Fetching recent data...</td></tr>
+                <tr><td colSpan={5} style={styles.loadingCell}>Fetching recent data...</td></tr>
               ) : recentBookings.length === 0 ? (
-                <tr><td colSpan={6} style={styles.loadingCell}>No bookings found.</td></tr>
+                <tr><td colSpan={5} style={styles.loadingCell}>No bookings found.</td></tr>
               ) : (
                 recentBookings.map((booking) => {
                   const statusStyle = getStatusStyle(booking.status);
+                  const customerImage = booking.customer_id
+                    ? getImageUrl(usersById[booking.customer_id]?.image_url)
+                    : null;
+                  const customerImageSrc = customerImage || Default;
+
                   return (
                     <tr key={booking.appointment_id} style={styles.tableRow}>
-                      <td style={styles.idCell}>#{booking.appointment_id}</td>
                       <td style={styles.textCell}>
-                        {booking.customer_firstname || booking.firstname} {booking.customer_lastname || booking.lastname}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          <img
+                            src={customerImageSrc}
+                            alt="Customer"
+                            style={{
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '50%',
+                              objectFit: 'cover',
+                              border: '0px solid',
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span>
+                            {booking.customer_firstname || booking.firstname} {booking.customer_lastname || booking.lastname}
+                          </span>
+                        </div>
                       </td>
                       <td style={styles.textCell}>
                         {booking.services && booking.services.length > 0 
