@@ -5,6 +5,20 @@ export interface LoginPayload {
   password: string;
 }
 
+export interface ForgotPasswordPayload {
+  email: string;
+}
+
+export interface VerifyOtpPayload {
+  email: string;
+  otp: string;
+}
+
+export interface ResetPasswordPayload {
+  email: string;
+  newPassword: string;
+}
+
 export interface AuthUser {
   user_id: number;
   firstname: string;
@@ -38,5 +52,10 @@ export interface RefreshTokenResponse {
     token: string;
     refreshToken: string;
   };
+  error?: string;
+}
+
+export interface AuthMessageResponse {
+  message: string;
   error?: string;
 }

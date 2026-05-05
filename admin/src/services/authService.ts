@@ -29,39 +29,39 @@ export const authService = {
     }
   },
 
-updateProfile: async (fields: {
-  firstname?: string
-  lastname?: string
-  phone?: string
-  address?: string
-  image?: File | null
-}) => {
-  const user = useAuthStore.getState().user
-  if (!user) throw new Error("Not authenticated")
+  updateProfile: async (fields: {
+    firstname?: string
+    lastname?: string
+    phone?: string
+    address?: string
+    image?: File | null
+  }) => {
+    const user = useAuthStore.getState().user
+    if (!user) throw new Error("Not authenticated")
 
-  const formData = new FormData()
-  formData.append("user_id", String(user.user_id))
+    const formData = new FormData()
+    formData.append("user_id", String(user.user_id))
 
-  // !== undefined para hindi ma-skip ang empty strings
-  if (fields.firstname !== undefined) formData.append("firstname", fields.firstname)
-  if (fields.lastname  !== undefined) formData.append("lastname",  fields.lastname)
-  if (fields.phone     !== undefined) formData.append("phone",     fields.phone)
-  if (fields.address   !== undefined) formData.append("address",   fields.address)
-  if (fields.image)                   formData.append("image",     fields.image)
+    // !== undefined para hindi ma-skip ang empty strings
+    if (fields.firstname !== undefined) formData.append("firstname", fields.firstname)
+    if (fields.lastname  !== undefined) formData.append("lastname",  fields.lastname)
+    if (fields.phone     !== undefined) formData.append("phone",     fields.phone)
+    if (fields.address   !== undefined) formData.append("address",   fields.address)
+    if (fields.image)                   formData.append("image",     fields.image)
 
-  const res = await authApi.updateProfile(formData)
+    const res = await authApi.updateProfile(formData)
 
-  if (res.data.error) throw new Error(res.data.message)
+    if (res.data.error) throw new Error(res.data.message)
 
-  if (res.data.user) {
-    useAuthStore.getState().setAuth(
-      res.data.user,
-      useAuthStore.getState().token!,
-      useAuthStore.getState().refreshToken!,
-    )
-  }
+    if (res.data.user) {
+      useAuthStore.getState().setAuth(
+        res.data.user,
+        useAuthStore.getState().token!,
+        useAuthStore.getState().refreshToken!,
+      )
+    }
 
-  return res.data
-},
+    return res.data
+  },
 
 }

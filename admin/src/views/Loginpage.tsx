@@ -3,16 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { authService } from '@/services/authService'
 import type { LoginPayload } from '@/types/auth.types'
 import { tokenUtils } from '@/utils/tokenUtils'
-// import { tokenUtils } from '@/utils/tokenUtils'
-
-const BLUE = '#2F398A'
-const BLUE_DIM = '#232d72'
-const BLUE_FOCUS = 'rgba(47,57,138,0.15)'
+import { authApi } from '@/config/authApi'
+import toast from 'react-hot-toast'
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate()
-
-
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -20,13 +15,20 @@ const LoginPage: React.FC = () => {
   const [error, setError] = useState('')
   const [focusedField, setFocusedField] = useState<string | null>(null)
   const [btnHovered, setBtnHovered] = useState(false)
+  const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false)
+  const [forgotStep, setForgotStep] = useState<'email' | 'reset'>('email')
+  const [forgotEmail, setForgotEmail] = useState('')
+  const [forgotOtp, setForgotOtp] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmNewPassword, setConfirmNewPassword] = useState('')
+  const [forgotLoading, setForgotLoading] = useState(false)
+  const [forgotMessage, setForgotMessage] = useState('')
 
   useEffect(() => {
     if (tokenUtils.isAuthenticated()) {
       navigate("/dashboard", { replace: true });
     }
   }, [navigate]);
-
 
   const handleLogin = async () => {
     setError('')
@@ -51,23 +53,95 @@ const LoginPage: React.FC = () => {
     }
   }
   
-
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') handleLogin()
+  }
+
+  const openForgotPasswordModal = () => {
+    setForgotEmail(email)
+    setForgotOtp('')
+    setNewPassword('')
+    setConfirmNewPassword('')
+    setForgotMessage('')
+    setForgotStep('email')
+    setShowForgotPasswordModal(true)
+  }
+
+  const closeForgotPasswordModal = () => {
+    setShowForgotPasswordModal(false)
+    setForgotStep('email')
+    setForgotMessage('')
+  }
+
+  const handleSendOtp = async () => {
+    if (!forgotEmail.trim()) {
+      setForgotMessage('Please enter your email.')
+      return
+    }
+
+    setForgotLoading(true)
+    setForgotMessage('')
+
+    try {
+      const response = await authApi.forgotPassword({ email: forgotEmail.trim() })
+      setForgotStep('reset')
+      setForgotMessage(response.data.message || 'OTP sent to your email.')
+      toast.success('OTP sent to your email.')
+    } catch (err: any) {
+      const message = err?.response?.data?.message || 'Unable to send OTP. Please try again.'
+      setForgotMessage(message)
+      toast.error(message)
+    } finally {
+      setForgotLoading(false)
+    }
+  }
+
+  const handleResetPassword = async () => {
+    if (!forgotEmail.trim() || !forgotOtp.trim() || !newPassword || !confirmNewPassword) {
+      setForgotMessage('Please complete all fields.')
+      return
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setForgotMessage('Passwords do not match.')
+      return
+    }
+
+    setForgotLoading(true)
+    setForgotMessage('')
+
+    try {
+      await authApi.verifyOtp({ email: forgotEmail.trim(), otp: forgotOtp.trim() })
+      const response = await authApi.resetPassword({
+        email: forgotEmail.trim(),
+        newPassword,
+      })
+
+      toast.success(response.data.message || 'Password reset successfully.')
+      closeForgotPasswordModal()
+      setForgotOtp('')
+      setNewPassword('')
+      setConfirmNewPassword('')
+    } catch (err: any) {
+      const message = err?.response?.data?.message || 'Failed to reset password.'
+      setForgotMessage(message)
+      toast.error(message)
+    } finally {
+      setForgotLoading(false)
+    }
   }
 
   const inputStyle = (name: string): React.CSSProperties => ({
     width: '100%',
     padding: '11px 12px 11px 40px',
-    border: `1.5px solid ${focusedField === name ? BLUE : '#dde0ef'}`,
+    border: `1.5px solid ${focusedField === name ? '#2F398A' : '#dde0ef'}`,
     borderRadius: 10,
     fontSize: 14,
     fontFamily: "'Sora', 'Segoe UI', sans-serif",
     color: '#1a2060',
     background: focusedField === name ? '#fff' : '#f7f8fc',
     outline: 'none',
-    boxShadow: focusedField === name ? `0 0 0 3px ${BLUE_FOCUS}` : 'none',
+    boxShadow: focusedField === name ? '0 0 0 3px rgba(47,57,138,0.15)' : 'none',
     transition: 'border-color 0.2s, box-shadow 0.2s, background 0.2s',
   })
 
@@ -100,7 +174,7 @@ const LoginPage: React.FC = () => {
         }}>
 
           {/* top color bar */}
-          <div style={{ height: 4, background: `linear-gradient(90deg, ${BLUE}, #5a6fd6)` }} />
+          <div style={{ height: 4, background: 'linear-gradient(90deg, #2F398A, #5a6fd6)' }} />
 
           {/* header */}
           <div style={{ padding: '32px 40px 26px', borderBottom: '1px solid #eef0f8' }}>
@@ -141,7 +215,7 @@ const LoginPage: React.FC = () => {
                 Admin Email
               </label>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <span style={{ position: 'absolute', left: 13, color: focusedField === 'email' ? BLUE : '#9ca3af', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
+                <span style={{ position: 'absolute', left: 13, color: focusedField === 'email' ? '#2F398A' : '#9ca3af', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                     <polyline points="22,6 12,13 2,6"/>
@@ -172,9 +246,24 @@ const LoginPage: React.FC = () => {
                 }}>
                   Password
                 </label>
+                <button
+                  type="button"
+                  onClick={openForgotPasswordModal}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#2F398A',
+                    cursor: 'pointer',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    padding: 0,
+                  }}
+                >
+                  Forgot password?
+                </button>
               </div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <span style={{ position: 'absolute', left: 13, color: focusedField === 'password' ? BLUE : '#9ca3af', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
+                <span style={{ position: 'absolute', left: 13, color: focusedField === 'password' ? '#2F398A' : '#9ca3af', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <rect x="3" y="11" width="18" height="11" rx="2"/>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -223,7 +312,7 @@ const LoginPage: React.FC = () => {
               style={{
                 width: '100%',
                 padding: '13px 20px',
-                background: isLoading ? BLUE_DIM : btnHovered ? '#3a44a8' : BLUE,
+                  background: isLoading ? '#232d72' : btnHovered ? '#3a44a8' : '#2F398A',
                 border: 'none',
                 borderRadius: 11,
                 color: '#ffffff',
@@ -234,7 +323,7 @@ const LoginPage: React.FC = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                boxShadow: btnHovered && !isLoading ? '0 8px 28px rgba(47,57,138,0.45)' : '0 4px 16px rgba(47,57,138,0.3)',
+                  boxShadow: btnHovered && !isLoading ? '0 8px 28px rgba(47,57,138,0.45)' : '0 4px 16px rgba(47,57,138,0.3)',
                 transition: 'background 0.2s, box-shadow 0.2s',
               }}
             >
@@ -259,8 +348,223 @@ const LoginPage: React.FC = () => {
           </div>
         </div>
 
+        {showForgotPasswordModal && (
+          <div style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.55)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            zIndex: 9999,
+          }}>
+            <div style={{
+              width: '100%',
+              maxWidth: 460,
+              background: '#ffffff',
+              borderRadius: 18,
+              border: '1px solid rgba(47,57,138,0.12)',
+              boxShadow: '0 24px 80px rgba(15, 23, 42, 0.24)',
+              overflow: 'hidden',
+            }}>
+              <div style={{ padding: '22px 24px 18px', borderBottom: '1px solid #eef0f8' }}>
+                <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', marginBottom: 6 }}>
+                  Reset password
+                </div>
+                <div style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.5 }}>
+                  {forgotStep === 'email'
+                    ? 'Enter the email address used for the admin account. We will send an OTP first.'
+                    : 'Enter the OTP from your email and choose a new password.'}
+                </div>
+              </div>
+
+              <div style={{ padding: '20px 24px 24px' }}>
+                {forgotMessage && (
+                  <div style={{
+                    marginBottom: 16,
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    color: '#475569',
+                    fontSize: 13,
+                    lineHeight: 1.45,
+                  }}>
+                    {forgotMessage}
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      disabled={forgotLoading}
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        padding: '11px 12px',
+                        borderRadius: 10,
+                        border: '1.5px solid #dde0ef',
+                        outline: 'none',
+                        fontSize: 14,
+                        fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                        color: '#1a2060',
+                        background: '#f7f8fc',
+                      }}
+                    />
+                  </div>
+
+                  {forgotStep === 'reset' && (
+                    <>
+                      <div>
+                        <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                          OTP
+                        </label>
+                        <input
+                          type="text"
+                          value={forgotOtp}
+                          onChange={(e) => setForgotOtp(e.target.value)}
+                          disabled={forgotLoading}
+                          placeholder="Enter the OTP from your email"
+                          style={{
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            padding: '11px 12px',
+                            borderRadius: 10,
+                            border: '1.5px solid #dde0ef',
+                            outline: 'none',
+                            fontSize: 14,
+                            fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                            color: '#1a2060',
+                            background: '#f7f8fc',
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                          New password
+                        </label>
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          disabled={forgotLoading}
+                          style={{
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            padding: '11px 12px',
+                            borderRadius: 10,
+                            border: '1.5px solid #dde0ef',
+                            outline: 'none',
+                            fontSize: 14,
+                            fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                            color: '#1a2060',
+                            background: '#f7f8fc',
+                          }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                          Confirm new password
+                        </label>
+                        <input
+                          type="password"
+                          value={confirmNewPassword}
+                          onChange={(e) => setConfirmNewPassword(e.target.value)}
+                          disabled={forgotLoading}
+                          style={{
+                            width: '100%',
+                            boxSizing: 'border-box',
+                            padding: '11px 12px',
+                            borderRadius: 10,
+                            border: '1.5px solid #dde0ef',
+                            outline: 'none',
+                            fontSize: 14,
+                            fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                            color: '#1a2060',
+                            background: '#f7f8fc',
+                          }}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
+                    <button
+                      type="button"
+                      onClick={closeForgotPasswordModal}
+                      disabled={forgotLoading}
+                      style={{
+                        flex: 1,
+                        padding: '12px 16px',
+                        borderRadius: 11,
+                        border: '1px solid #e2e8f0',
+                        background: '#f8fafc',
+                        color: '#334155',
+                        cursor: 'pointer',
+                        fontSize: 14,
+                        fontWeight: 600,
+                      }}
+                    >
+                      Cancel
+                    </button>
+
+                    {forgotStep === 'email' ? (
+                      <button
+                        type="button"
+                        onClick={handleSendOtp}
+                        disabled={forgotLoading}
+                        style={{
+                          flex: 1,
+                          padding: '12px 16px',
+                          borderRadius: 11,
+                          border: 'none',
+                          background: forgotLoading ? '#232d72' : '#2F398A',
+                          color: '#ffffff',
+                          cursor: forgotLoading ? 'not-allowed' : 'pointer',
+                          fontSize: 14,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {forgotLoading ? 'Sending...' : 'Send OTP'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleResetPassword}
+                        disabled={forgotLoading}
+                        style={{
+                          flex: 1,
+                          padding: '12px 16px',
+                          borderRadius: 11,
+                          border: 'none',
+                          background: forgotLoading ? '#232d72' : '#2F398A',
+                          color: '#ffffff',
+                          cursor: forgotLoading ? 'not-allowed' : 'pointer',
+                          fontSize: 14,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {forgotLoading ? 'Saving...' : 'Reset Password'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* bottom status */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
+        {/* <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{
               width: 5, height: 5, borderRadius: '50%',
@@ -269,7 +573,7 @@ const LoginPage: React.FC = () => {
             }} />
             <span style={{ fontSize: 10.5, color: '#9ca3af' }}>Systems operational</span>
           </div>
-        </div>
+        </div> */}
 
       </div>
     </div>
