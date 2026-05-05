@@ -5,7 +5,6 @@ import {
   Users, 
   CircleDollarSign, 
   Bell,
-  Eye,
   X,
   Calendar,
   Clock,
@@ -563,24 +562,28 @@ const ViewDashboard: React.FC = () => {
           <table style={styles.table}>
             <thead>
               <tr style={styles.tableHeaderRow}>
+                <th style={styles.tableHeader}>Date</th>
                 <th style={styles.tableHeader}>Customer</th>
                 <th style={styles.tableHeader}>Issue</th>
                 <th style={styles.tableHeader}>Rescue Fee</th>
                 <th style={styles.tableHeader}>Status</th>
+                <th style={styles.tableHeader}>Payment</th>
               </tr>
             </thead>
             <tbody>
               {loading && rescues.length === 0 ? (
-                <tr><td colSpan={4} style={styles.loadingCell}>Fetching rescue data...</td></tr>
+                <tr><td colSpan={6} style={styles.loadingCell}>Fetching rescue data...</td></tr>
               ) : recentRescuesTableData.length === 0 ? (
-                <tr><td colSpan={4} style={styles.loadingCell}>No rescue records found.</td></tr>
+                <tr><td colSpan={6} style={styles.loadingCell}>No rescue records found.</td></tr>
               ) : (
                 recentRescuesTableData.map((rescue) => {
                   const statusStyle = getStatusStyle(rescue.status);
+                  const isPaid = rescue.payment_status?.toLowerCase() === 'paid';
                   const customerName = getFullName(rescue.customer_firstname, rescue.customer_lastname, `Customer #${rescue.customer_id}`);
 
                   return (
                     <tr key={rescue.tracking_id} style={styles.tableRow}>
+                      <td style={styles.textCell}>{new Date(rescue.created_at).toLocaleDateString()}</td>
                       <td style={styles.textCell}>{customerName}</td>
                       <td style={styles.textCell}>{rescue.problem_type || rescue.problem_description || "Emergency Rescue"}</td>
                       <td style={styles.amountCell}>₱{parseFloat(rescue.rescue_fee || 0).toLocaleString()}</td>
@@ -591,6 +594,15 @@ const ViewDashboard: React.FC = () => {
                           color: statusStyle.color,
                         }}>
                           {rescue.status}
+                        </span>
+                      </td>
+                      <td style={styles.cell}>
+                        <span style={{
+                          ...styles.statusBadge,
+                          backgroundColor: isPaid ? '#D1FAE5' : '#F3F4F6',
+                          color: isPaid ? '#065F46' : '#64748B',
+                        }}>
+                          {rescue.payment_status || 'Unpaid'}
                         </span>
                       </td>
                     </tr>
@@ -659,7 +671,10 @@ const ViewDashboard: React.FC = () => {
                   mode: 'index',
                   intersect: false,
                   callbacks: {
-                    label: (context) => `₱${context.parsed.y.toLocaleString()}`
+                    label: (context) => {
+                      const value = context.parsed.y;
+                      return value !== null ? `₱${value.toLocaleString()}` : '';
+                    }
                   }
                 }
               },

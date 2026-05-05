@@ -196,9 +196,7 @@ const ViewUsers: React.FC = () => {
       const { field, order } = sortConfig;
       let comparison = 0;
 
-      if (field === 'user_id') {
-        comparison = a.user_id - b.user_id;
-      } else if (field === 'name') {
+      if (field === 'name') {
         const nameA = `${a.firstname} ${a.lastname}`.toLowerCase();
         const nameB = `${b.firstname} ${b.lastname}`.toLowerCase();
         comparison = nameA.localeCompare(nameB);

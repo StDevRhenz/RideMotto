@@ -4,4 +4,5 @@ export interface TabConfig {
   id: TabId;
   label: string;
   count: number;
+  icon?: React.ReactNode;
 }

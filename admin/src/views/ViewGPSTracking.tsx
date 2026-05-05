@@ -16,9 +16,7 @@ import {
   MapPin, 
   AlertCircle,
   Info,
-  Clock,
-  User as UserIcon,
-  ChevronRight
+  Clock
 } from 'lucide-react';
 
 const UPLOADS_BASE = import.meta.env.VITE_UPLOADS_URL;
@@ -47,7 +45,7 @@ function getImageSrc(url: string | null | undefined) {
 const StatCard = ({ label, count, sub, icon, iconBg, iconColor }: {label: string; count: number; sub: string; icon: React.ReactNode; iconBg: string; iconColor: string;}) => (
   <div style={styles.statCard}>
     <div style={{ ...styles.statIconContainer, backgroundColor: iconBg }}>
-      {React.cloneElement(icon as React.ReactElement, { size: 24, color: iconColor })}
+      {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { size: 24, color: iconColor }) : icon}
     </div>
     <div>
       <p style={styles.statLabel}>{label}</p>
@@ -144,8 +142,6 @@ const ViewGPSTracking: React.FC = () => {
     { id: 'history',     label: 'History',     count: recentRescues.length,  icon: <History />    },
   ];
 
-  const activeTabConfig = tabs.find((t) => t.id === activeTab);
-
   return (
     <div style={styles.pageContainer}>
 
@@ -241,7 +237,7 @@ const ViewGPSTracking: React.FC = () => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {React.cloneElement(tab.icon as React.ReactElement, { size: 16 })}
+                    {React.isValidElement(tab.icon) ? React.cloneElement(tab.icon as React.ReactElement<any>, { size: 16 }) : tab.icon}
                     <span>{tab.label}</span>
                   </div>
                   <span style={{
@@ -292,7 +288,7 @@ const ViewGPSTracking: React.FC = () => {
                               {imgSrc ? (
                                 <img src={imgSrc} alt="" style={styles.itemImage} />
                               ) : (
-                                <div style={{ ...styles.itemImage, backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', justifyCenter: 'center' }}>
+                                <div style={{ ...styles.itemImage, backgroundColor: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                   <MapPin size={20} color="#CBD5E1" />
                                 </div>
                               )}

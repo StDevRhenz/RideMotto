@@ -31,7 +31,6 @@ import type { Service } from "@/types/services.type";
 import {
   formatDateForInput,
   formatDateLabel,
-  formatDateLabelLong,
   getImageUrl,
   safeParseISO,
 } from "@/utils/Helpers";
@@ -43,35 +42,18 @@ import {
   X, 
   Calendar, 
   Filter as FilterIcon, 
-  Clock, 
   User as UserIcon, 
   Wrench, 
   Package, 
   CircleDollarSign,
-  ChevronLeft,
-  ChevronRight,
-  Trash2,
   Check,
   CalendarDays,
-  CheckCircle,
   AlertCircle
 } from 'lucide-react';
 
 /* ─────────────────────────────────────────────
    Helpers
 ───────────────────────────────────────────── */
-const formatDateTimeLabel = (dateString?: string | null): string => {
-  const parsedDate = safeParseISO(dateString);
-  if (!parsedDate) return "—";
-  return parsedDate.toLocaleString("en-PH", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
 const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
   if (entry.start_date === entry.end_date) return formatDateLabel(entry.start_date);
   return `${formatDateLabel(entry.start_date)} – ${formatDateLabel(entry.end_date)}`;
