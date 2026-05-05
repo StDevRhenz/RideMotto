@@ -5,6 +5,8 @@ import type { LoginPayload } from '@/types/auth.types'
 import { tokenUtils } from '@/utils/tokenUtils'
 import { authApi } from '@/config/authApi'
 import toast from 'react-hot-toast'
+import PhoneSVG from '@/assets/Phone.svg'
+import TabletSVG from '@/assets/Tablet.svg'
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate()
@@ -163,6 +165,85 @@ const LoginPage: React.FC = () => {
       <div style={{ position: 'absolute', bottom: -140, right: -120, width: 420, height: 420, borderRadius: '50%', background: 'rgba(47,57,138,0.05)', pointerEvents: 'none' }} />
       <div style={{ position: 'absolute', inset: 0, backgroundImage: 'radial-gradient(circle, rgba(47,57,138,0.08) 1px, transparent 1px)', backgroundSize: '28px 28px', pointerEvents: 'none' }} />
 
+      {/* Device and Login card container*/}
+      <div style={{ display: 'flex', gap: 80, alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: 1200 }}>
+        
+        {/* Left Section: Title + Devices */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
+          <div style={{ marginBottom: 50 }}>
+            <h1 style={{ 
+              fontSize: 82, 
+              fontWeight: 700, 
+              color: '#2F398A', 
+              letterSpacing: '-0.03em', 
+              margin: 0,
+              lineHeight: 0.9,
+              background: 'linear-gradient(135deg, #2F398A 0%, #5a6fd6 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              textTransform: 'none',
+            }}>
+              Ride Motto
+            </h1>
+            <p style={{ 
+              fontSize: 20, 
+              color: '#6b7280', 
+              marginTop: 16, 
+              fontWeight: 500,
+              maxWidth: 480,
+              lineHeight: 1.5 
+            }}>
+              The motto for your ride's maintenance and repair.
+            </p>
+          </div>
+
+          {/* Device Container */}
+          <div style={{ 
+            position: 'relative', 
+            width: '100%', 
+            maxWidth: 500, 
+            height: 500,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            userSelect: 'none'
+          }}>
+            {/* Tablet (Larger, Back) */}
+            <div style={{
+              position: 'absolute',
+              left: '0',
+              top: '0',
+              width: '85%',
+              zIndex: 1,
+              filter: 'drop-shadow(0 25px 50px rgba(47,57,138,0.15))',
+              animation: 'float 6s ease-in-out infinite'
+            }}>
+              <img 
+                src={TabletSVG} 
+                alt="Admin Tablet View" 
+                style={{ width: '100%', height: 'auto', borderRadius: '38px' }} 
+              />
+            </div>
+
+            {/* Phone (Smaller, Front) */}
+            <div style={{
+              position: 'absolute',
+              right: '0',
+              bottom: '0',
+              width: '50%',
+              zIndex: 2,
+              filter: 'drop-shadow(0 25px 50px rgba(0,0,0,0.2))',
+              animation: 'float 6s ease-in-out infinite 1s'
+            }}>
+              <img 
+                src={PhoneSVG} 
+                alt="Admin Phone View" 
+                style={{ width: '100%', height: 'auto', borderRadius: '32px' }} 
+              />
+            </div>
+          </div>
+        </div>
+
       {/* login card */}
       <div style={{ position: 'relative', zIndex: 2, width: '100%', maxWidth: 440 }}>
         <div style={{
@@ -246,21 +327,6 @@ const LoginPage: React.FC = () => {
                 }}>
                   Password
                 </label>
-                <button
-                  type="button"
-                  onClick={openForgotPasswordModal}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#2F398A',
-                    cursor: 'pointer',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    padding: 0,
-                  }}
-                >
-                  Forgot password?
-                </button>
               </div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                 <span style={{ position: 'absolute', left: 13, color: focusedField === 'password' ? '#2F398A' : '#9ca3af', pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
@@ -299,7 +365,24 @@ const LoginPage: React.FC = () => {
                     </svg>
                   )}
                 </button>
+                
               </div>
+              <br></br>
+              <button
+                  type="button"
+                  onClick={openForgotPasswordModal}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    color: '#2F398A',
+                    cursor: 'pointer',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    padding: 0,
+                  }}
+                >
+                  Forgot password?
+                </button>
             </div>
 
             {/* login button */}
@@ -347,7 +430,7 @@ const LoginPage: React.FC = () => {
 
           </div>
         </div>
-
+      </div>
         {showForgotPasswordModal && (
           <div style={{
             position: 'fixed',
