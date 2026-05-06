@@ -508,7 +508,7 @@ const ViewUsers: React.FC = () => {
                         onClick={() => openManage(user)}
                         style={styles.actionButton}
                       >
-                        <MoreVertical size={18} />
+                        {/* <MoreVertical size={18} /> */} View 
                       </button>
                     </td>
                   </tr>
@@ -533,12 +533,12 @@ const ViewUsers: React.FC = () => {
                   <p style={styles.modalHeaderSubtitle}>User ID: {selectedUser.user_id} • {selectedUser.role}</p>
                 </div>
               </div>
-              <button 
+              {/* <button 
                 onClick={() => setManageModalOpen(false)}
                 style={styles.closeButton}
               >
                 <X size={24} />
-              </button>
+              </button> */}
             </div>
             
             <div style={styles.modalBody}>
@@ -599,12 +599,12 @@ const ViewUsers: React.FC = () => {
           <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
             <div style={styles.modalHeader}>
               <h3 style={styles.modalTitle}>Add New User</h3>
-              <button 
+              {/* <button 
                 onClick={() => setShowModal(false)}
                 style={styles.closeButton}
               >
                 <X size={24} />
-              </button>
+              </button> */}
             </div>
             
             <div style={styles.modalBody}>
@@ -957,12 +957,15 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'inline-block',
   },
   actionButton: {
-    padding: '8px',
-    backgroundColor: 'transparent',
+     padding: '6px 14px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
     border: 'none',
-    borderRadius: '8px',
-    color: '#94A3B8',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
     cursor: 'pointer',
+    transition: 'all 0.2s',
   },
   emptyCell: {
     padding: '48px 24px',
