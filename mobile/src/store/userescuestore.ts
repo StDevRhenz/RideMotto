@@ -11,6 +11,7 @@ export const useRescueStore = create<RescueStore>()(
       assignedMechanic: null,
       isArrived: false,
       mechanicLocation: null,
+      trackingId: null,
 
       // ── Mechanic initial state ──
       activeCustomer: null,
@@ -24,12 +25,14 @@ export const useRescueStore = create<RescueStore>()(
       setAssignedMechanic: (mechanic) => set({ assignedMechanic: mechanic }),
       setIsArrived: (val) => set({ isArrived: val }),
       setMechanicLocation: (loc) => set({ mechanicLocation: loc }),
+      setTrackingId: (trackingId) => set({ trackingId }),
       resetCustomerRescue: () =>
         set({
           isWaitingForMechanic: false,
           assignedMechanic: null,
           isArrived: false,
           mechanicLocation: null,
+          trackingId: null,
         }),
 
       // ── Mechanic actions ──
@@ -54,6 +57,7 @@ export const useRescueStore = create<RescueStore>()(
         isWaitingForMechanic: state.isWaitingForMechanic,
         assignedMechanic: state.assignedMechanic,
         isArrived: state.isArrived,
+        trackingId: state.trackingId,
         activeCustomer: state.activeCustomer,
         isOnTheWay: state.isOnTheWay,
         isMechanicArrived: state.isMechanicArrived,

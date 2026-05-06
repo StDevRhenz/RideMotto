@@ -10,6 +10,7 @@ import {
   Image,
   ScrollView,
   Modal,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import MapView, { PROVIDER_GOOGLE, Marker, Polyline } from 'react-native-maps';
@@ -20,8 +21,10 @@ import { RootStackParams } from '../../navigation/navigation.type';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import IP_ADDRESS from "../../api/IpAddress";
+import { getDirections } from "../../services/directionService";
 
 const BASE_URL = `${IP_ADDRESS}`;
+const ROUTE_REFETCH_THRESHOLD_METERS = 20;
 
 const computeEstimatedFee = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
   const R = 6371;
@@ -50,7 +53,9 @@ const MechanicHome = () => {
   const [serviceFee, setServiceFee] = useState('');
   const [selectedRequest, setSelectedRequest] = useState<any>(null);
   const [showRequestModal, setShowRequestModal] = useState(false);
-  const [showPanelImage, setShowPanelImage] = useState(false); // ✅ collapsible
+  const [showPanelImage, setShowPanelImage] = useState(false);
+  const userLocationRef = useRef(userLocation);
+  const lastFetchCoordsRef = useRef<{ latitude: number; longitude: number } | null>(null);
 
   const {
     isSocketReady,
@@ -66,6 +71,8 @@ const MechanicHome = () => {
     updateStatusArrived,
   } = useMechanicSocket();
 
+  const activeCustomerRef = useRef(activeCustomer);
+
   useEffect(() => {
     if (activeCustomer) {
       setShowInfo(true);
@@ -74,6 +81,14 @@ const MechanicHome = () => {
       setShowInfo(false);
     }
   }, [activeCustomer]);
+
+  useEffect(() => {
+    activeCustomerRef.current = activeCustomer;
+  }, [activeCustomer]);
+
+  useEffect(() => {
+    userLocationRef.current = userLocation;
+  }, [userLocation]);
 
   useEffect(() => {
     if (completedFees) setShowSummaryModal(true);
@@ -89,14 +104,40 @@ const MechanicHome = () => {
     getUserLocation();
   }, []);
 
-  useEffect(() => {
-    if (activeCustomer && userLocation) {
-      setRouteCoords([
-        { latitude: userLocation.latitude, longitude: userLocation.longitude },
-        { latitude: activeCustomer.lat, longitude: activeCustomer.lng }
-      ]);
-    } else {
+  const fetchRoute = async () => {
+    const currentActiveCustomer = activeCustomerRef.current;
+    const currentUserLocation = userLocationRef.current;
+
+    if (!currentActiveCustomer || !currentUserLocation) {
       setRouteCoords([]);
+      return;
+    }
+
+    const route = await getDirections(
+      { latitude: currentUserLocation.latitude, longitude: currentUserLocation.longitude },
+      { latitude: currentActiveCustomer.lat, longitude: currentActiveCustomer.lng }
+    );
+
+    setRouteCoords(route.length > 0 ? route : [
+      { latitude: currentUserLocation.latitude, longitude: currentUserLocation.longitude },
+      { latitude: currentActiveCustomer.lat, longitude: currentActiveCustomer.lng },
+    ]);
+  };
+
+  useEffect(() => {
+    fetchRoute();
+  }, [activeCustomer, userLocation]);
+
+  // Fit map to show both user and customer markers
+  useEffect(() => {
+    if (activeCustomer && userLocation && mapRef.current) {
+      mapRef.current.fitToCoordinates(
+        [
+          { latitude: userLocation.latitude, longitude: userLocation.longitude },
+          { latitude: activeCustomer.lat, longitude: activeCustomer.lng }
+        ],
+        { edgePadding: { top: 80, right: 80, bottom: 300, left: 80 }, animated: true }
+      );
     }
   }, [activeCustomer, userLocation]);
 
@@ -107,10 +148,38 @@ const MechanicHome = () => {
       if (status !== "granted") return;
       locationWatcher = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 1 },
-        (locationUpdate) => {
+        async (locationUpdate) => {
           const coords = { latitude: locationUpdate.coords.latitude, longitude: locationUpdate.coords.longitude };
           setUserLocation(coords);
           if (isOnTheWay && isSocketReady) sendLocation(coords.latitude, coords.longitude);
+
+          const currentActiveCustomer = activeCustomerRef.current;
+          const currentUserLocation = userLocationRef.current;
+          const shouldRefetch = !lastFetchCoordsRef.current || (() => {
+            const R = 6371000;
+            const dLat = ((coords.latitude - lastFetchCoordsRef.current!.latitude) * Math.PI) / 180;
+            const dLng = ((coords.longitude - lastFetchCoordsRef.current!.longitude) * Math.PI) / 180;
+            const a =
+              Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos((lastFetchCoordsRef.current!.latitude * Math.PI) / 180) *
+              Math.cos((coords.latitude * Math.PI) / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            const distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return distance > ROUTE_REFETCH_THRESHOLD_METERS;
+          })();
+
+          if (currentActiveCustomer && currentUserLocation && shouldRefetch) {
+            lastFetchCoordsRef.current = coords;
+            const route = await getDirections(
+              { latitude: coords.latitude, longitude: coords.longitude },
+              { latitude: currentActiveCustomer.lat, longitude: currentActiveCustomer.lng }
+            );
+            setRouteCoords(route.length > 0 ? route : [
+              { latitude: coords.latitude, longitude: coords.longitude },
+              { latitude: currentActiveCustomer.lat, longitude: currentActiveCustomer.lng },
+            ]);
+          }
+
           if (!hasAnimated && mapRef.current) {
             mapRef.current.animateToRegion({ ...coords, latitudeDelta: 0.002, longitudeDelta: 0.002 }, 1000);
             setHasAnimated(true);
@@ -139,6 +208,33 @@ const MechanicHome = () => {
     setShowPaymentModal(true);
   };
 
+  const handleUpdateStatusArrived = () => {
+    try {
+      updateStatusArrived();
+    } catch (error) {
+      Alert.alert("Error", "Failed to mark as arrived. Please try again.");
+      console.error("Update status error:", error);
+    }
+  };
+
+  const handleCenterOnMe = () => {
+    if (userLocation && mapRef.current) {
+      mapRef.current.animateToRegion(
+        { ...userLocation, latitudeDelta: 0.002, longitudeDelta: 0.002 },
+        800
+      );
+    }
+  };
+
+  const handleNavigate = () => {
+    if (activeCustomer) {
+      const url = `google.navigation:q=${activeCustomer.lat},${activeCustomer.lng}`;
+      Linking.openURL(url).catch(() => {
+        Alert.alert("Error", "Could not open Google Maps. Please install Google Maps.");
+      });
+    }
+  };
+
   const handleSubmitPayment = () => {
     if (paymentStatus === 'paid') {
       if (!serviceFee || serviceFee.trim() === '' || parseFloat(serviceFee) < 0) {
@@ -156,7 +252,12 @@ const MechanicHome = () => {
       mechanicLng: userLocation?.longitude,
     });
     Animated.timing(slideAnim, { toValue: 300, duration: 400, useNativeDriver: true }).start();
-    setTimeout(() => { setPaymentMethod('cash'); setPaymentStatus('unpaid'); setServiceFee(''); }, 500);
+    setTimeout(() => {
+      setPaymentMethod('cash');
+      setPaymentStatus('unpaid');
+      setServiceFee('');
+      setHasAnimated(false); // Reset for next job
+    }, 500);
   };
 
   const estimatedFee = selectedRequest && userLocation
@@ -183,6 +284,18 @@ const MechanicHome = () => {
         )}
         {routeCoords.length > 0 && <Polyline coordinates={routeCoords} strokeColor="red" strokeWidth={3} />}
       </MapView>
+
+      {/* Center on Me Button */}
+      <TouchableOpacity style={styles.centerButton} onPress={handleCenterOnMe}>
+        <Text style={styles.centerButtonText}>📍</Text>
+      </TouchableOpacity>
+
+      {/* Navigate Button */}
+      {activeCustomer && (
+        <TouchableOpacity style={styles.navigateButton} onPress={handleNavigate}>
+          <Text style={styles.navigateButtonText}>🧭</Text>
+        </TouchableOpacity>
+      )}
 
       {/* Customer Request Cards */}
       {customerRequests.length > 0 && !showInfo && (
@@ -283,7 +396,7 @@ const MechanicHome = () => {
 
           {/* Buttons — hidden kapag bukas ang Payment Modal */}
           {!showPaymentModal && !isArrived && (
-            <TouchableOpacity style={styles.arrivedButton} onPress={updateStatusArrived}>
+            <TouchableOpacity style={styles.arrivedButton} onPress={handleUpdateStatusArrived}>
               <Text style={styles.buttonText}>Mark as Arrived</Text>
             </TouchableOpacity>
           )}
@@ -601,4 +714,20 @@ const styles = StyleSheet.create({
   summaryDivider: { height: 1, backgroundColor: '#f3f4f6' },
   doneButton: { marginTop: 20, backgroundColor: '#2F398A', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
   doneButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+
+  // Floating Buttons
+  centerButton: {
+    position: 'absolute', bottom: 100, right: 20, width: 56, height: 56,
+    borderRadius: 28, backgroundColor: '#fff', justifyContent: 'center',
+    alignItems: 'center', elevation: 5,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 3,
+  },
+  centerButtonText: { fontSize: 24 },
+  navigateButton: {
+    position: 'absolute', bottom: 36, right: 20, width: 56, height: 56,
+    borderRadius: 28, backgroundColor: '#fff', justifyContent: 'center',
+    alignItems: 'center', elevation: 5,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 3,
+  },
+  navigateButtonText: { fontSize: 24 },
 });
