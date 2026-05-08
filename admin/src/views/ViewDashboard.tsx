@@ -208,8 +208,10 @@ const ViewDashboard: React.FC = () => {
           totalBookingsThisMonth++;
         }
 
-        if (r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid') {
-          const price = parseFloat(r.rescue_fee) || 0;
+        if (r.status?.toLowerCase() === 'completed') {
+          const rescueFee = parseFloat(r.rescue_fee) || 0;
+          const serviceFee = parseFloat(r.service_fee) || 0;
+          const price = rescueFee + serviceFee;
           const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
 
           if (month === currentMonth && year === currentYear) {
@@ -299,7 +301,7 @@ const ViewDashboard: React.FC = () => {
         });
         filteredRescues = rescues.filter((r: any) => {
           const rDate = new Date(r.created_at);
-          return r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid' &&
+          return r.status?.toLowerCase() === 'completed' &&
                  rDate.getMonth() === currentMonth && rDate.getFullYear() === currentYear;
         });
         filename = `Revenue_Report_${rangeLabel}_${currentYear}.xlsx`;
@@ -316,7 +318,7 @@ const ViewDashboard: React.FC = () => {
         });
         filteredRescues = rescues.filter((r: any) => {
           const rDate = new Date(r.created_at);
-          return r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid' &&
+          return r.status?.toLowerCase() === 'completed' &&
                  rDate.getMonth() === lastMonth && rDate.getFullYear() === lastMonthYear;
         });
         filename = `Revenue_Report_${rangeLabel}_${lastMonthYear}.xlsx`;
@@ -329,14 +331,14 @@ const ViewDashboard: React.FC = () => {
         });
         filteredRescues = rescues.filter((r: any) => {
           const rDate = new Date(r.created_at);
-          return r.status?.toLowerCase() === 'completed' && r.payment_status?.toLowerCase() === 'paid' &&
+          return r.status?.toLowerCase() === 'completed' &&
                  rDate.getFullYear() === currentYear;
         });
         filename = `Revenue_Report_${rangeLabel}.xlsx`;
       }
 
       if (filteredApps.length === 0 && filteredRescues.length === 0) {
-        toast.error(`No completed and paid records found for ${rangeLabel.replace('_', ' ')}.`);
+        toast.error(`No completed records found for ${rangeLabel.replace('_', ' ')}.`);
         setIsExportPopoverOpen(false);
         return;
       }
@@ -358,7 +360,7 @@ const ViewDashboard: React.FC = () => {
         'Date': new Date(r.created_at).toLocaleDateString(),
         'Customer': `${r.customer_firstname} ${r.customer_lastname}`,
         'Details': r.problem_type || r.problem_description || "Emergency Rescue",
-        'Amount': parseFloat(r.rescue_fee) || 0,
+        'Amount': (parseFloat(r.rescue_fee) || 0) + (parseFloat(r.service_fee) || 0),
         'Status': r.status
       }));
 
@@ -565,7 +567,7 @@ const ViewDashboard: React.FC = () => {
                 <th style={styles.tableHeader}>Date</th>
                 <th style={styles.tableHeader}>Customer</th>
                 <th style={styles.tableHeader}>Issue</th>
-                <th style={styles.tableHeader}>Rescue Fee</th>
+                <th style={styles.tableHeader}>Revenue</th>
                 <th style={styles.tableHeader}>Status</th>
                 <th style={styles.tableHeader}>Payment</th>
               </tr>
@@ -586,7 +588,7 @@ const ViewDashboard: React.FC = () => {
                       <td style={styles.textCell}>{new Date(rescue.created_at).toLocaleDateString()}</td>
                       <td style={styles.textCell}>{customerName}</td>
                       <td style={styles.textCell}>{rescue.problem_type || rescue.problem_description || "Emergency Rescue"}</td>
-                      <td style={styles.amountCell}>₱{parseFloat(rescue.rescue_fee || 0).toLocaleString()}</td>
+                      <td style={styles.amountCell}>₱{(parseFloat(rescue.rescue_fee || 0) + parseFloat(rescue.service_fee || 0)).toLocaleString()}</td>
                       <td style={styles.cell}>
                         <span style={{
                           ...styles.statusBadge,
