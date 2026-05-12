@@ -15,7 +15,7 @@ import InactiveGps from '@/assets/SideBar/Inactivegps.svg';
 import InactiveUsers from '@/assets/SideBar/Inactiveusers.svg';
 import InactiveService from '@/assets/Sidebar/Inactiveservice.svg'
 
-import Logout from "@/assets/SideBar/logout.svg"
+// import Logout from "@/assets/SideBar/logout.svg"
 
 import useAppNavigate from "@/hooks/useAppNavigate";
 import type { AppRoutes } from "@/types/navigationTypes";
@@ -36,10 +36,10 @@ const Sidebar: React.FC = () => {
 
   const isActive = (path: AppRoutes) => location.pathname === path
 
-  const handleLogout = () => {
-    localStorage.clear()
-    goTo('/login')
-  }
+  // const handleLogout = () => {
+  //   localStorage.clear()
+  //   goTo('/login')
+  // }
 
   return (
     <nav style={{
@@ -90,7 +90,7 @@ const Sidebar: React.FC = () => {
         })}
       </div>
 
-      <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
+      {/* <div style={{ marginTop: "auto", paddingBottom: "30px" }}>
         <hr style={{ border: "1px solid #e0e0e0", margin: "20px 0 10px 0" }} />
         <span
           onClick={handleLogout}
@@ -106,7 +106,7 @@ const Sidebar: React.FC = () => {
           <img src={Logout} alt="Logout" style={{ width: 20, height: 20 }} />
           Logout
         </span>
-      </div>
+      </div> */}
 
     </nav>
   )

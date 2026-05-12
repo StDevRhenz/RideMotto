@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   format,
@@ -38,14 +39,10 @@ import DataPoller from '@/components/DataPoller';
 import { 
   Search, 
   Plus, 
-  X, 
   Calendar, 
   Filter as FilterIcon, 
   User as UserIcon, 
-  Wrench, 
   Package, 
-  CircleDollarSign,
-  Check,
   CalendarDays,
   AlertCircle
 } from 'lucide-react';
@@ -102,17 +99,17 @@ const ViewBookings: React.FC = () => {
   
   const [bookingPage, setBookingPage] = useState(0);
   const [udPage, setUdPage] = useState(0);
+  const [hoveredBookingId, setHoveredBookingId] = useState<number | null>(null);
   
   const [selectedMechanicIdInput, setSelectedMechanicIdInput] = useState("");
   const [selectedPaymentStatusInput, setSelectedPaymentStatusInput] = useState("");
   const [selectedStatusInput, setSelectedStatusInput] = useState("");
   const [selectedScheduleDateInput, setSelectedScheduleDateInput] = useState("");
   const [selectedScheduleTimeInput, setSelectedScheduleTimeInput] = useState("");
+  const [showEditScheduleCalendar, setShowEditScheduleCalendar] = useState(false);
+  const [editScheduleCalendarMonth, setEditScheduleCalendarMonth] = useState(new Date());
   
-  const [showRowScheduleCalendar, setShowRowScheduleCalendar] = useState(false);
-  const [rowScheduleCalendarMonth, setRowScheduleCalendarMonth] = useState(new Date());
   const [selectedRowSaving, setSelectedRowSaving] = useState(false);
-  const [hoveredBookingId, setHoveredBookingId] = useState<number | null>(null);
 
   const resolveMechanicName = useCallback((mechanicId?: number | null): string => {
     if (mechanicId == null) return "Unassigned";
@@ -333,14 +330,12 @@ const ViewBookings: React.FC = () => {
   }, [showBookingFilterPopover]);
 
   useEffect(() => {
-    if (bookingToEdit == null) {
+    if (!bookingToEdit) {
       setSelectedMechanicIdInput("");
       setSelectedPaymentStatusInput("");
       setSelectedStatusInput("");
       setSelectedScheduleDateInput("");
       setSelectedScheduleTimeInput("");
-      setShowRowScheduleCalendar(false);
-      setRowScheduleCalendarMonth(new Date());
       return;
     }
 
@@ -348,14 +343,14 @@ const ViewBookings: React.FC = () => {
 
     setSelectedMechanicIdInput(selectedAppointment?.mechanic_id != null ? String(selectedAppointment.mechanic_id) : "");
     setSelectedPaymentStatusInput((selectedAppointment?.payment_status || "unpaid").toLowerCase());
-    setSelectedStatusInput(bookingToEdit?.status || "Pending");
+    setSelectedStatusInput(bookingToEdit.status || "Pending");
     setSelectedScheduleDateInput(
-      formatDateForInput(selectedAppointment?.schedule_date || bookingToEdit?.date || "")
+      formatDateForInput(selectedAppointment?.schedule_date || bookingToEdit.date || "")
     );
     setSelectedScheduleTimeInput(selectedAppointment?.schedule_time || "");
-    const initialDate = safeParseISO(selectedAppointment?.schedule_date || bookingToEdit?.date || "");
-    setRowScheduleCalendarMonth(initialDate ?? new Date());
-    setShowRowScheduleCalendar(false);
+    const initialDate = safeParseISO(selectedAppointment?.schedule_date || bookingToEdit.date || "");
+    setEditScheduleCalendarMonth(initialDate ?? new Date());
+    setShowEditScheduleCalendar(false);
   }, [bookingToEdit, appointmentsById]);
 
   const saveSelectedRowDetails = async (): Promise<void> => {
@@ -413,6 +408,20 @@ const ViewBookings: React.FC = () => {
           },
         };
       });
+
+      setBookingToEdit((prev) => (
+        prev
+          ? {
+              ...prev,
+              mechanic: updatedMechanicLabel,
+              status: updatedStatus,
+              date: updatedScheduleDate || prev.date,
+              scheduleDate: updatedScheduleDate || prev.scheduleDate,
+            }
+          : prev
+      ));
+
+      await loadBookings(true);
 
       setSelectedPaymentStatusInput(updatedPaymentStatus);
       setSelectedStatusInput(updatedStatus);
@@ -583,6 +592,13 @@ const ViewBookings: React.FC = () => {
     bookingSafePage * BOOKING_PER_PAGE + BOOKING_PER_PAGE
   );
 
+  const udTotalPages = Math.max(1, Math.ceil(unavailableDates.length / UD_PER_PAGE));
+  const udSafePage = Math.min(udPage, udTotalPages - 1);
+  const pagedUnavailableDates = unavailableDates.slice(
+    udSafePage * UD_PER_PAGE,
+    udSafePage * UD_PER_PAGE + UD_PER_PAGE
+  );
+
   const pendingShownBookingsCount = filteredBookings.filter((booking) => booking.status === "Pending").length;
 
   const askConfirmSave = (): void => {
@@ -746,8 +762,8 @@ const ViewBookings: React.FC = () => {
   const goToNextMonth = (): void => setCurrentMonth(addMonths(currentMonth, 1));
   const goToPrevCreateMonth = (): void => setCreateCalendarMonth(subMonths(createCalendarMonth, 1));
   const goToNextCreateMonth = (): void => setCreateCalendarMonth(addMonths(createCalendarMonth, 1));
-  const goToPrevRowMonth = (): void => setRowScheduleCalendarMonth(subMonths(rowScheduleCalendarMonth, 1));
-  const goToNextRowMonth = (): void => setRowScheduleCalendarMonth(addMonths(rowScheduleCalendarMonth, 1));
+  const goToPrevEditMonth = (): void => setEditScheduleCalendarMonth(subMonths(editScheduleCalendarMonth, 1));
+  const goToNextEditMonth = (): void => setEditScheduleCalendarMonth(addMonths(editScheduleCalendarMonth, 1));
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -758,11 +774,6 @@ const ViewBookings: React.FC = () => {
   const createMonthEnd = endOfMonth(createCalendarMonth);
   const createDaysInMonth = eachDayOfInterval({ start: createMonthStart, end: createMonthEnd });
   const createLeadingEmpties = createMonthStart.getDay();
-
-  const rowMonthStart = startOfMonth(rowScheduleCalendarMonth);
-  const rowMonthEnd = endOfMonth(rowScheduleCalendarMonth);
-  const rowDaysInMonth = eachDayOfInterval({ start: rowMonthStart, end: rowMonthEnd });
-  const rowLeadingEmpties = rowMonthStart.getDay();
 
   const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
     const rangeStart = safeParseISO(entry.start_date);
@@ -913,13 +924,14 @@ const ViewBookings: React.FC = () => {
                   
                   const customerImage = appointment?.customer_id ? getImageUrl(usersById[appointment.customer_id]?.image_url) : null;
                   const customerImageSrc = customerImage || Default;
+                  const isHovered = hoveredBookingId === booking.id;
 
                   return (
                     <tr 
                       key={booking.id} 
                       style={{
                         ...styles.tableRow,
-                        backgroundColor: hoveredBookingId === booking.id ? '#F8FAFC' : 'transparent',
+                        backgroundColor: isHovered ? '#F8FAFC' : 'transparent',
                         cursor: 'pointer'
                       }}
                       onClick={() => openBookingEditModal(booking)}
@@ -1025,6 +1037,8 @@ const ViewBookings: React.FC = () => {
                       {selectedUpcomingIds.length > 0 && <button onClick={askConfirmDeleteSelectedUpcoming} style={styles.bulkDeleteBtnOld}>Delete Selected ({selectedUpcomingIds.length})</button>}
                     </div>
                     <div style={{ height: "235px", overflowY: "auto" }}>
+                      {unavailableLoading && <div style={{ padding: "12px 10px", fontSize: "12px", color: "#94a3b8" }}>Loading unavailable dates...</div>}
+                      {unavailableError && <div style={{ padding: "12px 10px", fontSize: "12px", color: "#b91c1c" }}>{unavailableError}</div>}
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                         <thead>
                           <tr style={{ borderBottom: "1.5px solid #f1f5f9" }}>
@@ -1035,8 +1049,8 @@ const ViewBookings: React.FC = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          {unavailableDates.slice(udPage * UD_PER_PAGE, (udPage + 1) * UD_PER_PAGE).map(entry => (
-                            <tr key={entry.id} style={{ borderBottom: "1px solid #f8fafc", background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#fff" }} onClick={() => {setUnavailableInfoModal(entry); setEditingEntry(null);}}>
+                          {pagedUnavailableDates.map(entry => (
+                            <tr key={entry.id} style={{ borderBottom: "1px solid #f8fafc", background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#fff" }} onClick={() => setUnavailableInfoModal(entry)}>
                               <td style={{ padding: "7px 10px" }}><input type="checkbox" checked={selectedUpcomingIds.includes(entry.id)} onClick={e => e.stopPropagation()} onChange={() => setSelectedUpcomingIds(prev => prev.includes(entry.id) ? prev.filter(id => id !== entry.id) : [...prev, entry.id])} /></td>
                               <td style={{ padding: "7px 10px", fontWeight: 600 }}>{formatDateLabel(entry.start_date)} - {formatDateLabel(entry.end_date)}</td>
                               <td style={{ padding: "7px 10px", color: entry.reason ? "#475569" : "#cbd5e1" }}>{entry.reason || "—"}</td>
@@ -1046,6 +1060,42 @@ const ViewBookings: React.FC = () => {
                         </tbody>
                       </table>
                     </div>
+                    {udTotalPages > 1 && (
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginTop: "10px" }}>
+                        <button
+                          style={{ ...styles.pageBtn, padding: "6px 10px", opacity: udSafePage === 0 ? 0.5 : 1 }}
+                          onClick={() => setUdPage((prev) => Math.max(0, prev - 1))}
+                          disabled={udSafePage === 0}
+                        >
+                          Prev
+                        </button>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          {Array.from({ length: udTotalPages }).map((_, i) => (
+                            <button
+                              key={i}
+                              style={{
+                                ...styles.pageNum,
+                                width: "28px",
+                                height: "28px",
+                                backgroundColor: i === udSafePage ? "#2563eb" : "transparent",
+                                color: i === udSafePage ? "#fff" : "#64748b",
+                                borderColor: i === udSafePage ? "#2563eb" : "#e2e8f0",
+                              }}
+                              onClick={() => setUdPage(i)}
+                            >
+                              {i + 1}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          style={{ ...styles.pageBtn, padding: "6px 10px", opacity: udSafePage >= udTotalPages - 1 ? 0.5 : 1 }}
+                          onClick={() => setUdPage((prev) => Math.min(udTotalPages - 1, prev + 1))}
+                          disabled={udSafePage >= udTotalPages - 1}
+                        >
+                          Next
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1215,7 +1265,7 @@ const ViewBookings: React.FC = () => {
                 </div>
                 <div style={styles.saeDetailSection}>
                   <label style={styles.saeLabel}>Mechanic</label>
-                  <select 
+                  <select
                     style={styles.saeInput}
                     value={selectedMechanicIdInput}
                     onChange={e => setSelectedMechanicIdInput(e.target.value)}
@@ -1224,19 +1274,63 @@ const ViewBookings: React.FC = () => {
                     {mechanics.map(m => <option key={m.user_id} value={m.user_id}>{m.firstname} {m.lastname}</option>)}
                   </select>
                 </div>
-                <div style={styles.saeDetailSection}>
+                <div style={{ ...styles.saeDetailSection, position: 'relative', overflow: 'visible' }}>
                   <label style={styles.saeLabel}>Date</label>
-                  <input 
-                    type="date" 
-                    style={styles.saeInput}
-                    value={selectedScheduleDateInput}
-                    onChange={e => setSelectedScheduleDateInput(e.target.value)}
-                  />
+                  <button
+                    type="button"
+                    style={{ ...styles.saeInput, textAlign: 'left', cursor: 'pointer' }}
+                    onClick={() => setShowEditScheduleCalendar((prev) => !prev)}
+                  >
+                    {selectedScheduleDateInput ? formatDateLabel(selectedScheduleDateInput) : "Select date"}
+                  </button>
+                  {showEditScheduleCalendar && (
+                    <div style={{ ...styles.rowCalendarPopover, position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: '100%', zIndex: 30 }}>
+                      <div style={styles.rowCalendarHeader}>
+                        <button onClick={goToPrevEditMonth} style={styles.rowCalNavBtn}>Prev</button>
+                        <span style={{ fontSize: '11px', fontWeight: 700 }}>{format(editScheduleCalendarMonth, 'MMMM yyyy')}</span>
+                        <button onClick={goToNextEditMonth} style={styles.rowCalNavBtn}>Next</button>
+                      </div>
+                      <div style={styles.rowCalGridHeaders}>
+                        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} style={styles.rowCalTh}>{d}</div>)}
+                      </div>
+                      <div style={styles.rowCalGrid}>
+                        {Array.from({ length: editScheduleCalendarMonth.getDay() }).map((_, i) => <div key={i} />)}
+                        {eachDayOfInterval({ start: startOfMonth(editScheduleCalendarMonth), end: endOfMonth(editScheduleCalendarMonth) }).map(day => {
+                          const isBlocked = isUnavailableDay(day);
+                          const isSel = format(day, 'yyyy-MM-dd') === selectedScheduleDateInput;
+                          const isTod = isToday(day);
+                          const isPast = isBefore(day, startOfMonth(new Date()));
+
+                          let bg = 'transparent', fg = '#1e293b', border = '1.5px solid transparent';
+
+                          if (isBlocked) {
+                            bg = '#fee2e2'; fg = '#991b1b'; border = '1.5px solid #fca5a5';
+                          } else if (isPast) {
+                            fg = '#cbd5e1';
+                          } else if (isSel) {
+                            bg = '#2F398A'; fg = '#fff'; border = '1.5px solid #2F398A';
+                          } else if (isTod) {
+                            border = '1.5px solid #2F398A'; fg = '#2F398A';
+                          }
+
+                          return (
+                            <div
+                              key={day.toISOString()}
+                              style={{ ...styles.rowCalDay, backgroundColor: bg, color: fg, border }}
+                              onClick={() => !isPast && !isBlocked && (setSelectedScheduleDateInput(format(day, 'yyyy-MM-dd')), setShowEditScheduleCalendar(false))}
+                            >
+                              {format(day, 'd')}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
                 <div style={styles.saeDetailSection}>
                   <label style={styles.saeLabel}>Time</label>
-                  <input 
-                    type="time" 
+                  <input
+                    type="time"
                     style={styles.saeInput}
                     value={selectedScheduleTimeInput}
                     onChange={e => setSelectedScheduleTimeInput(e.target.value)}
@@ -1244,10 +1338,13 @@ const ViewBookings: React.FC = () => {
                 </div>
                 <div style={styles.saeDetailSection}>
                   <label style={styles.saeLabel}>Payment Status</label>
-                  <select 
+                  <select
                     style={styles.saeInput}
                     value={selectedPaymentStatusInput}
-                    onChange={e => { setSelectedPaymentStatusInput(e.target.value); if (e.target.value === "paid" && selectedStatusInput === "Pending") setSelectedStatusInput("Confirmed"); }}
+                    onChange={e => {
+                      setSelectedPaymentStatusInput(e.target.value);
+                      if (e.target.value === "paid" && selectedStatusInput === "Pending") setSelectedStatusInput("Confirmed");
+                    }}
                   >
                     <option value="unpaid">Unpaid</option>
                     <option value="paid">Paid</option>
@@ -1255,7 +1352,7 @@ const ViewBookings: React.FC = () => {
                 </div>
                 <div style={styles.saeDetailSection}>
                   <label style={styles.saeLabel}>Status</label>
-                  <select 
+                  <select
                     style={styles.saeInput}
                     value={selectedStatusInput}
                     onChange={e => setSelectedStatusInput(e.target.value)}
@@ -1281,8 +1378,70 @@ const ViewBookings: React.FC = () => {
             </div>
             <div style={styles.saeModalFooter}>
               <button style={styles.saeCancelBtn} onClick={closeBookingEditModal}>Cancel</button>
-              <button style={styles.saeSubmitBtn} onClick={() => { saveSelectedRowDetails(); closeBookingEditModal(); }} disabled={selectedRowSaving}>
-                {selectedRowSaving ? '...' : 'Save'}
+              <button style={styles.saeSubmitBtn} onClick={saveSelectedRowDetails} disabled={selectedRowSaving}>
+                {selectedRowSaving ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unavailable Date Detail Modal */}
+      {unavailableInfoModal && (
+        <div style={styles.saeModalOverlay} onClick={() => setUnavailableInfoModal(null)}>
+          <div style={styles.saeModalContentSmall} onClick={e => e.stopPropagation()}>
+            <div style={styles.saeModalHeader}>
+              <div>
+                <h3 style={styles.saeModalTitle}>Unavailable Date</h3>
+                <p style={styles.saeModalSubtitle}>{formatEntryDateLabel(unavailableInfoModal)}</p>
+              </div>
+            </div>
+            <div style={styles.saeModalBody}>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Range</label>
+                <div style={styles.saeDetailValueContainer}>
+                  <span style={styles.saeDetailValue}>{formatEntryDateLabel(unavailableInfoModal)}</span>
+                </div>
+              </div>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Created</label>
+                <div style={styles.saeDetailValueContainer}>
+                  <span style={styles.saeDetailValue}>
+                    {new Date(unavailableInfoModal.created_at).toLocaleDateString("en-PH", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+              </div>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Reason</label>
+                <input
+                  type="text"
+                  style={styles.saeInput}
+                  value={editReason}
+                  onChange={e => setEditReason(e.target.value)}
+                  placeholder="e.g. Holiday"
+                />
+              </div>
+            </div>
+            <div style={styles.saeModalFooter}>
+              <button style={styles.saeCancelBtn} onClick={() => setUnavailableInfoModal(null)}>Close</button>
+              <button
+                style={{ ...styles.saeCancelBtn, color: '#991b1b', borderColor: '#fecaca', backgroundColor: '#fef2f2' }}
+                onClick={() => askConfirmDeleteFromModal(unavailableInfoModal)}
+              >
+                Delete
+              </button>
+              <button
+                style={styles.saeSubmitBtn}
+                onClick={() => {
+                  setEditingEntry(unavailableInfoModal);
+                  askConfirmUpdate();
+                }}
+              >
+                Update
               </button>
             </div>
           </div>
