@@ -18,13 +18,13 @@ const LoginPage: React.FC = () => {
   const [focusedField, setFocusedField] = useState<string | null>(null)
   const [btnHovered, setBtnHovered] = useState(false)
   const [showForgotPasswordModal, setShowForgotPasswordModal] = useState(false)
-  const [forgotStep, setForgotStep] = useState<'email' | 'reset'>('email')
+  const [forgotStep, setForgotStep] = useState<'email' | 'verify' | 'reset'>('email')
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotOtp, setForgotOtp] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [forgotLoading, setForgotLoading] = useState(false)
-  const [forgotMessage, setForgotMessage] = useState('')
+  const [, setForgotMessage] = useState('')
 
   useEffect(() => {
     if (tokenUtils.isAuthenticated()) {
@@ -85,9 +85,8 @@ const LoginPage: React.FC = () => {
     setForgotMessage('')
 
     try {
-      const response = await authApi.forgotPassword({ email: forgotEmail.trim() })
-      setForgotStep('reset')
-      setForgotMessage(response.data.message || 'OTP sent to your email.')
+      await authApi.forgotPassword({ email: forgotEmail.trim() })
+      setForgotStep('verify')
       toast.success('OTP sent to your email.')
     } catch (err: any) {
       const message = err?.response?.data?.message || 'Unable to send OTP. Please try again.'
@@ -98,8 +97,30 @@ const LoginPage: React.FC = () => {
     }
   }
 
+  const handleVerifyOtp = async () => {
+    if (!forgotEmail.trim() || !forgotOtp.trim()) {
+      setForgotMessage('Please enter the OTP sent to your email.')
+      return
+    }
+
+    setForgotLoading(true)
+    setForgotMessage('')
+
+    try {
+      await authApi.verifyOtp({ email: forgotEmail.trim(), otp: forgotOtp.trim() })
+      setForgotStep('reset')
+      toast.success('OTP verified successfully.')
+    } catch (err: any) {
+      const message = err?.response?.data?.message || 'Invalid OTP. Please try again.'
+      setForgotMessage(message)
+      toast.error(message)
+    } finally {
+      setForgotLoading(false)
+    }
+  }
+
   const handleResetPassword = async () => {
-    if (!forgotEmail.trim() || !forgotOtp.trim() || !newPassword || !confirmNewPassword) {
+    if (!forgotEmail.trim() || !newPassword || !confirmNewPassword) {
       setForgotMessage('Please complete all fields.')
       return
     }
@@ -113,7 +134,6 @@ const LoginPage: React.FC = () => {
     setForgotMessage('')
 
     try {
-      await authApi.verifyOtp({ email: forgotEmail.trim(), otp: forgotOtp.trim() })
       const response = await authApi.resetPassword({
         email: forgotEmail.trim(),
         newPassword,
@@ -463,21 +483,6 @@ const LoginPage: React.FC = () => {
               </div>
 
               <div style={{ padding: '20px 24px 24px' }}>
-                {forgotMessage && (
-                  <div style={{
-                    marginBottom: 16,
-                    padding: '10px 12px',
-                    borderRadius: 10,
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    color: '#475569',
-                    fontSize: 13,
-                    lineHeight: 1.45,
-                  }}>
-                    {forgotMessage}
-                  </div>
-                )}
-
                 <div style={{ display: 'grid', gap: 12 }}>
                   <div>
                     <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
@@ -503,33 +508,35 @@ const LoginPage: React.FC = () => {
                     />
                   </div>
 
+                  {forgotStep === 'verify' && (
+                    <div>
+                      <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                        OTP
+                      </label>
+                      <input
+                        type="text"
+                        value={forgotOtp}
+                        onChange={(e) => setForgotOtp(e.target.value)}
+                        disabled={forgotLoading}
+                        placeholder="Enter the OTP from your email"
+                        style={{
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          padding: '11px 12px',
+                          borderRadius: 10,
+                          border: '1.5px solid #dde0ef',
+                          outline: 'none',
+                          fontSize: 14,
+                          fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                          color: '#1a2060',
+                          background: '#f7f8fc',
+                        }}
+                      />
+                    </div>
+                  )}
+
                   {forgotStep === 'reset' && (
                     <>
-                      <div>
-                        <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
-                          OTP
-                        </label>
-                        <input
-                          type="text"
-                          value={forgotOtp}
-                          onChange={(e) => setForgotOtp(e.target.value)}
-                          disabled={forgotLoading}
-                          placeholder="Enter the OTP from your email"
-                          style={{
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            padding: '11px 12px',
-                            borderRadius: 10,
-                            border: '1.5px solid #dde0ef',
-                            outline: 'none',
-                            fontSize: 14,
-                            fontFamily: "'Sora', 'Segoe UI', sans-serif",
-                            color: '#1a2060',
-                            background: '#f7f8fc',
-                          }}
-                        />
-                      </div>
-
                       <div>
                         <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
                           New password
@@ -618,6 +625,25 @@ const LoginPage: React.FC = () => {
                         }}
                       >
                         {forgotLoading ? 'Sending...' : 'Send OTP'}
+                      </button>
+                    ) : forgotStep === 'verify' ? (
+                      <button
+                        type="button"
+                        onClick={handleVerifyOtp}
+                        disabled={forgotLoading}
+                        style={{
+                          flex: 1,
+                          padding: '12px 16px',
+                          borderRadius: 11,
+                          border: 'none',
+                          background: forgotLoading ? '#232d72' : '#2F398A',
+                          color: '#ffffff',
+                          cursor: forgotLoading ? 'not-allowed' : 'pointer',
+                          fontSize: 14,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {forgotLoading ? 'Verifying...' : 'Verify OTP'}
                       </button>
                     ) : (
                       <button
