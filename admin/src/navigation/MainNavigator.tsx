@@ -28,7 +28,7 @@ const MainNavigator: React.FC = () => {
                 <Sidebar />
                 <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
                   <TopBar />
-                  <div style={{ flex: 1, padding: 20, overflowY: "auto" }}>
+                  <div style={{ flex: 1, overflowY: "auto" }}>
                     <Routes>
                       <Route path="/" element={<Navigate to="/dashboard" replace />} />
                       <Route path="dashboard" element={<ViewDashboard />} />
