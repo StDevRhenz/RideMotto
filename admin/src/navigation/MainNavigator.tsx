@@ -33,8 +33,8 @@ const MainNavigator: React.FC = () => {
                       <Route path="/" element={<Navigate to="/dashboard" replace />} />
                       <Route path="dashboard" element={<ViewDashboard />} />
                       <Route path="users" element={<ViewUsers />} />
-                      <Route path="bookings" element={<ViewBookings />} />
-                      <Route path="gps" element={<ViewGPSTracking />} />
+                      <Route path="appointments" element={<ViewBookings />} />
+                      <Route path="rescuemonitoring" element={<ViewGPSTracking />} />
                       <Route path="products" element={<ViewProducts />} />
                       <Route path="services" element={<ViewServices />} />
 

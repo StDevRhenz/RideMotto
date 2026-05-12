@@ -9,10 +9,10 @@ import ProfileModal from "@/components/ProfileModal"
 const pageTitles: Record<AppRoutes, { title: string; subtitle: string }> = {
   '/dashboard': { title: 'Dashboard',    subtitle: 'Manage your motorcycle service business' },
   '/users':     { title: 'Users',        subtitle: 'Manage user accounts' },
-  '/bookings':  { title: 'Appointments', subtitle: 'View and manage appointments' },
+  '/appointments':  { title: 'Appointments', subtitle: 'View and manage appointments' },
   '/products':  { title: 'Products',     subtitle: 'Manage your products' },
   '/services':  { title: 'Services',     subtitle: 'Manage your services' },
-  '/gps':       { title: 'GPS Tracking', subtitle: 'Track motorcycles in real time' },
+  '/rescuemonitoring': { title: 'Rescue Monitoring', subtitle: 'Track motorcycles in real time' },
   '/login':     { title: 'Login',        subtitle: '' },
 }
 

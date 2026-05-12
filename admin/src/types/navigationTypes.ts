@@ -1,8 +1,8 @@
 export type AppRoutes = 
   | '/dashboard'
   | '/users'
-  | '/bookings'
-  | '/gps'
+  | '/appointments'
+  | '/rescuemonitoring'
   | '/products'
   | '/services'
   | '/login'

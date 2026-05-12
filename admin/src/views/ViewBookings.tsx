@@ -425,7 +425,7 @@ const ViewBookings: React.FC = () => {
 
       setSelectedPaymentStatusInput(updatedPaymentStatus);
       setSelectedStatusInput(updatedStatus);
-      toast.success("Booking updated successfully!");
+      toast.success("Appointments updated successfully!");
       closeBookingEditModal();
     } catch (error) {
       console.error("Failed to update selected booking details:", error);
@@ -1247,13 +1247,13 @@ const ViewBookings: React.FC = () => {
         </div>
       )}
 
-      {/* SaaS Booking Edit Modal */}
+      {/* SaaS Appointments Edit Modal */}
       {bookingToEdit && (
         <div style={styles.saeModalOverlay} onClick={closeBookingEditModal}>
           <div style={styles.saeModalContent} onClick={e => e.stopPropagation()}>
             <div style={styles.saeModalHeader}>
               <div>
-                <h3 style={styles.saeModalTitle}>Edit Booking</h3>
+                <h3 style={styles.saeModalTitle}>Edit Appointments</h3>
                 <p style={styles.saeModalSubtitle}>ID: #{appointmentsById[bookingToEdit.id]?.appointment_id || bookingToEdit.id}</p>
               </div>
             </div>
