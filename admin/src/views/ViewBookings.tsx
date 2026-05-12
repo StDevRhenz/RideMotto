@@ -35,7 +35,7 @@ import {
   safeParseISO,
 } from "@/utils/Helpers";
 import Default from "@/assets/default.jpg";
-import DataPoller from '@/components/DataPoller';
+// import DataPoller from '@/components/DataPoller';
 import { 
   Search, 
   Plus, 
@@ -44,7 +44,8 @@ import {
   User as UserIcon, 
   Package, 
   CalendarDays,
-  AlertCircle
+  AlertCircle,
+  CheckCircle
 } from 'lucide-react';
 
 /* ─────────────────────────────────────────────
@@ -130,6 +131,7 @@ const ViewBookings: React.FC = () => {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "bulk-delete" | "update" | "confirm-all" | null>(null);
   const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmProcessing, setConfirmProcessing] = useState(false);
   const [confirmAllTargetIds, setConfirmAllTargetIds] = useState<number[]>([]);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [deleteTargetIds, setDeleteTargetIds] = useState<number[]>([]);
@@ -184,7 +186,7 @@ const ViewBookings: React.FC = () => {
 
         scheduleDate.setHours(0, 0, 0, 0);
         const status = String(appointment.status || "").trim();
-        if (["Completed", "Cancelled", "Missed"].includes(status)) return false;
+        if (["Completed", "Cancelled", "Missed", "Confirmed", "Ongoing"].includes(status)) return false;
 
         return isBefore(scheduleDate, todayMid);
       });
@@ -288,7 +290,7 @@ const ViewBookings: React.FC = () => {
     }
   }, []);
 
-  const fetchBackground = useCallback(() => loadBookings(true), [loadBookings]);
+  // const fetchBackground = useCallback(() => loadBookings(true), [loadBookings]);
 
   useEffect(() => {
     void loadBookings();
@@ -421,7 +423,7 @@ const ViewBookings: React.FC = () => {
           : prev
       ));
 
-      await loadBookings(true);
+      // await loadBookings(true);
 
       setSelectedPaymentStatusInput(updatedPaymentStatus);
       setSelectedStatusInput(updatedStatus);
@@ -665,60 +667,69 @@ const ViewBookings: React.FC = () => {
   };
 
   const handleConfirmYes = async (): Promise<void> => {
-    setShowConfirmModal(false);
-    if (confirmAction === "save") {
-      await doSaveUnavailable();
-    } else if (confirmAction === "confirm-all") {
-      const targetIds = [...confirmAllTargetIds];
-      try {
-        await Promise.all(targetIds.map((id) => updateAppointment({
-          appointment_id: id,
-          status: "Confirmed",
-        })));
-        setBookings((prev) => prev.map((item) => (
-          targetIds.includes(item.id) ? { ...item, status: "Confirmed" } : item
-        )));
-        setAppointmentsById((prev) => {
-          const next = { ...prev };
-          for (const id of targetIds) {
-            const existing = next[id];
-            if (existing) next[id] = { ...existing, status: "Confirmed" };
-          }
-          return next;
+    if (confirmProcessing) return;
+
+    setConfirmProcessing(true);
+    try {
+      if (confirmAction === "save") {
+        await doSaveUnavailable();
+      } else if (confirmAction === "confirm-all") {
+        const targetIds = [...confirmAllTargetIds];
+        try {
+          await Promise.all(targetIds.map((id) => updateAppointment({
+            appointment_id: id,
+            status: "Confirmed",
+          })));
+          setBookings((prev) => prev.map((item) => (
+            targetIds.includes(item.id) ? { ...item, status: "Confirmed" } : item
+          )));
+          setAppointmentsById((prev) => {
+            const next = { ...prev };
+            for (const id of targetIds) {
+              const existing = next[id];
+              if (existing) next[id] = { ...existing, status: "Confirmed" };
+            }
+            return next;
+          });
+          toast.success("Pending bookings confirmed.");
+        } catch (error) {
+          console.error("Failed to confirm pending bookings:", error);
+          toast.error("Failed to confirm pending bookings.");
+        }
+      } else if (confirmAction === "delete" && deleteTargetId !== null) {
+        await doDeleteFromModal(deleteTargetId, () => {
+          setUnavailableInfoModal(null);
+          setEditingEntry(null);
         });
-        toast.success("Pending bookings confirmed.");
-      } catch (error) {
-        console.error("Failed to confirm pending bookings:", error);
-        toast.error("Failed to confirm pending bookings.");
+        toast.success("Successfully removed!");
+      } else if (confirmAction === "bulk-delete" && deleteTargetIds.length > 0) {
+        try {
+          await Promise.all(deleteTargetIds.map((id) => deleteUnavailableDate(id)));
+          await loadUnavailableDates();
+          setSelectedUpcomingIds([]);
+          toast.success("Selected events deleted successfully.");
+        } catch (error) {
+          console.error("Failed to delete selected upcoming events:", error);
+          toast.error("Failed to delete selected events.");
+        }
+      } else if (confirmAction === "update" && editingEntry) {
+        await doUpdateFromModal(editingEntry, editReason, () => {
+          setUnavailableInfoModal(null);
+          setEditingEntry(null);
+        });
+        toast.success("Reason updated successfully.");
       }
-    } else if (confirmAction === "delete" && deleteTargetId !== null) {
-      await doDeleteFromModal(deleteTargetId, () => {
-        setUnavailableInfoModal(null);
-        setEditingEntry(null);
-      });
-      toast.success("Successfully removed!");
-    } else if (confirmAction === "bulk-delete" && deleteTargetIds.length > 0) {
-      try {
-        await Promise.all(deleteTargetIds.map((id) => deleteUnavailableDate(id)));
-        await loadUnavailableDates();
-        setSelectedUpcomingIds([]);
-        toast.success("Selected events deleted successfully.");
-      } catch (error) {
-        console.error("Failed to delete selected upcoming events:", error);
-        toast.error("Failed to delete selected events.");
-      }
-    } else if (confirmAction === "update" && editingEntry) {
-      await doUpdateFromModal(editingEntry, editReason, () => {
-        setUnavailableInfoModal(null);
-        setEditingEntry(null);
-      });
-      toast.success("Reason updated successfully.");
+
+      setShowConfirmModal(false);
+      setConfirmAllTargetIds([]);
+      setConfirmAction(null);
+    } finally {
+      setConfirmProcessing(false);
     }
-    setConfirmAllTargetIds([]);
-    setConfirmAction(null);
   };
 
   const handleConfirmNo = (): void => {
+    if (confirmProcessing) return;
     setShowConfirmModal(false);
     setConfirmAllTargetIds([]);
     setConfirmAction(null);
@@ -789,9 +800,21 @@ const ViewBookings: React.FC = () => {
     return !isBefore(rangeEnd, todayMid);
   }).length;
 
+  const isDeleteConfirmAction = confirmAction === "delete" || confirmAction === "bulk-delete";
+  const isConfirmAllAction = confirmAction === "confirm-all";
+  const ConfirmModalIcon = isConfirmAllAction ? CheckCircle : AlertCircle;
+  const confirmModalColor = isDeleteConfirmAction ? "#EF4444" : isConfirmAllAction ? "#16A34A" : "#2563EB";
+  const confirmModalIconBg = isDeleteConfirmAction ? "#FEF2F2" : isConfirmAllAction ? "#F0FDF4" : "#EFF6FF";
+  const confirmModalTitle = isConfirmAllAction ? "Confirm shown bookings?" : "Are you sure?";
+  const confirmButtonText = confirmProcessing
+    ? "Processing..."
+    : isConfirmAllAction
+      ? "Confirm All"
+      : "Confirm";
+
   return (
     <div style={styles.container}>
-      <DataPoller onPoll={fetchBackground} interval={30000} />
+      {/* <DataPoller onPoll={fetchBackground} interval={30000} /> */}
 
       {/* ── UNIFORM Filter Card ── */}
       <div style={styles.filterCard}>
@@ -1453,11 +1476,16 @@ const ViewBookings: React.FC = () => {
         <div style={styles.saeModalOverlay} onClick={handleConfirmNo}>
           <div style={styles.saeModalContentSmall} onClick={e => e.stopPropagation()}>
             <div style={{ padding: '24px', textAlign: 'center' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#FEF2F2', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}><AlertCircle size={24} style={{ color: '#EF4444' }} /></div>
-              <h3 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700 }}>Are you sure?</h3>
+              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: confirmModalIconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                <ConfirmModalIcon size={24} style={{ color: confirmModalColor }} />
+              </div>
+              <h3 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700 }}>{confirmModalTitle}</h3>
               <p style={{ margin: 0, fontSize: '14px', color: '#64748B', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{confirmMessage}</p>
             </div>
-            <div style={styles.saeModalFooter}><button style={styles.saeCancelBtn} onClick={handleConfirmNo}>Cancel</button><button style={{ ...styles.saeSubmitBtn, backgroundColor: (confirmAction?.includes('delete')) ? '#EF4444' : '#2563EB' }} onClick={handleConfirmYes}>Confirm</button></div>
+            <div style={styles.saeModalFooter}>
+              <button style={{ ...styles.saeCancelBtn, opacity: confirmProcessing ? 0.6 : 1 }} onClick={handleConfirmNo} disabled={confirmProcessing}>Cancel</button>
+              <button style={{ ...styles.saeSubmitBtn, backgroundColor: confirmModalColor, opacity: confirmProcessing ? 0.75 : 1 }} onClick={handleConfirmYes} disabled={confirmProcessing}>{confirmButtonText}</button>
+            </div>
           </div>
         </div>
       )}
