@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   format,
@@ -104,7 +103,6 @@ const ViewBookings: React.FC = () => {
   const [bookingPage, setBookingPage] = useState(0);
   const [udPage, setUdPage] = useState(0);
   
-  const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
   const [selectedMechanicIdInput, setSelectedMechanicIdInput] = useState("");
   const [selectedPaymentStatusInput, setSelectedPaymentStatusInput] = useState("");
   const [selectedStatusInput, setSelectedStatusInput] = useState("");
@@ -114,10 +112,7 @@ const ViewBookings: React.FC = () => {
   const [showRowScheduleCalendar, setShowRowScheduleCalendar] = useState(false);
   const [rowScheduleCalendarMonth, setRowScheduleCalendarMonth] = useState(new Date());
   const [selectedRowSaving, setSelectedRowSaving] = useState(false);
-
-  const selectedBooking = useMemo(() => 
-    selectedBookingId != null ? bookings.find((item) => item.id === selectedBookingId) ?? null : null,
-  [selectedBookingId, bookings]);
+  const [hoveredBookingId, setHoveredBookingId] = useState<number | null>(null);
 
   const resolveMechanicName = useCallback((mechanicId?: number | null): string => {
     if (mechanicId == null) return "Unassigned";
@@ -338,7 +333,7 @@ const ViewBookings: React.FC = () => {
   }, [showBookingFilterPopover]);
 
   useEffect(() => {
-    if (selectedBookingId == null) {
+    if (bookingToEdit == null) {
       setSelectedMechanicIdInput("");
       setSelectedPaymentStatusInput("");
       setSelectedStatusInput("");
@@ -349,23 +344,22 @@ const ViewBookings: React.FC = () => {
       return;
     }
 
-    const selectedRow = bookings.find((item) => item.id === selectedBookingId);
-    const selectedAppointment = selectedRow ? appointmentsById[selectedRow.id] : undefined;
+    const selectedAppointment = appointmentsById[bookingToEdit.id];
 
     setSelectedMechanicIdInput(selectedAppointment?.mechanic_id != null ? String(selectedAppointment.mechanic_id) : "");
     setSelectedPaymentStatusInput((selectedAppointment?.payment_status || "unpaid").toLowerCase());
-    setSelectedStatusInput(selectedRow?.status || "Pending");
+    setSelectedStatusInput(bookingToEdit?.status || "Pending");
     setSelectedScheduleDateInput(
-      formatDateForInput(selectedAppointment?.schedule_date || selectedRow?.date || "")
+      formatDateForInput(selectedAppointment?.schedule_date || bookingToEdit?.date || "")
     );
     setSelectedScheduleTimeInput(selectedAppointment?.schedule_time || "");
-    const initialDate = safeParseISO(selectedAppointment?.schedule_date || selectedRow?.date || "");
+    const initialDate = safeParseISO(selectedAppointment?.schedule_date || bookingToEdit?.date || "");
     setRowScheduleCalendarMonth(initialDate ?? new Date());
     setShowRowScheduleCalendar(false);
-  }, [selectedBookingId, bookings, appointmentsById]);
+  }, [bookingToEdit, appointmentsById]);
 
   const saveSelectedRowDetails = async (): Promise<void> => {
-    if (!selectedBooking) return;
+    if (!bookingToEdit) return;
     setSelectedRowSaving(true);
     try {
       const requestedMechanicId = selectedMechanicIdInput ? Number(selectedMechanicIdInput) : null;
@@ -375,7 +369,7 @@ const ViewBookings: React.FC = () => {
           : selectedStatusInput;
 
       const result = await updateAppointment({
-        appointment_id: selectedBooking.id,
+        appointment_id: bookingToEdit.id,
         mechanic_id: requestedMechanicId,
         status: statusToSave,
         schedule_date: selectedScheduleDateInput || undefined,
@@ -391,7 +385,7 @@ const ViewBookings: React.FC = () => {
       const updatedPaymentStatus = String(result?.payment_status ?? selectedPaymentStatusInput ?? "unpaid").trim().toLowerCase();
 
       setBookings((prev) => prev.map((item) => (
-        item.id === selectedBooking.id
+        item.id === bookingToEdit.id
           ? {
             ...item,
             mechanic: updatedMechanicLabel,
@@ -403,12 +397,12 @@ const ViewBookings: React.FC = () => {
       )));
 
       setAppointmentsById((prev) => {
-        const existing = prev[selectedBooking.id];
+        const existing = prev[bookingToEdit.id];
         return {
           ...prev,
-          [selectedBooking.id]: {
+          [bookingToEdit.id]: {
             ...(existing ?? {
-              appointment_id: selectedBooking.id,
+              appointment_id: bookingToEdit.id,
               services: [],
             }),
             mechanic_id: updatedMechanicId,
@@ -423,7 +417,7 @@ const ViewBookings: React.FC = () => {
       setSelectedPaymentStatusInput(updatedPaymentStatus);
       setSelectedStatusInput(updatedStatus);
       toast.success("Booking updated successfully!");
-      setSelectedBookingId(null);
+      closeBookingEditModal();
     } catch (error) {
       console.error("Failed to update selected booking details:", error);
       toast.error("Failed to update payment/status.");
@@ -913,10 +907,9 @@ const ViewBookings: React.FC = () => {
               ) : (
                 pagedBookings.map((booking) => {
                   const appointment = appointmentsById[booking.id];
-                  const isEditing = selectedBookingId === booking.id;
-                  const currentStatus = isEditing ? selectedStatusInput : (booking.status || "Pending");
+                  const currentStatus = booking.status || "Pending";
                   const statusStyle = getStatusStyle(currentStatus);
-                  const payStyle = getPaymentStatusStyle(isEditing ? selectedPaymentStatusInput : (appointment?.payment_status || "unpaid"));
+                  const payStyle = getPaymentStatusStyle(appointment?.payment_status || "unpaid");
                   
                   const customerImage = appointment?.customer_id ? getImageUrl(usersById[appointment.customer_id]?.image_url) : null;
                   const customerImageSrc = customerImage || Default;
@@ -926,9 +919,12 @@ const ViewBookings: React.FC = () => {
                       key={booking.id} 
                       style={{
                         ...styles.tableRow,
-                        backgroundColor: isEditing ? '#F0F9FF' : 'transparent'
+                        backgroundColor: hoveredBookingId === booking.id ? '#F8FAFC' : 'transparent',
+                        cursor: 'pointer'
                       }}
-                      onClick={() => setSelectedBookingId(booking.id)}
+                      onClick={() => openBookingEditModal(booking)}
+                      onMouseEnter={() => setHoveredBookingId(booking.id)}
+                      onMouseLeave={() => setHoveredBookingId(null)}
                     >
                       <td style={styles.td}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -938,144 +934,29 @@ const ViewBookings: React.FC = () => {
                       </td>
                       <td style={styles.tdDesc}>{booking.service}</td>
                       <td style={styles.td}>
-                        {isEditing ? (
-                          <select 
-                            style={styles.tableSelect}
-                            value={selectedMechanicIdInput}
-                            onChange={e => setSelectedMechanicIdInput(e.target.value)}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <option value="">Unassigned</option>
-                            {mechanics.map(m => <option key={m.user_id} value={m.user_id}>{m.firstname} {m.lastname}</option>)}
-                          </select>
-                        ) : (
-                          <span style={styles.categoryBadge}>{booking.mechanic}</span>
-                        )}
-                      </td>
-                      <td style={{ ...styles.td, position: 'relative' }}>
-                        {isEditing ? (
-                          <>
-                            <button 
-                              style={styles.tableDateBtn}
-                              onClick={e => { e.stopPropagation(); setShowRowScheduleCalendar(!showRowScheduleCalendar); }}
-                            >
-                              {selectedScheduleDateInput ? formatDateLabel(selectedScheduleDateInput) : "Select date"}
-                            </button>
-                            {showRowScheduleCalendar && (
-                              <div onClick={e => e.stopPropagation()} style={styles.rowCalendarPopover}>
-                                <div style={styles.rowCalendarHeader}>
-                                  <button onClick={goToPrevRowMonth} style={styles.rowCalNavBtn}>Prev</button>
-                                  <span style={{ fontSize: "11px", fontWeight: 700 }}>{format(rowScheduleCalendarMonth, "MMMM yyyy")}</span>
-                                  <button onClick={goToNextRowMonth} style={styles.rowCalNavBtn}>Next</button>
-                                </div>
-                                <div style={styles.rowCalGridHeaders}>
-                                  {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} style={styles.rowCalTh}>{d}</div>)}
-                                </div>
-                                <div style={styles.rowCalGrid}>
-                                  {Array.from({ length: rowLeadingEmpties }).map((_, i) => <div key={i} />)}
-                                  {rowDaysInMonth.map(day => {
-                                    const isBlocked = isUnavailableDay(day);
-                                    const isSel = format(day, "yyyy-MM-dd") === selectedScheduleDateInput;
-                                    const isTod = isToday(day);
-                                    const isPast = isBefore(day, startOfMonth(new Date()));
-                                    
-                                    let bg = "transparent", fg = "#1e293b", border = "1.5px solid transparent";
-                                    
-                                    if (isBlocked) { 
-                                      bg = "#fee2e2"; fg = "#991b1b"; border = "1.5px solid #fca5a5"; 
-                                    } else if (isPast) { 
-                                      fg = "#cbd5e1"; 
-                                    } else if (isSel) { 
-                                      bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A"; 
-                                    } else if (isTod) {
-                                      border = "1.5px solid #2F398A"; fg = "#2F398A";
-                                    }
-
-                                    return (
-                                      <div 
-                                        key={day.toISOString()} 
-                                        style={{ ...styles.rowCalDay, backgroundColor: bg, color: fg, border }} 
-                                        onClick={() => !isPast && !isBlocked && (setSelectedScheduleDateInput(format(day, "yyyy-MM-dd")), setShowRowScheduleCalendar(false))}
-                                      >
-                                        {format(day, "d")}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <span style={{ fontSize: '13px' }}>{formatDateLabel(booking.date)}</span>
-                        )}
+                        <span style={styles.categoryBadge}>{booking.mechanic}</span>
                       </td>
                       <td style={styles.td}>
-                        {isEditing ? (
-                          <input 
-                            type="time" 
-                            style={styles.tableInput}
-                            value={selectedScheduleTimeInput}
-                            onChange={e => setSelectedScheduleTimeInput(e.target.value)}
-                            onClick={e => e.stopPropagation()}
-                          />
-                        ) : (
-                          <span style={{ fontSize: '13px' }}>{appointment?.schedule_time || '—'}</span>
-                        )}
+                        <span style={{ fontSize: '13px' }}>{formatDateLabel(booking.date)}</span>
+                      </td>
+                      <td style={styles.td}>
+                        <span style={{ fontSize: '13px' }}>{appointment?.schedule_time || '—'}</span>
                       </td>
                       <td style={styles.tdPrice}>₱{Number(booking.amount).toLocaleString()}</td>
                       <td style={styles.td}>
-                        {isEditing ? (
-                          <select 
-                            style={styles.tableSelect}
-                            value={selectedPaymentStatusInput}
-                            onChange={e => { setSelectedPaymentStatusInput(e.target.value); if (e.target.value === "paid" && selectedStatusInput === "Pending") setSelectedStatusInput("Confirmed"); }}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <option value="unpaid">Unpaid</option>
-                            <option value="paid">Paid</option>
-                          </select>
-                        ) : (
-                          <span style={{ ...styles.statusBadge, backgroundColor: payStyle.bg, color: payStyle.color }}>
-                            {appointment?.payment_status || "unpaid"}
-                          </span>
-                        )}
+                        <span style={{ ...styles.statusBadge, backgroundColor: payStyle.bg, color: payStyle.color }}>
+                          {appointment?.payment_status || "unpaid"}
+                        </span>
                       </td>
                       <td style={styles.td}>
-                        {isEditing ? (
-                          <select 
-                            style={styles.tableSelect}
-                            value={selectedStatusInput}
-                            onChange={e => setSelectedStatusInput(e.target.value)}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            <option value="Pending">Pending</option>
-                            <option value="Confirmed">Confirmed</option>
-                            <option value="Ongoing">Ongoing</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
-                            <option value="Missed">Missed</option>
-                          </select>
-                        ) : (
-                          <span style={{ ...styles.statusBadge, backgroundColor: statusStyle.bg, color: statusStyle.color }}>
-                            {booking.status}
-                          </span>
-                        )}
+                        <span style={{ ...styles.statusBadge, backgroundColor: statusStyle.bg, color: statusStyle.color }}>
+                          {booking.status}
+                        </span>
                       </td>
                       <td style={styles.td}>
-                        {isEditing ? (
-                          <div style={{ display: 'flex', gap: '6px' }}>
-                            <button style={styles.submitBtnSmall} onClick={e => { e.stopPropagation(); saveSelectedRowDetails(); }} disabled={selectedRowSaving}>
-                              {selectedRowSaving ? '...' : <Check size={14} />}
-                            </button>
-                            <button style={styles.cancelBtnSmall} onClick={e => { e.stopPropagation(); setSelectedBookingId(null); }}>
-                              <X size={14} />
-                            </button>
-                          </div>
-                        ) : (
-                          <button style={styles.viewBtn} onClick={e => { e.stopPropagation(); openBookingEditModal(booking); }}>
-                            View
-                          </button>
-                        )}
+                        <button style={styles.viewBtn} onClick={e => { e.stopPropagation(); openBookingEditModal(booking); }}>
+                          Edit
+                        </button>
                       </td>
                     </tr>
                   );
@@ -1316,16 +1197,15 @@ const ViewBookings: React.FC = () => {
         </div>
       )}
 
-      {/* SaaS Booking Details Modal */}
+      {/* SaaS Booking Edit Modal */}
       {bookingToEdit && (
         <div style={styles.saeModalOverlay} onClick={closeBookingEditModal}>
           <div style={styles.saeModalContent} onClick={e => e.stopPropagation()}>
             <div style={styles.saeModalHeader}>
               <div>
-                <h3 style={styles.saeModalTitle}>Booking Details</h3>
+                <h3 style={styles.saeModalTitle}>Edit Booking</h3>
                 <p style={styles.saeModalSubtitle}>ID: #{appointmentsById[bookingToEdit.id]?.appointment_id || bookingToEdit.id}</p>
               </div>
-              {/* <button style={styles.saeCloseBtn} onClick={closeBookingEditModal}><X size={20} /></button> */}
             </div>
             <div style={styles.saeModalBody}>
               <div style={styles.saeModalGrid}>
@@ -1335,15 +1215,58 @@ const ViewBookings: React.FC = () => {
                 </div>
                 <div style={styles.saeDetailSection}>
                   <label style={styles.saeLabel}>Mechanic</label>
-                  <div style={styles.saeDetailValueContainer}><Wrench size={16} style={styles.saeDetailIcon} /><span style={styles.saeDetailValue}>{bookingToEdit.mechanic}</span></div>
+                  <select 
+                    style={styles.saeInput}
+                    value={selectedMechanicIdInput}
+                    onChange={e => setSelectedMechanicIdInput(e.target.value)}
+                  >
+                    <option value="">Unassigned</option>
+                    {mechanics.map(m => <option key={m.user_id} value={m.user_id}>{m.firstname} {m.lastname}</option>)}
+                  </select>
                 </div>
                 <div style={styles.saeDetailSection}>
-                  <label style={styles.saeLabel}>Date & Time</label>
-                  <div style={styles.saeDetailValueContainer}><Calendar size={16} style={styles.saeDetailIcon} /><span style={styles.saeDetailValue}>{formatDateLabel(appointmentsById[bookingToEdit.id]?.schedule_date || bookingToEdit.date)} at {appointmentsById[bookingToEdit.id]?.schedule_time || '—'}</span></div>
+                  <label style={styles.saeLabel}>Date</label>
+                  <input 
+                    type="date" 
+                    style={styles.saeInput}
+                    value={selectedScheduleDateInput}
+                    onChange={e => setSelectedScheduleDateInput(e.target.value)}
+                  />
                 </div>
                 <div style={styles.saeDetailSection}>
-                  <label style={styles.saeLabel}>Payment</label>
-                  <div style={styles.saeDetailValueContainer}><CircleDollarSign size={16} style={styles.saeDetailIcon} /><span style={styles.saeDetailValue}>{appointmentsById[bookingToEdit.id]?.payment_method || '—'}</span></div>
+                  <label style={styles.saeLabel}>Time</label>
+                  <input 
+                    type="time" 
+                    style={styles.saeInput}
+                    value={selectedScheduleTimeInput}
+                    onChange={e => setSelectedScheduleTimeInput(e.target.value)}
+                  />
+                </div>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Payment Status</label>
+                  <select 
+                    style={styles.saeInput}
+                    value={selectedPaymentStatusInput}
+                    onChange={e => { setSelectedPaymentStatusInput(e.target.value); if (e.target.value === "paid" && selectedStatusInput === "Pending") setSelectedStatusInput("Confirmed"); }}
+                  >
+                    <option value="unpaid">Unpaid</option>
+                    <option value="paid">Paid</option>
+                  </select>
+                </div>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Status</label>
+                  <select 
+                    style={styles.saeInput}
+                    value={selectedStatusInput}
+                    onChange={e => setSelectedStatusInput(e.target.value)}
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Missed">Missed</option>
+                  </select>
                 </div>
               </div>
               <div style={styles.saeDetailSection}>
@@ -1356,7 +1279,12 @@ const ViewBookings: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div style={styles.saeModalFooter}><button style={styles.saeSubmitBtn} onClick={closeBookingEditModal}>Close</button></div>
+            <div style={styles.saeModalFooter}>
+              <button style={styles.saeCancelBtn} onClick={closeBookingEditModal}>Cancel</button>
+              <button style={styles.saeSubmitBtn} onClick={() => { saveSelectedRowDetails(); closeBookingEditModal(); }} disabled={selectedRowSaving}>
+                {selectedRowSaving ? '...' : 'Save'}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -47,6 +47,7 @@ const ViewProducts: React.FC = () => {
     order: 'asc' | 'desc';
   }>({ field: 'product_id', order: 'asc' });
   const [currentPage, setCurrentPage] = useState(0);
+  const [hoveredProductId, setHoveredProductId] = useState<number | null>(null);
   
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -404,7 +405,16 @@ const ViewProducts: React.FC = () => {
                 <tr><td colSpan={8} style={styles.loadingCell}>No products found.</td></tr>
               ) : (
                 pagedProducts.map(p => (
-                  <tr key={p.product_id} style={styles.tableRow}>
+                  <tr 
+                    key={p.product_id} 
+                    style={{
+                      ...styles.tableRow,
+                      backgroundColor: hoveredProductId === p.product_id ? '#F8FAFC' : 'transparent',
+                    }}
+                    onClick={() => openEditModal(p)}
+                    onMouseEnter={() => setHoveredProductId(p.product_id)}
+                    onMouseLeave={() => setHoveredProductId(null)}
+                  >
                     <td style={styles.tdId}>#{p.product_id}</td>
                     <td style={styles.td}>
                       <div style={styles.imgContainer}>

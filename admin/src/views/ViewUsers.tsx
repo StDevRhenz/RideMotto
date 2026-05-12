@@ -119,6 +119,7 @@ const ViewUsers: React.FC = () => {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
+  const [hoveredUserId, setHoveredUserId] = useState<number | null>(null);
 
   const handleRoleChange = async (user: User, newRole: string) => {
     try {
@@ -442,7 +443,16 @@ const ViewUsers: React.FC = () => {
                 </tr>
               ) : (
                 filteredUsers.map((user) => (
-                  <tr key={user.user_id} style={styles.tableRow}>
+                  <tr 
+                    key={user.user_id} 
+                    style={{
+                      ...styles.tableRow,
+                      backgroundColor: hoveredUserId === user.user_id ? '#F8FAFC' : 'transparent',
+                    }}
+                    onClick={() => openManage(user)}
+                    onMouseEnter={() => setHoveredUserId(user.user_id)}
+                    onMouseLeave={() => setHoveredUserId(null)}
+                  >
                     <td style={styles.td}>
                       <div style={styles.userInfo}>
                         <div style={styles.avatar}>
@@ -911,6 +921,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   tableRow: {
     transition: 'background-color 0.2s',
+    cursor: 'pointer',
   },
   td: {
     padding: '16px 24px',

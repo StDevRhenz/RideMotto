@@ -47,6 +47,7 @@ const ViewServices: React.FC = () => {
     order: 'asc' | 'desc';
   }>({ field: 'service_id', order: 'asc' });
   const [currentPage, setCurrentPage] = useState(0);
+  const [hoveredServiceId, setHoveredServiceId] = useState<number | null>(null);
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -382,7 +383,16 @@ const ViewServices: React.FC = () => {
                 <tr><td colSpan={7} style={styles.loadingCell}>No services found.</td></tr>
               ) : (
                 pagedServices.map((s, idx) => (
-                  <tr key={s.service_id ?? idx} style={styles.tableRow}>
+                  <tr 
+                    key={s.service_id ?? idx} 
+                    style={{
+                      ...styles.tableRow,
+                      backgroundColor: hoveredServiceId === s.service_id ? '#F8FAFC' : 'transparent',
+                    }}
+                    onClick={() => openEditModal(s)}
+                    onMouseEnter={() => setHoveredServiceId(s.service_id ?? null)}
+                    onMouseLeave={() => setHoveredServiceId(null)}
+                  >
                     <td style={styles.tdId}>#{s.service_id ?? idx + 1}</td>
                     <td style={styles.td}>
                       <div style={styles.imgContainer}>
