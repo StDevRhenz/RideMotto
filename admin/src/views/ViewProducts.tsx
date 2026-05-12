@@ -392,6 +392,7 @@ const ViewProducts: React.FC = () => {
                 <th style={styles.th}>Description</th>
                 <th style={styles.th}>Price</th>
                 <th style={styles.th}>Category</th>
+                <th style={styles.th}>Qty</th>
                 <th style={styles.th}>Status</th>
                 <th style={styles.th}>Action</th>
               </tr>
@@ -420,6 +421,13 @@ const ViewProducts: React.FC = () => {
                     <td style={styles.td}>
                       <span style={styles.categoryBadge}>{p.category}</span>
                     </td>
+                    <td style={{
+                      ...styles.tdQty,
+                      color: (p.quantity ?? 0) < 5 ? '#b91c1c' : (p.quantity ?? 0) <= 10 ? '#d97706' : '#475569',
+                      fontWeight: (p.quantity ?? 0) <= 10 ? 700 : 600
+                    }}>
+                      {p.quantity ?? 0}
+                    </td>
                     <td style={styles.td}>
                       <div style={{
                         ...styles.statusBadge,
@@ -432,7 +440,7 @@ const ViewProducts: React.FC = () => {
                     </td>
                     <td style={styles.td}>
                       <button style={styles.viewBtn} onClick={() => openEditModal(p)}>
-                        View
+                        edit
                       </button>
                     </td>
                   </tr>
@@ -498,7 +506,7 @@ const ViewProducts: React.FC = () => {
                 <h3 style={styles.modalTitle}>{modalMode === 'create' ? 'Add New Product' : 'Edit Product'}</h3>
                 <p style={styles.modalSubtitle}>Fill in the details below.</p>
               </div>
-              <button style={styles.closeBtn} onClick={closeModal}><X size={20} /></button>
+              {/* <button style={styles.closeBtn} onClick={closeModal}><X size={20} /></button> */}
             </div>
 
             <div style={styles.modalBody}>
@@ -817,6 +825,12 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '14px',
     fontWeight: 700,
     color: '#1e293b',
+  },
+  tdQty: {
+    padding: '16px',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: '#475569',
   },
   imgContainer: {
     width: '40px',

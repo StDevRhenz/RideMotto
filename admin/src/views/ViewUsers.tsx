@@ -428,7 +428,7 @@ const ViewUsers: React.FC = () => {
                 <th style={styles.th}>Role</th>
                 <th style={styles.th}>Availability</th>
                 <th style={styles.th}>Joined Date</th>
-                <th style={{ ...styles.th, textAlign: 'right' }}>Action</th>
+                <th style={styles.th}>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -503,12 +503,12 @@ const ViewUsers: React.FC = () => {
                       )}
                     </td>
                     <td style={styles.textCell}>{formatDate(user.created_at)}</td>
-                    <td style={{ ...styles.td, textAlign: 'right' }}>
+                    <td style={styles.td}>
                       <button 
                         onClick={() => openManage(user)}
                         style={styles.actionButton}
                       >
-                        {/* <MoreVertical size={18} /> */} View 
+                        {/* <MoreVertical size={18} /> */} edit 
                       </button>
                     </td>
                   </tr>
@@ -902,9 +902,11 @@ const styles: Record<string, React.CSSProperties> = {
   },
   th: {
     padding: '16px 24px',
-    fontSize: '14px',
+    fontSize: '13px',
     fontWeight: 600,
     color: '#64748B',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
     borderBottom: '1px solid #F1F5F9',
   },
   tableRow: {

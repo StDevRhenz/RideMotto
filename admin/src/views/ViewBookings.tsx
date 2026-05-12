@@ -1325,7 +1325,7 @@ const ViewBookings: React.FC = () => {
                 <h3 style={styles.saeModalTitle}>Booking Details</h3>
                 <p style={styles.saeModalSubtitle}>ID: #{appointmentsById[bookingToEdit.id]?.appointment_id || bookingToEdit.id}</p>
               </div>
-              <button style={styles.saeCloseBtn} onClick={closeBookingEditModal}><X size={20} /></button>
+              {/* <button style={styles.saeCloseBtn} onClick={closeBookingEditModal}><X size={20} /></button> */}
             </div>
             <div style={styles.saeModalBody}>
               <div style={styles.saeModalGrid}>

@@ -408,7 +408,7 @@ const ViewServices: React.FC = () => {
                     </td>
                     <td style={styles.td}>
                         <button style={styles.actionBtn} onClick={() => openEditModal(s)}>
-                          view
+                          edit
                         </button> 
                     </td>
                   </tr>
@@ -474,7 +474,7 @@ const ViewServices: React.FC = () => {
                 <h3 style={styles.modalTitle}>{modalMode === 'create' ? 'Add New Service' : 'Edit Service'}</h3>
                 <p style={styles.modalSubtitle}>Fill in the details below.</p>
               </div>
-              <button style={styles.closeBtn} onClick={closeModal}><X size={20} /></button>
+              {/* <button style={styles.closeBtn} onClick={closeModal}><X size={20} /></button> */}
             </div>
 
             <div style={styles.modalBody}>
