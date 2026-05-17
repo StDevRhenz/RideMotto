@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import type { AppRoutes } from "@/types/navigationTypes";
 import useAppNavigate from "@/hooks/useAppNavigate";
 import ProfileModal from "@/components/ProfileModal"
+import { getImageUrl } from "@/utils/Helpers";
 
 const pageTitles: Record<AppRoutes, { title: string; subtitle: string }> = {
   '/dashboard': { title: 'Dashboard',    subtitle: 'Manage your motorcycle service business' },
@@ -30,6 +31,7 @@ const TopBar: React.FC = () => {
 
   const currentPage = pageTitles[location.pathname as AppRoutes]
   const initial = user ? user.firstname.charAt(0).toUpperCase() : "?"
+  const profileImage = user?.image_url ? getImageUrl(user.image_url) : ""
 
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
@@ -137,7 +139,15 @@ const TopBar: React.FC = () => {
               boxShadow: "0 8px 18px rgba(47, 57, 138, 0.25)",
             }}
           >
-            {initial}
+            {profileImage ? (
+              <img
+                src={profileImage}
+                alt=""
+                style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
+              />
+            ) : (
+              initial
+            )}
             <span style={{
               position: "absolute",
               bottom: -3,
@@ -194,7 +204,15 @@ const TopBar: React.FC = () => {
                   fontWeight: 600,
                   flexShrink: 0,
                 }}>
-                  {initial}
+                  {profileImage ? (
+                    <img
+                      src={profileImage}
+                      alt=""
+                      style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}
+                    />
+                  ) : (
+                    initial
+                  )}
                 </div>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "#111827" }}>{user?.firstname}</div>
