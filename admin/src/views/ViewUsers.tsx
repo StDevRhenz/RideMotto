@@ -9,12 +9,11 @@ import {
   ShieldCheck, 
   Search, 
   Plus, 
-  MoreVertical,
-  X,
   Filter
 } from 'lucide-react';
 import { getImageUrl } from "@/utils/Helpers";
 import { useRef } from 'react';
+import Loading from '@/components/Loading';
 
 interface StatCardProps {
   label: string;
@@ -434,9 +433,7 @@ const ViewUsers: React.FC = () => {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={7} style={styles.emptyCell}>Loading users...</td>
-                </tr>
+                <Loading variant="table" colSpan={7} message="Loading users..." />
               ) : filteredUsers.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={styles.emptyCell}>No users found match your criteria.</td>
@@ -596,7 +593,7 @@ const ViewUsers: React.FC = () => {
             <div style={styles.modalFooter}>
               <button onClick={() => setManageModalOpen(false)} style={styles.modalCancelButton}>Cancel</button>
               <button onClick={saveManagedUser} style={styles.modalSaveButton} disabled={savingUser}>
-                {savingUser ? 'Saving...' : 'Save Changes'}
+                {savingUser ? <Loading variant="button" size="sm" message="Saving..." /> : 'Save Changes'}
               </button>
             </div>
           </div>

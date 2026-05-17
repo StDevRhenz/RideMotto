@@ -4,22 +4,18 @@ import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
-  X, 
   Upload, 
   Filter, 
-  MoreVertical, 
-  ChevronUp, 
-  ChevronDown,
   Wrench,
   Image as ImageIcon,
   CheckCircle2,
-  XCircle,
-  Package
+  XCircle
 } from 'lucide-react';
 import { getAllServices, updateService, createService } from '../services/service.Service';
 import type { Service, ISelectServiceResponse } from '@/types/services.type';
 import { getImageUrl } from "@/utils/Helpers";
 import DataPoller from '@/components/DataPoller';
+import Loading from '@/components/Loading';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -66,7 +62,7 @@ const ViewServices: React.FC = () => {
     availability: true,
     image_url: '',
   });
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -378,7 +374,7 @@ const ViewServices: React.FC = () => {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={7} style={styles.loadingCell}>Loading services...</td></tr>
+                <Loading variant="table" colSpan={7} message="Loading services..." />
               ) : pagedServices.length === 0 ? (
                 <tr><td colSpan={7} style={styles.loadingCell}>No services found.</td></tr>
               ) : (

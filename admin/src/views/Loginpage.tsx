@@ -7,6 +7,7 @@ import { authApi } from '@/config/authApi'
 import toast from 'react-hot-toast'
 import PhoneSVG from '@/assets/Phone.svg'
 import TabletSVG from '@/assets/Tablet.svg'
+import Loading from '@/components/Loading'
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate()
@@ -433,18 +434,7 @@ const LoginPage: React.FC = () => {
               }}
             >
               {isLoading ? (
-                <>
-                  <span style={{
-                    width: 18, height: 18,
-                    border: '2px solid rgba(255,255,255,0.35)',
-                    borderTopColor: '#fff',
-                    borderRadius: '50%',
-                    display: 'inline-block',
-                    animation: 'spin 0.7s linear infinite',
-                    flexShrink: 0,
-                  }} />
-                  <span>Signing in…</span>
-                </>
+                <Loading variant="button" size="sm" message="Signing in..." />
               ) : (
                 'Sign in'
               )}
@@ -670,7 +660,7 @@ const LoginPage: React.FC = () => {
                           fontWeight: 600,
                         }}
                       >
-                        {forgotLoading ? 'Sending...' : 'Send OTP'}
+                        {forgotLoading ? <Loading variant="button" size="sm" message="Sending..." /> : 'Send OTP'}
                       </button>
                     ) : forgotStep === 'verify' ? (
                       <button
@@ -689,7 +679,7 @@ const LoginPage: React.FC = () => {
                           fontWeight: 600,
                         }}
                       >
-                        {forgotLoading ? 'Verifying...' : 'Verify OTP'}
+                        {forgotLoading ? <Loading variant="button" size="sm" message="Verifying..." /> : 'Verify OTP'}
                       </button>
                     ) : (
                       <button
@@ -708,7 +698,7 @@ const LoginPage: React.FC = () => {
                           fontWeight: 600,
                         }}
                       >
-                        {forgotLoading ? 'Saving...' : 'Reset Password'}
+                        {forgotLoading ? <Loading variant="button" size="sm" message="Saving..." /> : 'Reset Password'}
                       </button>
                     )}
                   </div>

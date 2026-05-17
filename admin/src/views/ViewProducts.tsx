@@ -4,12 +4,8 @@ import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
-  X, 
   Upload, 
   Filter, 
-  MoreVertical, 
-  ChevronUp, 
-  ChevronDown,
   Package,
   Image as ImageIcon,
   CheckCircle2,
@@ -19,6 +15,7 @@ import { getAllProduct, updateProduct, createProduct } from '../services/product
 import type { IProduct, ISelectProductResponse } from '@/types/products.type';
 import { getImageUrl} from "@/utils/Helpers";
 import DataPoller from '@/components/DataPoller';
+import Loading from '@/components/Loading';
 /* ─────────────────────────────────────────────
    Helpers
 ───────────────────────────────────────────── */
@@ -68,7 +65,7 @@ const ViewProducts: React.FC = () => {
     image_url: '',
     quantity: 0,
   });
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -400,9 +397,9 @@ const ViewProducts: React.FC = () => {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} style={styles.loadingCell}>Loading products...</td></tr>
+                <Loading variant="table" colSpan={9} message="Loading products..." />
               ) : pagedProducts.length === 0 ? (
-                <tr><td colSpan={8} style={styles.loadingCell}>No products found.</td></tr>
+                <tr><td colSpan={9} style={styles.loadingCell}>No products found.</td></tr>
               ) : (
                 pagedProducts.map(p => (
                   <tr 

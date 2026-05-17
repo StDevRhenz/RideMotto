@@ -18,6 +18,7 @@ import {
   Info,
   Clock
 } from 'lucide-react';
+import Loading from '@/components/Loading';
 
 const UPLOADS_BASE = import.meta.env.VITE_UPLOADS_URL;
 const TAGUIG_CENTER: L.LatLngTuple = [14.5176, 121.0509];
@@ -83,10 +84,6 @@ const EmptyState = ({ text }: { text: string }) => (
     <Info size={24} color="#94A3B8" />
     <p>{text}</p>
   </div>
-);
-
-const SkeletonCard = () => (
-  <div style={styles.skeletonCard} />
 );
 
 const ViewGPSTracking: React.FC = () => {
@@ -254,11 +251,7 @@ const ViewGPSTracking: React.FC = () => {
             {/* List Section */}
             <div style={styles.listContainer}>
               {loading ? (
-                <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <SkeletonCard />
-                  <SkeletonCard />
-                  <SkeletonCard />
-                </div>
+                <Loading variant="section" size="md" message="Loading live tracking..." minHeight={280} />
               ) : (
                 <div style={styles.scrollArea}>
                   {/* Need Rescue */}

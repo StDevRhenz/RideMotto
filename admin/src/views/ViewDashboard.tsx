@@ -34,6 +34,7 @@ import { getRecentRescues } from '../services/trackingService';
 import DataPoller from '@/components/DataPoller';
 import { getImageUrl } from '@/utils/Helpers';
 import Default from '@/assets/default.jpg';
+import Loading from '@/components/Loading';
 
 // Register ChartJS
 ChartJS.register(
@@ -491,7 +492,7 @@ const ViewDashboard: React.FC = () => {
             </thead>
             <tbody>
               {loading && appointments.length === 0 ? (
-                <tr><td colSpan={5} style={styles.loadingCell}>Fetching recent data...</td></tr>
+                <Loading variant="table" colSpan={5} message="Loading" />
               ) : recentBookings.length === 0 ? (
                 <tr><td colSpan={5} style={styles.loadingCell}>No bookings found.</td></tr>
               ) : (
@@ -574,7 +575,7 @@ const ViewDashboard: React.FC = () => {
             </thead>
             <tbody>
               {loading && rescues.length === 0 ? (
-                <tr><td colSpan={6} style={styles.loadingCell}>Fetching rescue data...</td></tr>
+                <Loading variant="table" colSpan={6} message="Loading rescue data..." />
               ) : recentRescuesTableData.length === 0 ? (
                 <tr><td colSpan={6} style={styles.loadingCell}>No rescue records found.</td></tr>
               ) : (

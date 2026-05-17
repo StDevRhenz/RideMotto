@@ -35,6 +35,7 @@ import {
   safeParseISO,
 } from "@/utils/Helpers";
 import Default from "@/assets/default.jpg";
+import Loading from "@/components/Loading";
 // import DataPoller from '@/components/DataPoller';
 import { 
   Search, 
@@ -935,9 +936,9 @@ const ViewBookings: React.FC = () => {
             </thead>
             <tbody>
               {bookingsLoading ? (
-                <tr><td colSpan={9} style={styles.loadingCell}>Loading bookings...</td></tr>
+                <Loading variant="table" colSpan={9} message="Loading Appointments..." />
               ) : pagedBookings.length === 0 ? (
-                <tr><td colSpan={9} style={styles.loadingCell}>No bookings found.</td></tr>
+                <tr><td colSpan={9} style={styles.loadingCell}>No Appointments found.</td></tr>
               ) : (
                 pagedBookings.map((booking) => {
                   const appointment = appointmentsById[booking.id];
@@ -1060,7 +1061,7 @@ const ViewBookings: React.FC = () => {
                       {selectedUpcomingIds.length > 0 && <button onClick={askConfirmDeleteSelectedUpcoming} style={styles.bulkDeleteBtnOld}>Delete Selected ({selectedUpcomingIds.length})</button>}
                     </div>
                     <div style={{ height: "235px", overflowY: "auto" }}>
-                      {unavailableLoading && <div style={{ padding: "12px 10px", fontSize: "12px", color: "#94a3b8" }}>Loading unavailable dates...</div>}
+                      {unavailableLoading && <Loading variant="inline" size="sm" message="Loading unavailable dates..." style={{ padding: "12px 10px", color: "#94a3b8" }} />}
                       {unavailableError && <div style={{ padding: "12px 10px", fontSize: "12px", color: "#b91c1c" }}>{unavailableError}</div>}
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                         <thead>
@@ -1148,7 +1149,7 @@ const ViewBookings: React.FC = () => {
                       <input type="text" placeholder="e.g. Holiday" value={reason} onChange={e => setReason(e.target.value)} style={styles.setupInputOld} />
                     </div>
                     <div style={{ display: "flex", gap: "8px" }}>
-                      <button onClick={askConfirmSave} disabled={saving} style={styles.saveBtnOldSmall}>{saving ? "Saving..." : "Save"}</button>
+                      <button onClick={askConfirmSave} disabled={saving} style={styles.saveBtnOldSmall}>{saving ? <Loading variant="button" size="sm" message="Saving..." /> : "Save"}</button>
                       <button onClick={clearSelection} style={styles.clearBtnOldSmall}>Clear</button>
                     </div>
                   </div>
@@ -1264,7 +1265,7 @@ const ViewBookings: React.FC = () => {
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
               <button onClick={() => setShowCreateAppointmentModal(false)} style={styles.modalCancelBtnOld}>Close</button>
-              <button onClick={submitCreateAppointment} disabled={createSaving} style={styles.modalSubmitBtnOld}>{createSaving ? "Creating..." : "Create Appointment"}</button>
+              <button onClick={submitCreateAppointment} disabled={createSaving} style={styles.modalSubmitBtnOld}>{createSaving ? <Loading variant="button" size="sm" message="Creating..." /> : "Create Appointment"}</button>
             </div>
           </div>
         </div>
@@ -1402,7 +1403,7 @@ const ViewBookings: React.FC = () => {
             <div style={styles.saeModalFooter}>
               <button style={styles.saeCancelBtn} onClick={closeBookingEditModal}>Cancel</button>
               <button style={styles.saeSubmitBtn} onClick={saveSelectedRowDetails} disabled={selectedRowSaving}>
-                {selectedRowSaving ? 'Saving...' : 'Save'}
+                {selectedRowSaving ? <Loading variant="button" size="sm" message="Saving..." /> : 'Save'}
               </button>
             </div>
           </div>
