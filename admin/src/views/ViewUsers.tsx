@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
-import { getAllUserAcc, updateUser, createUser } from '../services/userService';
+import { getAllUserAcc, updateUser, createUser, updateUserProfileImage } from '../services/userService';
 import type { User } from '@/types/user.types';
 import { 
   Users, 
@@ -14,6 +14,8 @@ import {
 import { getImageUrl } from "@/utils/Helpers";
 import { useRef } from 'react';
 import Loading from '@/components/Loading';
+import { useAuthStore } from '@/store/authStore';
+import ImageCropDropzone, { type ImageCropDropzoneHandle } from '@/components/ProfileImageUploader';
 
 interface StatCardProps {
   label: string;
@@ -76,6 +78,10 @@ const AvailabilityBadge: React.FC<{ status?: string }> = ({ status }) => {
 };
 
 const ViewUsers: React.FC = () => {
+  const authUser = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
+  const setAuth = useAuthStore((state) => state.setAuth);
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +105,7 @@ const ViewUsers: React.FC = () => {
   }>({ field: 'name', order: 'asc' });
   const sortPopoverRef = useRef<HTMLDivElement>(null);
   const sortButtonRef = useRef<HTMLButtonElement>(null);
+  const manageCropRef = useRef<ImageCropDropzoneHandle>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -119,6 +126,8 @@ const ViewUsers: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('All Roles');
   const [hoveredUserId, setHoveredUserId] = useState<number | null>(null);
+  const [manageImageFile, setManageImageFile] = useState<File | null>(null);
+  const [manageImagePreview, setManageImagePreview] = useState('');
 
   const handleRoleChange = async (user: User, newRole: string) => {
     try {
@@ -256,13 +265,25 @@ const ViewUsers: React.FC = () => {
       specialty: user.specialty || '', 
       availability: user.availability ?? 'offline' 
     });
+    setManageImageFile(null);
+    setManageImagePreview(user.image_url ? getImageUrl(user.image_url) : '');
     setManageModalOpen(true);
+  };
+
+  const closeManage = () => {
+    manageCropRef.current?.clear();
+    setManageModalOpen(false);
+    setSelectedUser(null);
+    setManageImageFile(null);
+    setManageImagePreview('');
   };
 
   const saveManagedUser = async () => {
     if (!selectedUser) return;
     try {
       setSavingUser(true);
+      let updatedImageUrl = selectedUser.image_url;
+
       await updateUser({
         user_id: selectedUser.user_id,
         firstname: editForm.firstname,
@@ -275,9 +296,53 @@ const ViewUsers: React.FC = () => {
           availability: editForm.availability,
         }),
       });
-      setUsers(prev => prev.map(u => u.user_id === selectedUser.user_id ? { ...u, ...editForm } : u));
-      setManageModalOpen(false);
-      setSelectedUser(null);
+
+      const processedManageImage = await manageCropRef.current?.getProcessedFile();
+      const imageFileToUpload = processedManageImage ?? manageImageFile;
+
+      if (imageFileToUpload) {
+        const imageUpdateResult: any = await updateUserProfileImage({
+          user_id: selectedUser.user_id,
+          firstname: editForm.firstname,
+          lastname: editForm.lastname,
+          email: editForm.email,
+          phone: editForm.phone,
+          address: editForm.address,
+          specialty: editForm.specialty,
+          image: imageFileToUpload,
+        });
+
+        updatedImageUrl =
+          imageUpdateResult?.user?.image_url ??
+          imageUpdateResult?.image_url ??
+          updatedImageUrl;
+      }
+
+      if (authUser?.user_id === selectedUser.user_id && token && refreshToken) {
+        setAuth(
+          {
+            ...authUser,
+            firstname: editForm.firstname ?? authUser.firstname,
+            lastname: editForm.lastname ?? authUser.lastname,
+            email: editForm.email ?? authUser.email,
+            phone: editForm.phone ?? authUser.phone,
+            address: editForm.address ?? authUser.address,
+            image_url: updatedImageUrl ?? authUser.image_url,
+          },
+          token,
+          refreshToken,
+        );
+      }
+
+      setUsers(prev =>
+        prev.map(u =>
+          u.user_id === selectedUser.user_id
+            ? { ...u, ...editForm, image_url: updatedImageUrl }
+            : u
+        )
+      );
+      await fetchUsers();
+      closeManage();
       toast.success('User details updated!');
     } catch (e: unknown) { 
       console.error('Failed to save user updates', e); 
@@ -533,7 +598,11 @@ const ViewUsers: React.FC = () => {
             <div style={styles.modalHeader}>
               <div style={styles.modalAvatarContainer}>
                 <div style={styles.largeAvatar}>
-                  {selectedUser.firstname[0]}{selectedUser.lastname[0]}
+                  {manageImagePreview ? (
+                    <img src={manageImagePreview} alt="" style={styles.avatarImage} />
+                  ) : (
+                    `${selectedUser.firstname[0]}${selectedUser.lastname[0]}`
+                  )}
                 </div>
                 <div>
                   <h3 style={styles.modalHeaderTitle}>{selectedUser.firstname} {selectedUser.lastname}</h3>
@@ -549,6 +618,20 @@ const ViewUsers: React.FC = () => {
             </div>
             
             <div style={styles.modalBody}>
+              <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Profile picture</label>
+                <ImageCropDropzone
+                  ref={manageCropRef}
+                  label="Select image or drop here"
+                  hint="Drag, crop, then save changes"
+                  initialPreviewUrl={manageImagePreview}
+                  onChange={({ file, previewUrl }) => {
+                    setManageImageFile(file);
+                    setManageImagePreview(previewUrl);
+                  }}
+                />
+              </div>
+
               <div style={styles.modalGrid}>
                 <div style={styles.fieldContainer}>
                   <label style={styles.modalFieldLabel}>First Name</label>
@@ -591,7 +674,7 @@ const ViewUsers: React.FC = () => {
             </div>
 
             <div style={styles.modalFooter}>
-              <button onClick={() => setManageModalOpen(false)} style={styles.modalCancelButton}>Cancel</button>
+              <button onClick={closeManage} style={styles.modalCancelButton}>Cancel</button>
               <button onClick={saveManagedUser} style={styles.modalSaveButton} disabled={savingUser}>
                 {savingUser ? <Loading variant="button" size="sm" message="Saving..." /> : 'Save Changes'}
               </button>
@@ -1037,6 +1120,100 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     fontWeight: 700,
     fontSize: '18px',
+    overflow: 'hidden',
+  },
+  profileImageDropZone: {
+    border: '1.5px dashed #E2E8F2',
+    borderRadius: '14px',
+    padding: '12px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+  profileImagePreview: {
+    width: '52px',
+    height: '52px',
+    borderRadius: '50%',
+    backgroundColor: '#DBEAFE',
+    color: '#1E40AF',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontWeight: 700,
+    fontSize: '16px',
+    overflow: 'hidden',
+    flexShrink: 0,
+  },
+  profileImageTitle: {
+    fontSize: '13px',
+    fontWeight: 700,
+    color: '#1E293B',
+  },
+  profileImageHint: {
+    fontSize: '12px',
+    color: '#94A3B8',
+    marginTop: '2px',
+  },
+  cropPanel: {
+    border: '1px solid #E5E7EB',
+    borderRadius: '16px',
+    padding: '14px',
+    backgroundColor: '#FFFFFF',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  cropFrame: {
+    width: '176px',
+    height: '176px',
+    borderRadius: '50%',
+    overflow: 'hidden',
+    position: 'relative',
+    backgroundColor: '#EEF2FF',
+    boxShadow: 'inset 0 0 0 2px rgba(37, 99, 235, 0.22), 0 12px 26px rgba(15, 23, 42, 0.12)',
+    touchAction: 'none',
+    cursor: 'grab',
+    flexShrink: 0,
+  },
+  cropImg: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    maxWidth: 'none',
+    userSelect: 'none',
+    pointerEvents: 'none',
+  },
+  cropZoomWrap: {
+    width: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  cropZoomLabel: {
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#64748B',
+    textTransform: 'uppercase',
+    textAlign: 'center',
+  },
+  cropActions: {
+    display: 'flex',
+    gap: '8px',
+    width: '100%',
+  },
+  cropActionButton: {
+    flex: 1,
+    padding: '8px 12px',
+    borderRadius: '10px',
+    border: '1px solid #E5E7EB',
+    backgroundColor: '#FFFFFF',
+    color: '#374151',
+    fontSize: '12px',
+    fontWeight: 700,
+    cursor: 'pointer',
   },
   modalHeaderTitle: {
     fontWeight: 700,

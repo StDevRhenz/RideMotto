@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { 
   Search, 
   Plus, 
-  Upload, 
   Filter, 
   Wrench,
   Image as ImageIcon,
@@ -16,6 +15,8 @@ import type { Service, ISelectServiceResponse } from '@/types/services.type';
 import { getImageUrl } from "@/utils/Helpers";
 import DataPoller from '@/components/DataPoller';
 import Loading from '@/components/Loading';
+import { useAuthStore } from '@/store/authStore';
+import ImageCropDropzone, { type ImageCropDropzoneHandle } from '@/components/ProfileImageUploader';
 
 const ITEMS_PER_PAGE = 5;
 
@@ -33,6 +34,7 @@ const formatPrice = (price: Service['price']) => {
    Component
 ───────────────────────────────────────────── */
 const ViewServices: React.FC = () => {
+  const user = useAuthStore((state) => state.user);
   const [services, setServices]     = useState<Service[]>([]);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState<string | null>(null);
@@ -62,9 +64,9 @@ const ViewServices: React.FC = () => {
     availability: true,
     image_url: '',
   });
-  const [, setSelectedFile] = useState<File | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cropRef = useRef<ImageCropDropzoneHandle>(null);
 
   const fetchServices = useCallback(async (isBackground = false) => {
     if (!isBackground) setLoading(true); 
@@ -80,6 +82,12 @@ const ViewServices: React.FC = () => {
   }, []);
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
 
   useEffect(() => {
     setCurrentPage(0);
@@ -135,32 +143,9 @@ const ViewServices: React.FC = () => {
 
   const closeModal = () => {
     setIsModalOpen(false);
+    cropRef.current?.clear();
     setSelectedFile(null);
     setPreviewUrl('');
-  };
-
-  /* ── Image Handling ── */
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
-    }
-  };
-
-  const onDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setPreviewUrl(URL.createObjectURL(file));
-    }
   };
 
   /* ── Save / Create ── */
@@ -171,10 +156,14 @@ const ViewServices: React.FC = () => {
     }
 
     try {
+      const processedImage = await cropRef.current?.getProcessedFile();
       const payload = {
         ...form,
+        user_id: user?.user_id,
+        role: user?.role,
         price: parseFloat(form.price),
-        image_url: form.image_url || undefined
+        image_url: form.image_url || undefined,
+        image: processedImage ?? selectedFile,
       };
 
       if (modalMode === 'create') {
@@ -534,43 +523,16 @@ const ViewServices: React.FC = () => {
               {/* Image Upload Area */}
               <div style={styles.formGroup}>
                 <label style={styles.label}>Service Image</label>
-                <div 
-                  style={{
-                    ...styles.dropZone,
-                    borderColor: previewUrl ? '#2563eb' : '#e2e8f0',
-                    backgroundColor: previewUrl ? '#f8fafc' : '#fff'
+                <ImageCropDropzone
+                  ref={cropRef}
+                  label="Select image or drop here"
+                  hint="Drag, crop, then save"
+                  initialPreviewUrl={previewUrl}
+                  onChange={({ file, previewUrl: nextPreviewUrl }) => {
+                    setSelectedFile(file);
+                    setPreviewUrl(nextPreviewUrl);
                   }}
-                  onDragOver={onDragOver}
-                  onDrop={onDrop}
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    style={{ display: 'none' }} 
-                    accept="image/*"
-                    onChange={handleFileChange}
-                  />
-                  {previewUrl ? (
-                    <div style={styles.previewWrapper}>
-                      <img src={previewUrl} alt="Preview" style={styles.previewImg} />
-                      <div style={styles.previewOverlay}>
-                        <Upload size={20} />
-                        <span>Change Image</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div style={styles.dropZoneContent}>
-                      <div style={styles.uploadIconCircle}>
-                        <Upload size={20} style={{ color: '#2563eb' }} />
-                      </div>
-                      <p style={styles.uploadText}>
-                        <span style={{ fontWeight: 600, color: '#2563eb' }}>Click to upload</span> or drag and drop
-                      </p>
-                      <p style={styles.uploadSubtext}>PNG, JPG or WEBP (MAX. 800x400px)</p>
-                    </div>
-                  )}
-                </div>
+                />
               </div>
             </div>
 
