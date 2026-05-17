@@ -44,13 +44,39 @@ const CustomerHome = () => {
 
   const [refreshing, setRefreshing] = useState(false);
 
-  const sortProductsByAvailability = (productsList: any[]) => {
+  const hasProductDiscount = (product: any) => {
+    const discountType = product?.discount_type;
+    const discountValue = Number(product?.discount_value);
+
+    return Boolean(
+      discountType &&
+      discountType !== 'none' &&
+      Number.isFinite(discountValue) &&
+      discountValue > 0
+    );
+  };
+
+  const sortProductsByPriority = (productsList: any[]) => {
     if (!productsList || productsList.length === 0) return [];
-    return productsList.sort((a, b) => {
+
+    return [...productsList].sort((a, b) => {
       if (!a || !b) return 0;
+
+      const aDiscounted = hasProductDiscount(a);
+      const bDiscounted = hasProductDiscount(b);
+
+      if (aDiscounted !== bDiscounted) {
+        return aDiscounted ? -1 : 1;
+      }
+
       const aAvailable = a.availability === true || a.availability === 'true' || a.availability === 1;
       const bAvailable = b.availability === true || b.availability === 'true' || b.availability === 1;
-      return bAvailable ? 1 : -1;
+
+      if (aAvailable !== bAvailable) {
+        return aAvailable ? -1 : 1;
+      }
+
+      return String(a.productname || '').localeCompare(String(b.productname || ''));
     });
   };
 
@@ -62,7 +88,7 @@ const CustomerHome = () => {
       if (!user) throw new Error("User not found");
 
       const productRes = await getProducts();
-      const sortedProducts = sortProductsByAvailability(productRes.products || []);
+      const sortedProducts = sortProductsByPriority(productRes.products || []);
       setProducts(sortedProducts);
 
       const servicesRes = await getServices();
@@ -95,7 +121,7 @@ const CustomerHome = () => {
       try {
         const res = await getProducts();
         console.log("Products from backend:", res.products);
-        const sortedProducts = sortProductsByAvailability(res.products || []);
+        const sortedProducts = sortProductsByPriority(res.products || []);
         setProducts(sortedProducts);
       } catch (error: any) {
         console.log("FAILED", error.message || error);
@@ -152,16 +178,41 @@ const CustomerHome = () => {
   }, [categories, selectedCategory]);
 
   const filteredProducts = useMemo(() => {
-    if (selectedCategory === 'All') {
-      return products;
-    }
+    const scopedProducts = selectedCategory === 'All'
+      ? products
+      : products.filter((product) => product?.category === selectedCategory);
 
-    return products.filter((product) => product?.category === selectedCategory);
+    return sortProductsByPriority(scopedProducts);
   }, [products, selectedCategory]);
 
   const isProductAvailable = (product: any) => {
     if (!product) return false;
     return product.availability === true || product.availability === 'true' || product.availability === 1;
+  };
+
+  const getDiscountedPrice = (product: any) => {
+    const price = Number(product?.price);
+    const discountValue = Number(product?.discount_value);
+
+    if (!Number.isFinite(price)) return 0;
+    if (!hasProductDiscount(product)) return price;
+
+    if (product.discount_type === 'percentage') {
+      return Math.max(0, price - (price * discountValue / 100));
+    }
+
+    return Math.max(0, price - discountValue);
+  };
+
+  const getDiscountLabel = (product: any) => {
+    if (!hasProductDiscount(product)) return 'No sale';
+
+    const discountValue = Number(product?.discount_value);
+    if (product.discount_type === 'percentage') {
+      return `${discountValue}% OFF`;
+    }
+
+    return `₱ ${discountValue.toLocaleString()} OFF`;
   };
 
   const formatPrice = (value: any) => {
@@ -328,6 +379,12 @@ const CustomerHome = () => {
                             Qty: {item.quantity ?? 0}
                           </Text>
                         </View>
+
+                        {hasProductDiscount(item) ? (
+                          <View style={styles.discountBadge}>
+                            <Text style={styles.discountBadgeText}>{getDiscountLabel(item)}</Text>
+                          </View>
+                        ) : null}
                       </View>
 
                       <View style={styles.productInfo}>
@@ -337,9 +394,20 @@ const CustomerHome = () => {
                         <Text style={styles.productDescription} numberOfLines={1} ellipsizeMode="tail">
                           {item.description || 'No description available'}
                         </Text>
-                        <Text style={styles.productPrice}>
-                          {formatPrice(item.price)}
-                        </Text>
+                        {hasProductDiscount(item) ? (
+                          <View style={styles.priceBlock}>
+                            <Text style={styles.productPriceDiscounted}>
+                              {formatPrice(getDiscountedPrice(item))}
+                            </Text>
+                            <Text style={styles.productPriceOriginal}>
+                              {formatPrice(item.price)}
+                            </Text>
+                          </View>
+                        ) : (
+                          <Text style={styles.productPrice}>
+                            {formatPrice(item.price)}
+                          </Text>
+                        )}
                         <View style={styles.categoryTag}>
                           <Text style={styles.categoryTagText} numberOfLines={1}>
                             {item.category || 'Uncategorized'}
@@ -364,26 +432,42 @@ const CustomerHome = () => {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <ScrollView contentContainerStyle={{ alignItems: 'center', paddingVertical: 8 }} style={{ width: '100%' }}>
-              {selectedProduct?.image_url ? (
-                <TouchableOpacity onPress={() => setFullscreenVisible(true)} activeOpacity={0.9}>
-                  <Image
-                    source={{ uri: `${BASE_URL}${selectedProduct.image_url}` }}
-                    style={styles.modalProductImage}
-                    resizeMode="cover"
-                  />
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.modalProductPlaceholder}>
-                  <Text style={styles.modalPlaceholderText}>
-                    {selectedProduct?.productname?.charAt(0) || 'P'}
-                  </Text>
-                </View>
-              )}
+              <View style={styles.modalImageWrap}>
+                {selectedProduct?.image_url ? (
+                  <TouchableOpacity onPress={() => setFullscreenVisible(true)} activeOpacity={0.9}>
+                    <Image
+                      source={{ uri: `${BASE_URL}${selectedProduct.image_url}` }}
+                      style={styles.modalProductImage}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.modalProductPlaceholder}>
+                    <Text style={styles.modalPlaceholderText}>
+                      {selectedProduct?.productname?.charAt(0) || 'P'}
+                    </Text>
+                  </View>
+                )}
+
+                {hasProductDiscount(selectedProduct) ? (
+                  <View style={styles.modalDiscountTag}>
+                    <Text style={styles.modalDiscountTagText}>{getDiscountLabel(selectedProduct)}</Text>
+                  </View>
+                ) : null}
+              </View>
 
               <Text style={styles.modalTitle}>{selectedProduct?.productname}</Text>
 
               <Text style={styles.modalField}><Text style={styles.modalLabel}>Description: </Text>{selectedProduct?.description}</Text>
-              <Text style={styles.modalField}><Text style={styles.modalLabel}>Price: </Text>₱ {selectedProduct?.price}</Text>
+              {hasProductDiscount(selectedProduct) ? (
+                <>
+                  <Text style={styles.modalField}><Text style={styles.modalLabel}>Sale Price: </Text>{formatPrice(getDiscountedPrice(selectedProduct))}</Text>
+                  <Text style={styles.modalField}><Text style={styles.modalLabel}>Original Price: </Text><Text style={styles.modalOriginalPrice}>{formatPrice(selectedProduct?.price)}</Text></Text>
+                  <Text style={styles.modalField}><Text style={styles.modalLabel}>Discount: </Text>{getDiscountLabel(selectedProduct)}</Text>
+                </>
+              ) : (
+                <Text style={styles.modalField}><Text style={styles.modalLabel}>Price: </Text>{formatPrice(selectedProduct?.price)}</Text>
+              )}
               <Text style={styles.modalField}><Text style={styles.modalLabel}>Quantity: </Text>{selectedProduct?.quantity}</Text>
               <Text style={styles.modalField}><Text style={styles.modalLabel}>Availability: </Text>{isProductAvailable(selectedProduct) ? "Available" : "Out of Stock"}</Text>
               <Text style={styles.modalField}><Text style={styles.modalLabel}>Category: </Text>{selectedProduct?.category}</Text>
@@ -655,6 +739,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontFamily: 'Inter',
   },
+  discountBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#dc2626',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  discountBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '800',
+    fontFamily: 'Inter',
+  },
   productInfo: {
     padding: 10,
   },
@@ -677,6 +776,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: '#fb923c',
+    fontFamily: 'Inter',
+  },
+  priceBlock: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  productPriceDiscounted: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#16a34a',
+    fontFamily: 'Inter',
+  },
+  productPriceOriginal: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#9ca3af',
+    textDecorationLine: 'line-through',
     fontFamily: 'Inter',
   },
   categoryTag: {
@@ -716,8 +835,11 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 10,
-    marginBottom: 12,
     resizeMode: 'cover',
+  },
+  modalImageWrap: {
+    position: 'relative',
+    marginBottom: 12,
   },
   modalProductPlaceholder: {
     width: 140,
@@ -740,11 +862,32 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     textAlign: 'center',
   },
+  modalDiscountTag: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: '#dc2626',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    zIndex: 2,
+  },
+  modalDiscountTagText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '800',
+    fontFamily: 'Inter',
+    letterSpacing: 0.3,
+  },
   modalField: {
     fontSize: 14,
     color: '#374151',
     marginBottom: 6,
     textAlign: 'center',
+  },
+  modalOriginalPrice: {
+    textDecorationLine: 'line-through',
+    color: '#9ca3af',
   },
   modalLabel: {
     fontWeight: '600',
