@@ -16,6 +16,8 @@ export const createProduct = async (data: Omit<ProductPayload, 'user_id' | 'prod
     price: number | string;
     category: string;
     availability?: boolean;
+    discount_type?: 'none' | 'percentage' | 'fixed';
+    discount_value?: number | string;
     image_url?: string;
     quantity?: number; //di muna naka strict
     image?: File | null;
@@ -35,6 +37,8 @@ export type ProductPayload = {
     productname?: string;
     description?: string;
     price?: number | string;
+    discount_type?: 'none' | 'percentage' | 'fixed';
+    discount_value?: number | string;
     category?: string;
     image_url?: string;
     quantity?: number;

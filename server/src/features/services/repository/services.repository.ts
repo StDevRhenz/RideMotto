@@ -7,12 +7,20 @@ export async function addServicetoDb(serviceData: Service): Promise<IAddServiceR
     try {
         console.log("Adding service to DB:", serviceData);
         
-        const {name, description, price, image_url} = serviceData;
+        const {name, description, price, availability, image_url, discount_type, discount_value} = serviceData;
 
         const result = await pool.query(
-            `INSERT INTO services (name, description, price, image_url)
-            VALUES ($1, $2, $3, $4) RETURNING *`,
-            [name, description, price, image_url]
+            `INSERT INTO services (
+                name,
+                description,
+                price,
+                availability,
+                image_url,
+                discount_type,
+                discount_value
+            )
+            VALUES ($1, $2, $3, COALESCE($4, TRUE), $5, COALESCE($6, 'none'), COALESCE($7, 0)) RETURNING *`,
+            [name, description, price, availability, image_url, discount_type, discount_value]
         );
         return result.rows[0];
 
@@ -76,7 +84,7 @@ export const selectServicesFromDb = async (): Promise<ISelectServiceResponse> =>
 // Update a service
 export const updateServiceInDb = async (service_id: number, updatedData: Partial<Service>): Promise<Service | null> => {
     try {
-        const { name, description, price, availability, image_url } = updatedData;
+        const { name, description, price, availability, image_url, discount_type, discount_value } = updatedData;
 
         const result = await pool.query(
             `UPDATE services 
@@ -84,10 +92,12 @@ export const updateServiceInDb = async (service_id: number, updatedData: Partial
                  description = COALESCE($2, description),
                  price = COALESCE($3, price),
                  availability = COALESCE($4, availability),
-                 image_url = COALESCE($5, image_url)
-             WHERE service_id = $6
+                 image_url = COALESCE($5, image_url),
+                 discount_type = COALESCE($6, discount_type),
+                 discount_value = COALESCE($7, discount_value)
+             WHERE service_id = $8
              RETURNING *`,
-            [name, description, price, availability, image_url, service_id]
+            [name, description, price, availability, image_url, discount_type, discount_value, service_id]
         );
 
         return result.rows[0] || null;

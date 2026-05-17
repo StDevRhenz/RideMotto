@@ -433,7 +433,7 @@ const ViewDashboard: React.FC = () => {
       {/* Recent Bookings Table */}
       <div style={styles.tableCard}>
         <div style={styles.tableHeaderSection}>
-          <h3 style={styles.tableTitle}>Recent Bookings</h3>
+          <h3 style={styles.tableTitle}>Recent Appointments</h3>
           
           <div style={{ position: 'relative' }} ref={exportPopoverRef}>
             <button 
@@ -494,7 +494,7 @@ const ViewDashboard: React.FC = () => {
               {loading && appointments.length === 0 ? (
                 <Loading variant="table" colSpan={5} message="Loading" />
               ) : recentBookings.length === 0 ? (
-                <tr><td colSpan={5} style={styles.loadingCell}>No bookings found.</td></tr>
+                <tr><td colSpan={5} style={styles.loadingCell}>No Appointments found.</td></tr>
               ) : (
                 recentBookings.map((booking) => {
                   const statusStyle = getStatusStyle(booking.status);

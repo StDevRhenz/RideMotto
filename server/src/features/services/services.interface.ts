@@ -1,8 +1,12 @@
+export type DiscountType = "none" | "percentage" | "fixed";
+
 export interface Service {
   service_id?: number
   name: string
   description?: string
   price?: number
+  discount_type?: DiscountType
+  discount_value?: number
   availability?: boolean
   image_url?: string
   created_at?: string
@@ -15,6 +19,9 @@ export interface IAddServiceRequest {
   name: string;
   description: string;
   price: number;
+  discount_type?: DiscountType;
+  discount_value?: number;
+  availability?: boolean;
   image_url: string;
   error?: string;
   created_at?: string;
@@ -24,6 +31,8 @@ export interface IAddServiceResponse {
   name: string;
   description: string;
   price: number;
+  discount_type?: DiscountType;
+  discount_value?: number;
   image_url: string;
   created_at?: string;
   message: string;

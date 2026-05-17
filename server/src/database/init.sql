@@ -51,10 +51,16 @@ CREATE TABLE IF NOT EXISTS services (
     name VARCHAR(100) NOT NULL,
     description TEXT,
     price NUMERIC(10,2),
+    discount_type VARCHAR(20) DEFAULT 'none' CHECK (discount_type IN ('none', 'percentage', 'fixed')),
+    discount_value NUMERIC(10,2) DEFAULT 0 CHECK (discount_value >= 0),
     availability BOOLEAN DEFAULT TRUE,
     image_url TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+ALTER TABLE services
+    ADD COLUMN IF NOT EXISTS discount_type VARCHAR(20) DEFAULT 'none',
+    ADD COLUMN IF NOT EXISTS discount_value NUMERIC(10,2) DEFAULT 0;
 
 -- =========================
 -- APPOINTMENTS TABLE
@@ -107,6 +113,8 @@ CREATE TABLE IF NOT EXISTS products (
     productname VARCHAR(100) NOT NULL,
     description TEXT,
     price NUMERIC(10,2),
+    discount_type VARCHAR(20) DEFAULT 'none' CHECK (discount_type IN ('none', 'percentage', 'fixed')),
+    discount_value NUMERIC(10,2) DEFAULT 0 CHECK (discount_value >= 0),
     quantity INT DEFAULT 0,
     availability BOOLEAN DEFAULT TRUE,
     updated_by INT REFERENCES users(user_id),
@@ -114,6 +122,10 @@ CREATE TABLE IF NOT EXISTS products (
     image_url TEXT,
     created_at TIMESTAMP DEFAULT NOW()
 );
+
+ALTER TABLE products
+    ADD COLUMN IF NOT EXISTS discount_type VARCHAR(20) DEFAULT 'none',
+    ADD COLUMN IF NOT EXISTS discount_value NUMERIC(10,2) DEFAULT 0;
 
 -- =========================
 -- TRACKING TABLE

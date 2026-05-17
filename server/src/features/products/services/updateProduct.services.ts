@@ -1,6 +1,6 @@
 
 import { IUpdateProductRequest, IUpdateProductResponse } from "../products.interface";
-import { checkProductValidation, isValidPrice } from "../utils/validation.util";
+import { isValidDiscount, isValidPrice } from "../utils/validation.util";
 import { updateProductRepository } from "../repository/product.repository";
 // import { getProductId } from "../repository/product.repository";
 import { findUserById } from "../../auth/repository/user.repository";
@@ -32,6 +32,10 @@ export const updateProductServices = async (product_id: number, product: IUpdate
       if (!valid) {
         return { message: "Invalid price", error: "Validation error" };
       }
+    }
+
+    if (!isValidDiscount(product.discount_type, product.discount_value)) {
+      return { message: "Invalid discount", error: "Validation error" };
     }
 
     const updatedBy = product.user_id;

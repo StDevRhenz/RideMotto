@@ -11,7 +11,7 @@ import {
   XCircle
 } from 'lucide-react';
 import { getAllProduct, updateProduct, createProduct } from '../services/productService';
-import type { IProduct, ISelectProductResponse } from '@/types/products.type';
+import type { DiscountType, IProduct, ISelectProductResponse } from '@/types/products.type';
 import { getImageUrl} from "@/utils/Helpers";
 import DataPoller from '@/components/DataPoller';
 import Loading from '@/components/Loading';
@@ -25,6 +25,31 @@ const formatPrice = (price: IProduct['price']) => {
   return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
+
+const toNumber = (value: number | string | undefined | null) => {
+  if (value === null || value === undefined || value === '') return 0;
+  const parsed = typeof value === 'number' ? value : parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getDiscountedPrice = (item: Pick<IProduct, 'price' | 'discount_type' | 'discount_value'>) => {
+  const price = toNumber(item.price);
+  const discountValue = toNumber(item.discount_value);
+
+  if (!item.discount_type || item.discount_type === 'none' || discountValue <= 0) return price;
+  if (item.discount_type === 'percentage') return Math.max(0, price - (price * discountValue / 100));
+  return Math.max(0, price - discountValue);
+};
+
+const hasDiscount = (item: Pick<IProduct, 'discount_type' | 'discount_value'>) => {
+  return Boolean(item.discount_type && item.discount_type !== 'none' && toNumber(item.discount_value) > 0);
+};
+
+const formatDiscountLabel = (item: Pick<IProduct, 'discount_type' | 'discount_value'>) => {
+  if (!hasDiscount(item)) return 'No sale';
+  const value = toNumber(item.discount_value);
+  return item.discount_type === 'percentage' ? `${value}% off` : `${formatPrice(value)} off`;
+};
 
 const CATEGORIES = ['Engine', 'Brakes', 'Suspension', 'Electrical', 'Body', 'Tires', 'Accessories', 'Other'];
 const ITEMS_PER_PAGE = 8;
@@ -60,6 +85,8 @@ const ViewProducts: React.FC = () => {
     productname: '',
     description: '',
     price: '',
+    discount_type: 'none' as DiscountType,
+    discount_value: '',
     category: '',
     availability: true,
     image_url: '',
@@ -82,7 +109,9 @@ const ViewProducts: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { fetchProducts(); }, [fetchProducts]);
+  useEffect(() => {
+    fetchProducts();
+  }, [fetchProducts]);
 
   useEffect(() => {
     return () => {
@@ -119,6 +148,8 @@ const ViewProducts: React.FC = () => {
       productname: '',
       description: '',
       price: '',
+      discount_type: 'none',
+      discount_value: '',
       category: '',
       availability: true,
       image_url: '',
@@ -136,6 +167,8 @@ const ViewProducts: React.FC = () => {
       productname: p.productname,
       description: p.description,
       price: String(p.price),
+      discount_type: p.discount_type ?? 'none',
+      discount_value: p.discount_type && p.discount_type !== 'none' ? String(p.discount_value ?? '') : '',
       category: p.category,
       availability: p.availability,
       image_url: p.image_url || '',
@@ -165,12 +198,33 @@ const ViewProducts: React.FC = () => {
       return;
     }
 
+    const price = parseFloat(form.price);
+    const discountValue = form.discount_type === 'none' ? 0 : parseFloat(form.discount_value);
+
+    if (!Number.isFinite(price) || price < 0) {
+      toast.error('Price must be a valid amount');
+      return;
+    }
+
+    if (form.discount_type !== 'none') {
+      if (!Number.isFinite(discountValue) || discountValue <= 0) {
+        toast.error('Discount value must be greater than zero');
+        return;
+      }
+
+      if (form.discount_type === 'percentage' && discountValue > 100) {
+        toast.error('Percentage discount cannot be more than 100%');
+        return;
+      }
+    }
+
     try {
       const processedImage = await cropRef.current?.getProcessedFile();
       const payload = {
         ...form,
-        price: parseFloat(form.price),
+        price,
         quantity: form.quantity,
+        discount_value: discountValue,
         image_url: form.image_url || undefined,
         image: processedImage ?? selectedFile,
       };
@@ -194,7 +248,6 @@ const ViewProducts: React.FC = () => {
     }
   };
 
-  /* ── Filters ── */
   const visible = products.filter(p => {
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -239,7 +292,9 @@ const ViewProducts: React.FC = () => {
     safePage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
   );
 
-  const fetchBackground = useCallback(() => fetchProducts(true), [fetchProducts]);
+  const fetchBackground = useCallback(async () => {
+    await fetchProducts(true);
+  }, [fetchProducts]);
 
   return (
     <div style={styles.container}>
@@ -372,6 +427,7 @@ const ViewProducts: React.FC = () => {
                 <th style={styles.th}>Product Name</th>
                 <th style={styles.th}>Description</th>
                 <th style={styles.th}>Price</th>
+                <th style={styles.th}>Discount</th>
                 <th style={styles.th}>Category</th>
                 <th style={styles.th}>Qty</th>
                 <th style={styles.th}>Status</th>
@@ -380,9 +436,9 @@ const ViewProducts: React.FC = () => {
             </thead>
             <tbody>
               {loading ? (
-                <Loading variant="table" colSpan={9} message="Loading products..." />
+                <Loading variant="table" colSpan={10} message="Loading products..." />
               ) : pagedProducts.length === 0 ? (
-                <tr><td colSpan={9} style={styles.loadingCell}>No products found.</td></tr>
+                <tr><td colSpan={10} style={styles.loadingCell}>No products found.</td></tr>
               ) : (
                 pagedProducts.map(p => (
                   <tr 
@@ -407,7 +463,23 @@ const ViewProducts: React.FC = () => {
                     </td>
                     <td style={styles.tdName}>{p.productname}</td>
                     <td style={styles.tdDesc}>{p.description}</td>
-                    <td style={styles.tdPrice}>{formatPrice(p.price)}</td>
+                    <td style={styles.tdPrice}>
+                      <div style={styles.priceStack}>
+                        {hasDiscount(p) ? (
+                          <>
+                            <span style={styles.originalPrice}>{formatPrice(p.price)}</span>
+                            <span style={styles.salePrice}>{formatPrice(getDiscountedPrice(p))}</span>
+                          </>
+                        ) : (
+                          <span>{formatPrice(p.price)}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td style={styles.td}>
+                      <span style={hasDiscount(p) ? styles.discountBadge : styles.emptyBadge}>
+                        {formatDiscountLabel(p)}
+                      </span>
+                    </td>
                     <td style={styles.td}>
                       <span style={styles.categoryBadge}>{p.category}</span>
                     </td>
@@ -487,7 +559,6 @@ const ViewProducts: React.FC = () => {
         )}
       </div>
 
-      {/* ── Create/Edit Modal ── */}
       {isModalOpen && (
         <div style={styles.modalOverlay} onClick={closeModal}>
           <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
@@ -520,6 +591,42 @@ const ViewProducts: React.FC = () => {
                     style={styles.input} 
                     value={form.price} 
                     onChange={e => setForm({...form, price: e.target.value})} 
+                  />
+                </div>
+
+                {/* Discount Type */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Discount Type</label>
+                  <select
+                    style={styles.input}
+                    value={form.discount_type}
+                    onChange={e => setForm({
+                      ...form,
+                      discount_type: e.target.value as DiscountType,
+                      discount_value: e.target.value === 'none' ? '' : form.discount_value,
+                    })}
+                  >
+                    <option value="none">No Discount</option>
+                    <option value="percentage">Percentage</option>
+                    <option value="fixed">Fixed Amount</option>
+                  </select>
+                </div>
+
+                {/* Discount Value */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Discount Value</label>
+                  <input
+                    type="number"
+                    style={{
+                      ...styles.input,
+                      opacity: form.discount_type === 'none' ? 0.6 : 1,
+                    }}
+                    value={form.discount_value}
+                    onChange={e => setForm({...form, discount_value: e.target.value})}
+                    min={0}
+                    max={form.discount_type === 'percentage' ? 100 : undefined}
+                    disabled={form.discount_type === 'none'}
+                    placeholder={form.discount_type === 'percentage' ? '10' : '100'}
                   />
                 </div>
 
@@ -789,6 +896,21 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 700,
     color: '#1e293b',
   },
+  priceStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  originalPrice: {
+    color: '#94a3b8',
+    textDecoration: 'line-through',
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  salePrice: {
+    color: '#dc2626',
+    fontWeight: 800,
+  },
   tdQty: {
     padding: '16px',
     fontSize: '14px',
@@ -817,6 +939,24 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '20px',
     fontSize: '12px',
     fontWeight: 600,
+  },
+  discountBadge: {
+    padding: '4px 10px',
+    backgroundColor: '#fef2f2',
+    color: '#b91c1c',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 700,
+    whiteSpace: 'nowrap',
+  },
+  emptyBadge: {
+    padding: '4px 10px',
+    backgroundColor: '#f8fafc',
+    color: '#94a3b8',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
   },
   statusBadge: {
     display: 'inline-flex',
@@ -1029,6 +1169,51 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: '#f8fafc',
     minHeight: '100px',
     resize: 'vertical',
+  },
+  summaryBox: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    backgroundColor: '#f8fafc',
+    border: '1.5px solid #e2e8f0',
+    color: '#475569',
+    fontSize: '13px',
+    fontWeight: 700,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  checkboxList: {
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '10px',
+    backgroundColor: '#f8fafc',
+    maxHeight: '240px',
+    overflowY: 'auto',
+    padding: '8px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  checkboxRow: {
+    display: 'grid',
+    gridTemplateColumns: '24px 1fr auto',
+    alignItems: 'center',
+    gap: '10px',
+    padding: '8px',
+    borderRadius: '8px',
+    backgroundColor: '#fff',
+    color: '#334155',
+    fontSize: '13px',
+    fontWeight: 600,
+  },
+  checkboxText: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  checkboxPrice: {
+    color: '#64748b',
+    fontSize: '12px',
+    fontWeight: 700,
   },
   
   // Drag & Drop

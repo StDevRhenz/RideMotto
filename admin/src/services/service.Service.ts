@@ -13,6 +13,8 @@ export type ServicePayload = {
     name: string;
     description: string;
     price: number | string;
+    discount_type?: 'none' | 'percentage' | 'fixed';
+    discount_value?: number | string;
     availability?: boolean;
     image_url?: string;
 }
@@ -41,6 +43,8 @@ export const updateService = async (data: {
     name?: string;
     description?: string;
     price?: number | string;
+    discount_type?: 'none' | 'percentage' | 'fixed';
+    discount_value?: number | string;
     availability?: boolean;
     image_url?: string;
     image?: File | null;
