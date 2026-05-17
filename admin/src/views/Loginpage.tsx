@@ -555,6 +555,12 @@ const LoginPage: React.FC = () => {
               )}
             </button>
 
+            {checkingAdminAccount && (
+              <div style={{ marginTop: 14, textAlign: 'center' }}>
+                <Loading variant="inline" size="sm" message="Checking admin status..." />
+              </div>
+            )}
+
             {!checkingAdminAccount && !hasAdminAccount && (
               <div style={{ marginTop: 14, textAlign: 'center' }}>
                 <button
