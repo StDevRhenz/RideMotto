@@ -9,9 +9,14 @@ export const registerUser = async (req: Request<{}, {}, IRegisterRequest>, res: 
 
     const result = await register({ firstname, lastname, email, password, confirmPassword, role, phone, address });
 
+    if (result.errors) {
+      return res.status(400).json({ message: result.message, errors: result.errors });
+    }
+
     if (result.error) {
       return res.status(401).json(result);
     }
+
     return res.status(200).json(result);
   } catch (error: any) {
     res.status(500).json({

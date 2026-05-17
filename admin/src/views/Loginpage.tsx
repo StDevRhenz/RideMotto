@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { authService } from '@/services/authService'
-import type { LoginPayload } from '@/types/auth.types'
+import type { FirstAdminSetupPayload, LoginPayload } from '@/types/auth.types'
 import { tokenUtils } from '@/utils/tokenUtils'
 import { authApi } from '@/config/authApi'
 import toast from 'react-hot-toast'
 import PhoneSVG from '@/assets/Phone.svg'
 import TabletSVG from '@/assets/Tablet.svg'
 import Loading from '@/components/Loading'
+import { useAuthStore } from '@/store/authStore'
 
 const LoginPage: React.FC = () => {
   const navigate = useNavigate()
@@ -28,12 +29,57 @@ const LoginPage: React.FC = () => {
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false)
   const [forgotLoading, setForgotLoading] = useState(false)
   const [, setForgotMessage] = useState('')
+  const [hasAdminAccount, setHasAdminAccount] = useState(true)
+  const [checkingAdminAccount, setCheckingAdminAccount] = useState(true)
+  const [showFirstAdminModal, setShowFirstAdminModal] = useState(false)
+  const [firstAdminLoading, setFirstAdminLoading] = useState(false)
+  const [firstAdminError, setFirstAdminError] = useState('')
+  const [showFirstAdminPassword, setShowFirstAdminPassword] = useState(false)
+  const [showFirstAdminConfirmPassword, setShowFirstAdminConfirmPassword] = useState(false)
+  const [firstAdminForm, setFirstAdminForm] = useState<FirstAdminSetupPayload>({
+    firstname: '',
+    lastname: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    phone: '',
+    address: '',
+  })
 
   useEffect(() => {
     if (tokenUtils.isAuthenticated()) {
       navigate("/dashboard", { replace: true });
     }
   }, [navigate]);
+
+  useEffect(() => {
+    let isMounted = true
+
+    const loadAdminSetupStatus = async () => {
+      try {
+        setCheckingAdminAccount(true)
+        const response = await authApi.getAdminSetupStatus()
+
+        if (isMounted) {
+          setHasAdminAccount(response.data.hasAdmin)
+        }
+      } catch {
+        if (isMounted) {
+          setHasAdminAccount(false)
+        }
+      } finally {
+        if (isMounted) {
+          setCheckingAdminAccount(false)
+        }
+      }
+    }
+
+    loadAdminSetupStatus()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const handleLogin = async () => {
     setError('')
@@ -76,6 +122,75 @@ const LoginPage: React.FC = () => {
     setShowForgotPasswordModal(false)
     setForgotStep('email')
     setForgotMessage('')
+  }
+
+  const openFirstAdminModal = () => {
+    setFirstAdminError('')
+    setShowFirstAdminPassword(false)
+    setShowFirstAdminConfirmPassword(false)
+    setFirstAdminForm((current) => ({
+      ...current,
+      email: current.email || email,
+    }))
+    setShowFirstAdminModal(true)
+  }
+
+  const closeFirstAdminModal = () => {
+    setShowFirstAdminModal(false)
+    setFirstAdminLoading(false)
+    setFirstAdminError('')
+    setShowFirstAdminPassword(false)
+    setShowFirstAdminConfirmPassword(false)
+  }
+
+  const handleCreateFirstAdmin = async () => {
+    const { firstname, lastname, email, password, confirmPassword } = firstAdminForm
+
+    if (!firstname.trim() || !lastname.trim() || !email.trim() || !password || !confirmPassword) {
+      setFirstAdminError('Please complete all fields.')
+      return
+    }
+
+    if (password !== confirmPassword) {
+      setFirstAdminError('Passwords do not match.')
+      return
+    }
+
+    setFirstAdminLoading(true)
+    setFirstAdminError('')
+
+    try {
+      const response = await authApi.setupFirstAdmin({
+        firstname: firstname.trim(),
+        lastname: lastname.trim(),
+        email: email.trim(),
+        password,
+        confirmPassword,
+        phone: firstAdminForm.phone?.trim() || undefined,
+        address: firstAdminForm.address?.trim() || undefined,
+      })
+
+      const user = response.data.user
+
+      if (!user) {
+        throw new Error('Failed to create admin account')
+      }
+
+      tokenUtils.saveToken(user.token)
+      tokenUtils.saveRefreshToken(user.refreshToken)
+      useAuthStore.getState().setAuth(user, user.token, user.refreshToken)
+
+      setHasAdminAccount(true)
+      toast.success(response.data.message || 'First admin account created successfully.')
+      closeFirstAdminModal()
+      navigate('/dashboard', { replace: true })
+    } catch (err: any) {
+      const message = err?.response?.data?.message || 'Unable to create the first admin account.'
+      setFirstAdminError(message)
+      toast.error(message)
+    } finally {
+      setFirstAdminLoading(false)
+    }
   }
 
   const handleSendOtp = async () => {
@@ -440,6 +555,30 @@ const LoginPage: React.FC = () => {
               )}
             </button>
 
+            {!checkingAdminAccount && !hasAdminAccount && (
+              <div style={{ marginTop: 14, textAlign: 'center' }}>
+                <button
+                  type="button"
+                  onClick={openFirstAdminModal}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    color: '#2F398A',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    textDecoration: 'underline',
+                    textUnderlineOffset: 3,
+                    border: 'none',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  Create first admin account
+                </button>
+              </div>
+            )}
+
           </div>
         </div>
       </div>
@@ -702,6 +841,280 @@ const LoginPage: React.FC = () => {
                       </button>
                     )}
                   </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showFirstAdminModal && (
+          <div style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.58)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            zIndex: 10000,
+          }}>
+            <div style={{
+              width: '100%',
+              maxWidth: 520,
+              background: '#ffffff',
+              borderRadius: 18,
+              border: '1px solid rgba(47,57,138,0.12)',
+              boxShadow: '0 24px 80px rgba(15, 23, 42, 0.24)',
+              overflow: 'hidden',
+            }}>
+              <div style={{ padding: '22px 24px 18px', borderBottom: '1px solid #eef0f8' }}>
+                <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', marginBottom: 6 }}>
+                  Create first admin account
+                </div>
+                <div style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.5 }}>
+                  This will only work if no admin account exists yet.
+                </div>
+              </div>
+
+              <div style={{ padding: '20px 24px 24px' }}>
+                {firstAdminError && (
+                  <div style={{
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: 10,
+                    padding: '10px 14px',
+                    marginBottom: 16,
+                    color: '#dc2626',
+                    fontSize: 13,
+                  }}>
+                    {firstAdminError}
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <input
+                      type="text"
+                      value={firstAdminForm.firstname}
+                      onChange={(e) => setFirstAdminForm((current) => ({ ...current, firstname: e.target.value }))}
+                      placeholder="First name"
+                      disabled={firstAdminLoading}
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        padding: '11px 12px',
+                        borderRadius: 10,
+                        border: '1.5px solid #dde0ef',
+                        outline: 'none',
+                        fontSize: 14,
+                        fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                        color: '#1a2060',
+                        background: '#f7f8fc',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      value={firstAdminForm.lastname}
+                      onChange={(e) => setFirstAdminForm((current) => ({ ...current, lastname: e.target.value }))}
+                      placeholder="Last name"
+                      disabled={firstAdminLoading}
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        padding: '11px 12px',
+                        borderRadius: 10,
+                        border: '1.5px solid #dde0ef',
+                        outline: 'none',
+                        fontSize: 14,
+                        fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                        color: '#1a2060',
+                        background: '#f7f8fc',
+                      }}
+                    />
+                  </div>
+
+                  <input
+                    type="email"
+                    value={firstAdminForm.email}
+                    onChange={(e) => setFirstAdminForm((current) => ({ ...current, email: e.target.value }))}
+                    placeholder="Admin email"
+                    disabled={firstAdminLoading}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '11px 12px',
+                      borderRadius: 10,
+                      border: '1.5px solid #dde0ef',
+                      outline: 'none',
+                      fontSize: 14,
+                      fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                      color: '#1a2060',
+                      background: '#f7f8fc',
+                    }}
+                  />
+
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <input
+                      type={showFirstAdminPassword ? 'text' : 'password'}
+                      value={firstAdminForm.password}
+                      onChange={(e) => setFirstAdminForm((current) => ({ ...current, password: e.target.value }))}
+                      placeholder="Password"
+                      disabled={firstAdminLoading}
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        padding: '11px 12px',
+                        paddingRight: 40,
+                        borderRadius: 10,
+                        border: '1.5px solid #dde0ef',
+                        outline: 'none',
+                        fontSize: 14,
+                        fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                        color: '#1a2060',
+                        background: '#f7f8fc',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowFirstAdminPassword((current) => !current)}
+                      disabled={firstAdminLoading}
+                      style={{ position: 'absolute', right: 12, background: 'none', border: 'none', cursor: firstAdminLoading ? 'not-allowed' : 'pointer', color: '#9ca3af', display: 'flex', alignItems: 'center', padding: 4, opacity: firstAdminLoading ? 0.5 : 1 }}
+                    >
+                      {showFirstAdminPassword ? (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                          <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+
+                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                    <input
+                      type={showFirstAdminConfirmPassword ? 'text' : 'password'}
+                      value={firstAdminForm.confirmPassword}
+                      onChange={(e) => setFirstAdminForm((current) => ({ ...current, confirmPassword: e.target.value }))}
+                      placeholder="Confirm password"
+                      disabled={firstAdminLoading}
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        padding: '11px 12px',
+                        paddingRight: 40,
+                        borderRadius: 10,
+                        border: '1.5px solid #dde0ef',
+                        outline: 'none',
+                        fontSize: 14,
+                        fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                        color: '#1a2060',
+                        background: '#f7f8fc',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowFirstAdminConfirmPassword((current) => !current)}
+                      disabled={firstAdminLoading}
+                      style={{ position: 'absolute', right: 12, background: 'none', border: 'none', cursor: firstAdminLoading ? 'not-allowed' : 'pointer', color: '#9ca3af', display: 'flex', alignItems: 'center', padding: 4, opacity: firstAdminLoading ? 0.5 : 1 }}
+                    >
+                      {showFirstAdminConfirmPassword ? (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                          <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                      ) : (
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                      )}
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={firstAdminForm.phone || ''}
+                    onChange={(e) => setFirstAdminForm((current) => ({ ...current, phone: e.target.value }))}
+                    placeholder="Phone number (optional)"
+                    disabled={firstAdminLoading}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '11px 12px',
+                      borderRadius: 10,
+                      border: '1.5px solid #dde0ef',
+                      outline: 'none',
+                      fontSize: 14,
+                      fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                      color: '#1a2060',
+                      background: '#f7f8fc',
+                    }}
+                  />
+
+                  <input
+                    type="text"
+                    value={firstAdminForm.address || ''}
+                    onChange={(e) => setFirstAdminForm((current) => ({ ...current, address: e.target.value }))}
+                    placeholder="Address (optional)"
+                    disabled={firstAdminLoading}
+                    style={{
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      padding: '11px 12px',
+                      borderRadius: 10,
+                      border: '1.5px solid #dde0ef',
+                      outline: 'none',
+                      fontSize: 14,
+                      fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                      color: '#1a2060',
+                      background: '#f7f8fc',
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+                  <button
+                    type="button"
+                    onClick={closeFirstAdminModal}
+                    disabled={firstAdminLoading}
+                    style={{
+                      flex: 1,
+                      padding: '12px 16px',
+                      borderRadius: 11,
+                      border: '1px solid #e2e8f0',
+                      background: '#f8fafc',
+                      color: '#334155',
+                      cursor: 'pointer',
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCreateFirstAdmin}
+                    disabled={firstAdminLoading}
+                    style={{
+                      flex: 1,
+                      padding: '12px 16px',
+                      borderRadius: 11,
+                      border: 'none',
+                      background: firstAdminLoading ? '#232d72' : '#2F398A',
+                      color: '#ffffff',
+                      cursor: firstAdminLoading ? 'not-allowed' : 'pointer',
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {firstAdminLoading ? <Loading variant="button" size="sm" message="Creating..." /> : 'Create admin'}
+                  </button>
                 </div>
               </div>
             </div>

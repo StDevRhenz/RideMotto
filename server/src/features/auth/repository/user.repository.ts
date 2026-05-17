@@ -14,6 +14,15 @@ export async function findUserById(userId: number): Promise<IUser | null> {
   return result.rows[0] || null;
 }
 
+export async function getUserCountByRole(role: IUser['role']): Promise<number> {
+  const result = await pool.query(
+    "SELECT COUNT(*)::int AS count FROM users WHERE role = $1",
+    [role]
+  );
+
+  return result.rows[0]?.count ?? 0;
+}
+
 // Create new acc
 export async function createUser(userData: IRegisterRequest): Promise<IRegisterResponse> {
   const { firstname, lastname, email, password, role, phone, address, 

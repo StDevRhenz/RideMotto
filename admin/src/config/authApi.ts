@@ -1,7 +1,9 @@
 import axiosInstance from "@/config/axiosInstance";
 import type {
+  AdminSetupStatusResponse,
   AuthMessageResponse,
   AuthResponse,
+  FirstAdminSetupPayload,
   ForgotPasswordPayload,
   LoginPayload,
   ResetPasswordPayload,
@@ -9,6 +11,12 @@ import type {
 } from "@/types/auth.types";
 
 export const authApi = {
+
+  getAdminSetupStatus: () =>
+    axiosInstance.get<AdminSetupStatusResponse>("/auth/admin-setup-status"),
+
+  setupFirstAdmin: (data: FirstAdminSetupPayload) =>
+    axiosInstance.post<AuthResponse>("/auth/setup-first-admin", data),
 
   login: (data: LoginPayload) =>
     axiosInstance.post<AuthResponse>("/auth/admin/login", data),

@@ -9,6 +9,16 @@ export interface ForgotPasswordPayload {
   email: string;
 }
 
+export interface FirstAdminSetupPayload {
+  firstname: string;
+  lastname: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  phone?: string;
+  address?: string;
+}
+
 export interface VerifyOtpPayload {
   email: string;
   otp: string;
@@ -40,6 +50,7 @@ export interface AuthResponse {
     refreshToken: string;
   };
   error?: string;
+  errors?: Record<string, string>;
 }
 
 export interface RefreshTokenPayload {
@@ -57,5 +68,12 @@ export interface RefreshTokenResponse {
 
 export interface AuthMessageResponse {
   message: string;
+  error?: string;
+  errors?: Record<string, string>;
+}
+
+export interface AdminSetupStatusResponse {
+  message: string;
+  hasAdmin: boolean;
   error?: string;
 }

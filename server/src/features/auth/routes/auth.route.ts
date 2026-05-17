@@ -10,6 +10,8 @@ import { refreshTokenController } from "../controllers/refreshToken.controller";
 import { forgotPassword, verifyOTP, resetPassword } from "../controllers/forgotPassword.controller";
 import { upload } from "../utils/fileUpload";
 import { loginAdmin } from "../controllers/admin.controller";
+import { setupFirstAdmin } from "../controllers/setupAdmin.controller";
+import { getAdminSetupStatus } from "../controllers/adminSetup.controller";
 // admin
 import { getAllUsersAccount } from "../controllers/getAllUserAccounts.controller";
 
@@ -25,6 +27,12 @@ router.post("/history", loginRateLimiter, history);
 
 // Register ✔
 router.post("/register", loginRateLimiter, registerUser);
+
+// First admin setup ✔
+router.post("/setup-first-admin", setupFirstAdmin);
+
+// Check if first admin is still needed ✔
+router.get("/admin-setup-status", getAdminSetupStatus);
 
 // Forgot password ✔
 router.post("/forgot-password", loginRateLimiter, forgotPassword);
