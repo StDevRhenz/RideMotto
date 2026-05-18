@@ -200,8 +200,11 @@ const CustomerService = () => {
       toggleItem(service);
       return;
     }
-    // Normal mode — tap goes straight to booking
-    navigation.navigate('CustomerBooking', { services: [service] });
+    // Normal mode — tap goes straight to booking. Pass discounted price when applicable.
+    const payloadService: Service = hasDiscount(service)
+      ? { ...service, price: getDiscountedPrice(service) }
+      : service;
+    navigation.navigate('CustomerBooking', { services: [payloadService] });
   };
 
   const handleLongPress = (service: Service) => {
@@ -224,7 +227,8 @@ const CustomerService = () => {
 
   const proceedWithSelected = () => {
     if (selectedItems.length === 0) return;
-    navigation.navigate('CustomerBooking', { services: selectedItems });
+    const payload = selectedItems.map(s => (hasDiscount(s) ? { ...s, price: getDiscountedPrice(s) } : s));
+    navigation.navigate('CustomerBooking', { services: payload });
   };
 
   const clearSelection = () => exitSelectMode();
@@ -254,7 +258,8 @@ const CustomerService = () => {
   };
 
   const selectedTotal = selectedItems.reduce((sum, s) => {
-    const p = typeof s.price === 'string' ? parseFloat(s.price) : (s.price ?? 0);
+    const priceToUse = hasDiscount(s) ? getDiscountedPrice(s) : (s.price ?? 0);
+    const p = typeof priceToUse === 'string' ? parseFloat(priceToUse) : priceToUse;
     return sum + (isNaN(p) ? 0 : p);
   }, 0);
 
