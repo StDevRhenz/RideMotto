@@ -196,11 +196,9 @@ const CustomerService = () => {
 
   const bookingNext = (service: Service) => {
     if (isSelectionMode) {
-      // In selection mode — tap just toggles
       toggleItem(service);
       return;
     }
-    // Normal mode — tap goes straight to booking. Pass discounted price when applicable.
     const payloadService: Service = hasDiscount(service)
       ? { ...service, price: getDiscountedPrice(service) }
       : service;
@@ -208,7 +206,6 @@ const CustomerService = () => {
   };
 
   const handleLongPress = (service: Service) => {
-    // Long press always enters/toggles selection
     toggleItem(service);
   };
 
