@@ -7,16 +7,15 @@ interface Props {
 }
 
 const ProtectedRoute = ({ children }: Props) => {
-  
+  const user = useAuthStore((state) => state.user)
+  const allowedRoles = ['admin', 'staff']
+
   // check if may token
   if (!tokenUtils.isAuthenticated()) {
     return <Navigate to="/login" replace />
   }
 
   // check if admin or staff lang — customer at mechanic hindi pwede!
-  const user = useAuthStore((state) => state.user)
-  const allowedRoles = ['admin', 'staff']
-
   if (!user || !allowedRoles.includes(user.role)) {
     tokenUtils.clearAll()
     return <Navigate to="/login" replace />

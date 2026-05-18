@@ -31,6 +31,9 @@ import { Line } from 'react-chartjs-2';
 import { getAllUserAccv2 } from '../services/userService';
 import { getAllAppointments } from '../services/appointmentService';
 import { getRecentRescues } from '../services/trackingService';
+import type { Appointment, AppointmentService } from '@/types/appointment.type';
+import type { User } from '@/types/user.types';
+import type { RecentRescueItem } from '@/services/trackingService';
 import DataPoller from '@/components/DataPoller';
 import { getImageUrl } from '@/utils/Helpers';
 import Default from '@/assets/default.jpg';
@@ -47,6 +50,40 @@ ChartJS.register(
   Legend,
   Filler
 );
+
+type DashboardAppointment = Omit<Appointment, 'services' | 'total_price' | 'service_price'> & {
+  services?: AppointmentService[];
+  total_price?: number | string | null;
+  service_price?: number | string | null;
+  firstname?: string | null;
+  lastname?: string | null;
+  service_name?: string | null;
+};
+
+type AppointmentsApiResponse = {
+  appointment?: DashboardAppointment[];
+};
+
+type RevenueExportRow = {
+  Type: string;
+  Date: string;
+  Customer: string;
+  Details: string;
+  Amount: number;
+  Status: string;
+};
+
+const toNumber = (value: number | string | null | undefined): number => {
+  if (value === null || value === undefined || value === '') return 0;
+  const parsed = typeof value === 'number' ? value : Number.parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getServiceNames = (services?: AppointmentService[]) =>
+  services?.map((service) => service.service_name).filter(Boolean).join(', ') ?? '';
+
+const getDateValue = (...values: Array<string | null | undefined>): string | number =>
+  values.find((value) => Boolean(value)) ?? 0;
 
 /* ─────────────────────────────────────────────
    Helpers
@@ -95,9 +132,9 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, icon, iconBg, iconCol
 const ViewDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [mechanicCount, setMechanicCount] = useState(0);
-  const [appointments, setAppointments] = useState<any[]>([]);
-  const [rescues, setRescues] = useState<any[]>([]);
-  const [usersById, setUsersById] = useState<Record<number, any>>({});
+  const [appointments, setAppointments] = useState<DashboardAppointment[]>([]);
+  const [rescues, setRescues] = useState<RecentRescueItem[]>([]);
+  const [usersById, setUsersById] = useState<Record<number, User>>({});
   const [stats, setStats] = useState({
     totalBookings: 0,
     monthlyRevenue: 0,
@@ -108,7 +145,7 @@ const ViewDashboard: React.FC = () => {
   });
 
   // Modal State
-  const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
+  const [selectedBooking, setSelectedBooking] = useState<DashboardAppointment | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isExportPopoverOpen, setIsExportPopoverOpen] = useState(false);
   const [hoveredRange, setHoveredRange] = useState<string | null>(null);
@@ -135,19 +172,20 @@ const ViewDashboard: React.FC = () => {
 
       // 1. Mechanic Count
       const allUsers = usersResponse.data || [];
-      const mechanics = allUsers.filter((user: any) => user.role === 'mechanic').length;
+      const mechanics = allUsers.filter((user) => user.role === 'mechanic').length;
       setMechanicCount(mechanics);
 
       // 1.5 Build usersById map
-      const usersMap = allUsers.reduce((acc: any, user: any) => {
+      const usersMap = allUsers.reduce<Record<number, User>>((acc, user) => {
         acc[user.user_id] = user;
         return acc;
       }, {});
       setUsersById(usersMap);
 
       // 2. Data
-      const apps = Array.isArray(appointmentsResponse?.appointment) 
-        ? appointmentsResponse.appointment 
+      const appointmentsData = appointmentsResponse as AppointmentsApiResponse;
+      const apps = Array.isArray(appointmentsData?.appointment) 
+        ? appointmentsData.appointment 
         : [];
       
       const resData = Array.isArray(rescuesData) ? rescuesData : [];
@@ -169,10 +207,10 @@ const ViewDashboard: React.FC = () => {
       let totalBookingsThisMonth = 0;
 
       // 3.1 Appointments Stats
-      apps.forEach((a: any) => {
+      apps.forEach((a) => {
         if (a.status?.toLowerCase() === 'pending') pendingRequests++;
         
-        const appDate = new Date(a.schedule_date || a.created_at);
+        const appDate = new Date(getDateValue(a.schedule_date, a.created_at));
         const day = appDate.getDate();
         const month = appDate.getMonth();
         const year = appDate.getFullYear();
@@ -187,7 +225,7 @@ const ViewDashboard: React.FC = () => {
 
         if (!isCompleted || !isPaid) return;
 
-        const price = parseFloat(a.total_price) || 0;
+        const price = toNumber(a.total_price);
         const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
 
         if (month === currentMonth && year === currentYear) {
@@ -198,7 +236,7 @@ const ViewDashboard: React.FC = () => {
       });
 
       // 3.2 Rescue Stats (Completed & Paid)
-      resData.forEach((r: any) => {
+      resData.forEach((r) => {
         const rDate = new Date(r.created_at);
         const day = rDate.getDate();
         const month = rDate.getMonth();
@@ -210,8 +248,8 @@ const ViewDashboard: React.FC = () => {
         }
 
         if (r.status?.toLowerCase() === 'completed') {
-          const rescueFee = parseFloat(r.rescue_fee) || 0;
-          const serviceFee = parseFloat(r.service_fee) || 0;
+          const rescueFee = toNumber(r.rescue_fee);
+          const serviceFee = toNumber(r.service_fee);
           const price = rescueFee + serviceFee;
           const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
 
@@ -246,8 +284,8 @@ const ViewDashboard: React.FC = () => {
     fetchData();
   }, [fetchData]);
 
-  const getStatusStyle = (status: string) => {
-    const s = status.toLowerCase();
+  const getStatusStyle = (status?: string | null) => {
+    const s = (status || '').toLowerCase();
     switch (s) {
       case 'pending': return { bg: '#FEF3C7', color: '#92400E' };
       case 'approved':
@@ -262,7 +300,7 @@ const ViewDashboard: React.FC = () => {
 
   const recentBookings = useMemo(() => {
     return [...appointments]
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+      .sort((a, b) => new Date(b.created_at || b.schedule_date || 0).getTime() - new Date(a.created_at || a.schedule_date || 0).getTime())
       .slice(0, 5);
   }, [appointments]);
 
@@ -272,7 +310,7 @@ const ViewDashboard: React.FC = () => {
       .slice(0, 5);
   }, [rescues]);
 
-  const openDetails = (booking: any) => {
+  const openDetails = (booking: DashboardAppointment) => {
     setSelectedBooking(booking);
     setIsModalOpen(true);
   };
@@ -285,8 +323,8 @@ const ViewDashboard: React.FC = () => {
   const handleExportRevenue = (range: 'current' | 'last' | 'year') => {
     try {
       const now = new Date();
-      let filteredApps: any[] = [];
-      let filteredRescues: any[] = [];
+      let filteredApps: DashboardAppointment[] = [];
+      let filteredRescues: RecentRescueItem[] = [];
       let filename = '';
       let rangeLabel = '';
 
@@ -295,12 +333,12 @@ const ViewDashboard: React.FC = () => {
 
       if (range === 'current') {
         rangeLabel = now.toLocaleString('default', { month: 'long' });
-        filteredApps = appointments.filter((a: any) => {
-          const appDate = new Date(a.schedule_date || a.created_at);
+        filteredApps = appointments.filter((a) => {
+          const appDate = new Date(getDateValue(a.schedule_date, a.created_at));
           return a.status?.toLowerCase() === 'completed' && a.payment_status?.toLowerCase() === 'paid' &&
                  appDate.getMonth() === currentMonth && appDate.getFullYear() === currentYear;
         });
-        filteredRescues = rescues.filter((r: any) => {
+        filteredRescues = rescues.filter((r) => {
           const rDate = new Date(r.created_at);
           return r.status?.toLowerCase() === 'completed' &&
                  rDate.getMonth() === currentMonth && rDate.getFullYear() === currentYear;
@@ -312,12 +350,12 @@ const ViewDashboard: React.FC = () => {
         const lastMonth = lastMonthDate.getMonth();
         const lastMonthYear = lastMonthDate.getFullYear();
         rangeLabel = lastMonthDate.toLocaleString('default', { month: 'long' });
-        filteredApps = appointments.filter((a: any) => {
-          const appDate = new Date(a.schedule_date || a.created_at);
+        filteredApps = appointments.filter((a) => {
+          const appDate = new Date(getDateValue(a.schedule_date, a.created_at));
           return a.status?.toLowerCase() === 'completed' && a.payment_status?.toLowerCase() === 'paid' &&
                  appDate.getMonth() === lastMonth && appDate.getFullYear() === lastMonthYear;
         });
-        filteredRescues = rescues.filter((r: any) => {
+        filteredRescues = rescues.filter((r) => {
           const rDate = new Date(r.created_at);
           return r.status?.toLowerCase() === 'completed' &&
                  rDate.getMonth() === lastMonth && rDate.getFullYear() === lastMonthYear;
@@ -325,12 +363,12 @@ const ViewDashboard: React.FC = () => {
         filename = `Revenue_Report_${rangeLabel}_${lastMonthYear}.xlsx`;
       } else if (range === 'year') {
         rangeLabel = `Full_Year_${currentYear}`;
-        filteredApps = appointments.filter((a: any) => {
-          const appDate = new Date(a.schedule_date || a.created_at);
+        filteredApps = appointments.filter((a) => {
+          const appDate = new Date(getDateValue(a.schedule_date, a.created_at));
           return a.status?.toLowerCase() === 'completed' && a.payment_status?.toLowerCase() === 'paid' &&
                  appDate.getFullYear() === currentYear;
         });
-        filteredRescues = rescues.filter((r: any) => {
+        filteredRescues = rescues.filter((r) => {
           const rDate = new Date(r.created_at);
           return r.status?.toLowerCase() === 'completed' &&
                  rDate.getFullYear() === currentYear;
@@ -345,23 +383,23 @@ const ViewDashboard: React.FC = () => {
       }
 
       // Prepare data for Excel
-      const appData = filteredApps.map(a => ({
+      const appData: RevenueExportRow[] = filteredApps.map(a => ({
         'Type': 'Appointment',
-        'Date': new Date(a.schedule_date || a.created_at).toLocaleDateString(),
+        'Date': new Date(getDateValue(a.schedule_date, a.created_at)).toLocaleDateString(),
         'Customer': `${a.customer_firstname || a.firstname} ${a.customer_lastname || a.lastname}`,
         'Details': a.services && a.services.length > 0 
-          ? a.services.map((s: any) => s.service_name).join(', ')
+          ? getServiceNames(a.services)
           : a.service_name || "Repair/Maintenance",
-        'Amount': parseFloat(a.total_price) || 0,
-        'Status': a.status
+        'Amount': toNumber(a.total_price),
+        'Status': a.status || ''
       }));
 
-      const rescueData = filteredRescues.map(r => ({
+      const rescueData: RevenueExportRow[] = filteredRescues.map(r => ({
         'Type': 'Rescue',
         'Date': new Date(r.created_at).toLocaleDateString(),
         'Customer': `${r.customer_firstname} ${r.customer_lastname}`,
         'Details': r.problem_type || r.problem_description || "Emergency Rescue",
-        'Amount': (parseFloat(r.rescue_fee) || 0) + (parseFloat(r.service_fee) || 0),
+        'Amount': toNumber(r.rescue_fee) + toNumber(r.service_fee),
         'Status': r.status
       }));
 
@@ -376,7 +414,7 @@ const ViewDashboard: React.FC = () => {
         'Details': '',
         'Amount': totalRevenue,
         'Status': ''
-      } as any);
+      });
 
       // Create workbook and worksheet
       const ws = XLSX.utils.json_to_sheet(combinedData);
@@ -526,10 +564,10 @@ const ViewDashboard: React.FC = () => {
                       </td>
                       <td style={styles.textCell}>
                         {booking.services && booking.services.length > 0 
-                          ? booking.services.map((s: any) => s.service_name).join(', ')
+                          ? getServiceNames(booking.services)
                           : booking.service_name || "Repair/Maintenance"}
                       </td>
-                      <td style={styles.amountCell}>₱{parseFloat(booking.total_price || 0).toLocaleString()}</td>
+                      <td style={styles.amountCell}>₱{toNumber(booking.total_price).toLocaleString()}</td>
                       <td style={styles.cell}>
                         <span style={{
                           ...styles.statusBadge,
@@ -589,7 +627,7 @@ const ViewDashboard: React.FC = () => {
                       <td style={styles.textCell}>{new Date(rescue.created_at).toLocaleDateString()}</td>
                       <td style={styles.textCell}>{customerName}</td>
                       <td style={styles.textCell}>{rescue.problem_type || rescue.problem_description || "Emergency Rescue"}</td>
-                      <td style={styles.amountCell}>₱{(parseFloat(rescue.rescue_fee || 0) + parseFloat(rescue.service_fee || 0)).toLocaleString()}</td>
+                      <td style={styles.amountCell}>₱{(toNumber(rescue.rescue_fee) + toNumber(rescue.service_fee)).toLocaleString()}</td>
                       <td style={styles.cell}>
                         <span style={{
                           ...styles.statusBadge,
@@ -728,10 +766,10 @@ const ViewDashboard: React.FC = () => {
                 <label style={styles.detailLabel}>Services Picked</label>
                 <div style={styles.servicesList}>
                   {selectedBooking.services && selectedBooking.services.length > 0 ? (
-                    selectedBooking.services.map((s: any, idx: number) => (
+                    selectedBooking.services.map((s, idx) => (
                       <div key={idx} style={styles.detailValueContainer}>
                         <Package size={16} style={styles.detailIcon} />
-                        <span style={styles.detailValue}>{s.service_name} (₱{parseFloat(s.price).toLocaleString()})</span>
+                        <span style={styles.detailValue}>{s.service_name} (₱{toNumber(s.price).toLocaleString()})</span>
                       </div>
                     ))
                   ) : (
@@ -762,7 +800,9 @@ const ViewDashboard: React.FC = () => {
                   <label style={styles.detailLabel}>Schedule Date</label>
                   <div style={styles.detailValueContainer}>
                     <Calendar size={16} style={styles.detailIcon} />
-                    <span style={styles.detailValue}>{new Date(selectedBooking.schedule_date).toLocaleDateString()}</span>
+                    <span style={styles.detailValue}>
+                      {selectedBooking.schedule_date ? new Date(selectedBooking.schedule_date).toLocaleDateString() : 'No date'}
+                    </span>
                   </div>
                 </div>
                 <div style={styles.detailSection}>
@@ -780,7 +820,7 @@ const ViewDashboard: React.FC = () => {
                 <div style={{ ...styles.detailValueContainer, backgroundColor: '#EFF6FF', borderColor: '#DBEAFE' }}>
                   <CircleDollarSign size={16} style={{ color: '#2563EB', marginRight: '8px' }} />
                   <span style={{ ...styles.detailValue, color: '#1E40AF', fontWeight: 700 }}>
-                    ₱{parseFloat(selectedBooking.total_price).toLocaleString()}
+                    ₱{toNumber(selectedBooking.total_price).toLocaleString()}
                   </span>
                 </div>
               </div>

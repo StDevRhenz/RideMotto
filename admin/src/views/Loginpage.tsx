@@ -10,6 +10,15 @@ import TabletSVG from '@/assets/Tablet.svg'
 import Loading from '@/components/Loading'
 import { useAuthStore } from '@/store/authStore'
 
+const getApiErrorMessage = (err: unknown, fallback: string) => {
+  if (typeof err === 'object' && err !== null && 'response' in err) {
+    const response = (err as { response?: { data?: { message?: string } } }).response
+    return response?.data?.message || fallback
+  }
+
+  return err instanceof Error && err.message ? err.message : fallback
+}
+
 const LoginPage: React.FC = () => {
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
@@ -28,7 +37,7 @@ const LoginPage: React.FC = () => {
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false)
   const [forgotLoading, setForgotLoading] = useState(false)
-  const [, setForgotMessage] = useState('')
+  const [forgotMessage, setForgotMessage] = useState('')
   const [hasAdminAccount, setHasAdminAccount] = useState(true)
   const [checkingAdminAccount, setCheckingAdminAccount] = useState(true)
   const [showFirstAdminModal, setShowFirstAdminModal] = useState(false)
@@ -97,8 +106,8 @@ const LoginPage: React.FC = () => {
       const payload: LoginPayload = { email, password }
       await authService.login(payload)
       navigate('/dashboard')
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Invalid credentials. Please try again.')
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Invalid credentials. Please try again.'))
     } finally {
       setIsLoading(false)
     }
@@ -184,8 +193,8 @@ const LoginPage: React.FC = () => {
       toast.success(response.data.message || 'First admin account created successfully.')
       closeFirstAdminModal()
       navigate('/dashboard', { replace: true })
-    } catch (err: any) {
-      const message = err?.response?.data?.message || 'Unable to create the first admin account.'
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Unable to create the first admin account.')
       setFirstAdminError(message)
       toast.error(message)
     } finally {
@@ -206,8 +215,8 @@ const LoginPage: React.FC = () => {
       await authApi.forgotPassword({ email: forgotEmail.trim() })
       setForgotStep('verify')
       toast.success('OTP sent to your email.')
-    } catch (err: any) {
-      const message = err?.response?.data?.message || 'Unable to send OTP. Please try again.'
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Unable to send OTP. Please try again.')
       setForgotMessage(message)
       toast.error(message)
     } finally {
@@ -228,8 +237,8 @@ const LoginPage: React.FC = () => {
       await authApi.verifyOtp({ email: forgotEmail.trim(), otp: forgotOtp.trim() })
       setForgotStep('reset')
       toast.success('OTP verified successfully.')
-    } catch (err: any) {
-      const message = err?.response?.data?.message || 'Invalid OTP. Please try again.'
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Invalid OTP. Please try again.')
       setForgotMessage(message)
       toast.error(message)
     } finally {
@@ -262,8 +271,8 @@ const LoginPage: React.FC = () => {
       setForgotOtp('')
       setNewPassword('')
       setConfirmNewPassword('')
-    } catch (err: any) {
-      const message = err?.response?.data?.message || 'Failed to reset password.'
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Failed to reset password.')
       setForgotMessage(message)
       toast.error(message)
     } finally {
@@ -766,6 +775,20 @@ const LoginPage: React.FC = () => {
                         </div>
                       </div>
                     </>
+                  )}
+
+                  {forgotMessage && (
+                    <div style={{
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: '1px solid #fecaca',
+                      background: '#fef2f2',
+                      color: '#dc2626',
+                      fontSize: 13,
+                      lineHeight: 1.4,
+                    }}>
+                      {forgotMessage}
+                    </div>
                   )}
 
                   <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>

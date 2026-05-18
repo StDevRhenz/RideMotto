@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   format,
@@ -59,6 +58,37 @@ const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
 
 const BOOKING_PER_PAGE = 8;
 const UD_PER_PAGE = 5;
+type SelectionMode = "dates" | "range";
+
+const getTodayAtMidnight = (): Date => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+};
+
+const normalizeBookingStatus = (status?: string | null): string => {
+  const normalized = String(status || "Pending").trim().toLowerCase();
+
+  switch (normalized) {
+    case "confirmed":
+      return "Confirmed";
+    case "ongoing":
+    case "in progress":
+      return "Ongoing";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+    case "canceled":
+      return "Cancelled";
+    case "missed":
+      return "Missed";
+    default:
+      return "Pending";
+  }
+};
+
+const isSelectionMode = (value: string): value is SelectionMode =>
+  value === "dates" || value === "range";
 
 /* ─────────────────────────────────────────────
    Component
@@ -158,6 +188,7 @@ const ViewBookings: React.FC = () => {
     setSelectionMode,
     setSelectionStart,
     setSelectionEnd,
+    setSelectedDates,
     setReason,
     loadUnavailableDates,
     doSaveUnavailable,
@@ -178,16 +209,15 @@ const ViewBookings: React.FC = () => {
         ? response.appointment
         : [];
 
-      const todayMid = new Date();
-      todayMid.setHours(0, 0, 0, 0);
+      const todayMid = getTodayAtMidnight();
 
       const overdueAppointments = appointments.filter((appointment) => {
         const scheduleDate = safeParseISO(appointment.schedule_date);
         if (!scheduleDate) return false;
 
         scheduleDate.setHours(0, 0, 0, 0);
-        const status = String(appointment.status || "").trim();
-        if (["Completed", "Cancelled", "Missed", "Confirmed", "Ongoing"].includes(status)) return false;
+        const status = String(appointment.status || "").trim().toLowerCase();
+        if (["completed", "cancelled", "canceled", "missed", "confirmed", "ongoing", "in progress"].includes(status)) return false;
 
         return isBefore(scheduleDate, todayMid);
       });
@@ -237,7 +267,12 @@ const ViewBookings: React.FC = () => {
         return bDate.getTime() - aDate.getTime();
       });
 
-      const mappedBookings: BookingTableRow[] = sortedAppointments.map((appointment) => {
+      const normalizedAppointments = sortedAppointments.map((appointment) => ({
+        ...appointment,
+        status: normalizeBookingStatus(appointment.status),
+      }));
+
+      const mappedBookings: BookingTableRow[] = normalizedAppointments.map((appointment) => {
         const serviceNames = (appointment.services ?? [])
           .map((service) => service.service_name)
           .filter(Boolean)
@@ -271,11 +306,11 @@ const ViewBookings: React.FC = () => {
           date: appointment.schedule_date || appointment.created_at || new Date().toISOString(),
           scheduleDate: appointment.schedule_date || "",
           amount: computedTotal,
-          status: appointment.status || "Pending",
+          status: normalizeBookingStatus(appointment.status),
         };
       });
 
-      const byId = sortedAppointments.reduce<Record<number, Appointment>>((acc, appointment) => {
+      const byId = normalizedAppointments.reduce<Record<number, Appointment>>((acc, appointment) => {
         acc[appointment.appointment_id] = appointment;
         return acc;
       }, {});
@@ -555,7 +590,7 @@ const ViewBookings: React.FC = () => {
         booking.service.toLowerCase().includes(query) ||
         booking.status.toLowerCase().includes(query)
       );
-      const matchesStatus = bookingStatusFilter === "All" || booking.status === bookingStatusFilter;
+      const matchesStatus = bookingStatusFilter === "All" || normalizeBookingStatus(booking.status) === bookingStatusFilter;
       let matchesDate = true;
       if (bookingDateFromFilter || bookingDateToFilter) {
         const bookingDate = safeParseISO(booking.date);
@@ -646,8 +681,8 @@ const ViewBookings: React.FC = () => {
     setShowConfirmModal(true);
   };
 
-  const askConfirmUpdate = (): void => {
-    if (!editingEntry) return;
+  const askConfirmUpdate = (entry: StoreUnavailableDate): void => {
+    setEditingEntry(entry);
     setConfirmMessage(`Update reason for this entry?`);
     setConfirmAction("update");
     setShowConfirmModal(true);
@@ -746,6 +781,17 @@ const ViewBookings: React.FC = () => {
     setBookingToEdit(null);
   };
 
+  const openUnavailableInfo = useCallback((entry: StoreUnavailableDate): void => {
+    setUnavailableInfoModal(entry);
+    setEditReason(entry.reason ?? "");
+  }, []);
+
+  const closeUnavailableInfo = (): void => {
+    setUnavailableInfoModal(null);
+    setEditingEntry(null);
+    setEditReason("");
+  };
+
   const getStatusStyle = (status: string) => {
     const s = status.toLowerCase();
     switch (s) {
@@ -786,6 +832,10 @@ const ViewBookings: React.FC = () => {
   const createMonthEnd = endOfMonth(createCalendarMonth);
   const createDaysInMonth = eachDayOfInterval({ start: createMonthStart, end: createMonthEnd });
   const createLeadingEmpties = createMonthStart.getDay();
+  const editMonthStart = startOfMonth(editScheduleCalendarMonth);
+  const editMonthEnd = endOfMonth(editScheduleCalendarMonth);
+  const editDaysInMonth = eachDayOfInterval({ start: editMonthStart, end: editMonthEnd });
+  const editLeadingEmpties = editMonthStart.getDay();
 
   const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
     const rangeStart = safeParseISO(entry.start_date);
@@ -795,7 +845,7 @@ const ViewBookings: React.FC = () => {
   }).length;
 
   const upcomingUnavailableCount = unavailableDates.filter((entry) => {
-    const todayMid = new Date(); todayMid.setHours(0,0,0,0);
+    const todayMid = getTodayAtMidnight();
     const rangeEnd = safeParseISO(entry.end_date);
     if (!rangeEnd) return false;
     return !isBefore(rangeEnd, todayMid);
@@ -812,6 +862,7 @@ const ViewBookings: React.FC = () => {
     : isConfirmAllAction
       ? "Confirm All"
       : "Confirm";
+  const todayAtMidnight = getTodayAtMidnight();
 
   return (
     <div style={styles.container}>
@@ -1040,14 +1091,14 @@ const ViewBookings: React.FC = () => {
                         const isBlocked = isUnavailableDay(day);
                         const isSel = selectedDates.some(d => isSameDay(d, day)) || (selectionStart && selectionEnd && isInSelectionRange(day));
                         const isTod = isToday(day);
-                        const isPast = isBefore(day, startOfMonth(new Date()));
+                        const isPast = isBefore(day, todayAtMidnight);
                         let bg = "transparent", fg = "#1e293b", border = "1.5px solid transparent";
                         if (isPast) fg = "#cbd5e1";
                         else if (isBlocked) { bg = "#fee2e2"; fg = "#991b1b"; border = "1.5px solid #fca5a5"; }
                         else if (isSel) { bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A"; }
                         else if (isTod) { border = "1.5px solid #2F398A"; fg = "#2F398A"; }
                         return (
-                          <div key={day.toISOString()} onClick={() => !isPast && handleDayClick(day, setUnavailableInfoModal)} style={{ ...styles.calendarDayOld, background: bg, color: fg, border }}>
+                          <div key={day.toISOString()} onClick={() => !isPast && handleDayClick(day, openUnavailableInfo)} style={{ ...styles.calendarDayOld, background: bg, color: fg, border }}>
                             {format(day, "d")}
                           </div>
                         );
@@ -1074,7 +1125,7 @@ const ViewBookings: React.FC = () => {
                         </thead>
                         <tbody>
                           {pagedUnavailableDates.map(entry => (
-                            <tr key={entry.id} style={{ borderBottom: "1px solid #f8fafc", background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#fff" }} onClick={() => setUnavailableInfoModal(entry)}>
+                            <tr key={entry.id} style={{ borderBottom: "1px solid #f8fafc", background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#fff" }} onClick={() => openUnavailableInfo(entry)}>
                               <td style={{ padding: "7px 10px" }}><input type="checkbox" checked={selectedUpcomingIds.includes(entry.id)} onClick={e => e.stopPropagation()} onChange={() => setSelectedUpcomingIds(prev => prev.includes(entry.id) ? prev.filter(id => id !== entry.id) : [...prev, entry.id])} /></td>
                               <td style={{ padding: "7px 10px", fontWeight: 600 }}>{formatDateLabel(entry.start_date)} - {formatDateLabel(entry.end_date)}</td>
                               <td style={{ padding: "7px 10px", color: entry.reason ? "#475569" : "#cbd5e1" }}>{entry.reason || "—"}</td>
@@ -1131,7 +1182,15 @@ const ViewBookings: React.FC = () => {
                     <div style={{ fontWeight: 700, fontSize: "12px", marginBottom: "8px" }}>Mark Unavailable</div>
                     <div style={{ marginBottom: "8px" }}>
                       <label style={styles.formLabelSmall}>Selection Mode</label>
-                      <select value={selectionMode} onChange={e => {setSelectionMode(e.target.value as any); clearSelection();}} style={styles.setupInputOld}>
+                      <select value={selectionMode} onChange={e => {
+                        if (isSelectionMode(e.target.value)) {
+                          setSelectionMode(e.target.value);
+                          setSelectionStart(null);
+                          setSelectionEnd(null);
+                          setSelectedDates([]);
+                          setReason("");
+                        }
+                      }} style={styles.setupInputOld}>
                         <option value="dates">Select Dates</option>
                         <option value="range">Range (Start / End)</option>
                       </select>
@@ -1222,7 +1281,7 @@ const ViewBookings: React.FC = () => {
                     {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => <div key={d} style={styles.calendarThOld}>{d}</div>)}
                     {Array.from({ length: createLeadingEmpties }).map((_, i) => <div key={i} />)}
                     {createDaysInMonth.map(day => {
-                      const isPast = isBefore(day, new Date().setHours(0,0,0,0));
+                      const isPast = isBefore(day, todayAtMidnight);
                       const isBlocked = isUnavailableDay(day);
                       const isSel = createScheduleDate === format(day, "yyyy-MM-dd");
                       const isTod = isToday(day);
@@ -1318,12 +1377,12 @@ const ViewBookings: React.FC = () => {
                         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} style={styles.rowCalTh}>{d}</div>)}
                       </div>
                       <div style={styles.rowCalGrid}>
-                        {Array.from({ length: editScheduleCalendarMonth.getDay() }).map((_, i) => <div key={i} />)}
-                        {eachDayOfInterval({ start: startOfMonth(editScheduleCalendarMonth), end: endOfMonth(editScheduleCalendarMonth) }).map(day => {
+                        {Array.from({ length: editLeadingEmpties }).map((_, i) => <div key={i} />)}
+                        {editDaysInMonth.map(day => {
                           const isBlocked = isUnavailableDay(day);
                           const isSel = format(day, 'yyyy-MM-dd') === selectedScheduleDateInput;
                           const isTod = isToday(day);
-                          const isPast = isBefore(day, startOfMonth(new Date()));
+                          const isPast = isBefore(day, todayAtMidnight);
 
                           let bg = 'transparent', fg = '#1e293b', border = '1.5px solid transparent';
 
@@ -1412,7 +1471,7 @@ const ViewBookings: React.FC = () => {
 
       {/* Unavailable Date Detail Modal */}
       {unavailableInfoModal && (
-        <div style={styles.saeModalOverlay} onClick={() => setUnavailableInfoModal(null)}>
+        <div style={styles.saeModalOverlay} onClick={closeUnavailableInfo}>
           <div style={styles.saeModalContentSmall} onClick={e => e.stopPropagation()}>
             <div style={styles.saeModalHeader}>
               <div>
@@ -1451,7 +1510,7 @@ const ViewBookings: React.FC = () => {
               </div>
             </div>
             <div style={styles.saeModalFooter}>
-              <button style={styles.saeCancelBtn} onClick={() => setUnavailableInfoModal(null)}>Close</button>
+              <button style={styles.saeCancelBtn} onClick={closeUnavailableInfo}>Close</button>
               <button
                 style={{ ...styles.saeCancelBtn, color: '#991b1b', borderColor: '#fecaca', backgroundColor: '#fef2f2' }}
                 onClick={() => askConfirmDeleteFromModal(unavailableInfoModal)}
@@ -1461,8 +1520,7 @@ const ViewBookings: React.FC = () => {
               <button
                 style={styles.saeSubmitBtn}
                 onClick={() => {
-                  setEditingEntry(unavailableInfoModal);
-                  askConfirmUpdate();
+                  askConfirmUpdate(unavailableInfoModal);
                 }}
               >
                 Update

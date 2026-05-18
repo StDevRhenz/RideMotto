@@ -5,6 +5,7 @@ import { authService } from "@/services/authService"
 import { getImageUrl } from "@/utils/Helpers"
 import Loading from "@/components/Loading"
 import toast from "react-hot-toast"
+import type { AuthUser } from "@/types/auth.types"
 
 interface ProfileModalProps {
   onClose: () => void
@@ -192,7 +193,7 @@ const s = {
   } as React.CSSProperties,
 }
 
-const viewRows = (user: any) => [
+const viewRows = (user: AuthUser | null) => [
   { label: "Email",   value: user?.email     ?? "-", icon: <IconMail />   },
   { label: "Phone",   value: user?.phone     ?? "-", icon: <IconPhone />  },
   { label: "Address", value: user?.address   ?? "-", icon: <IconPin />    },
@@ -260,6 +261,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
   const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 })
   const [cropZoom, setCropZoom] = useState(1)
   const [cropImageLoaded, setCropImageLoaded] = useState(false)
+  const [cropBaseSize, setCropBaseSize] = useState<Pick<React.CSSProperties, "width" | "height">>({})
 
   const [form, setForm] = useState({
     firstname: user?.firstname ?? "",
@@ -304,6 +306,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
     setCropOffset({ x: 0, y: 0 })
     setCropZoom(1)
     setCropImageLoaded(false)
+    setCropBaseSize({})
     if (inputRef.current) inputRef.current.value = ""
   }
 
@@ -332,6 +335,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
     setCropOffset({ x: 0, y: 0 })
     setCropZoom(1)
     setCropImageLoaded(false)
+    setCropBaseSize({})
     setError(null)
     setSaved(false)
   }
@@ -353,8 +357,8 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
       setPreviewUrl(croppedUrl)
       setSelectedImage(croppedFile)
       toast.success("Profile image cropped.")
-    } catch (err: any) {
-      const msg = err?.message ?? "Unable to crop image."
+    } catch (err: unknown) {
+      const msg = err instanceof Error && err.message ? err.message : "Unable to crop image."
       setError(msg)
       toast.error(msg)
     }
@@ -399,8 +403,8 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
       setCropSourceUrl(null)
       setSelectedImage(null)
       toast.success("Profile updated successfully.")
-    } catch (err: any) {
-      const msg = err?.message ?? "Something went wrong."
+    } catch (err: unknown) {
+      const msg = err instanceof Error && err.message ? err.message : "Something went wrong."
       setError(msg)
       toast.error(msg)
     } finally {
@@ -426,13 +430,11 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
     ...(focused === name ? s.inputFocus : {}),
   })
 
-  const cropImageStyle = cropImageRef.current
-    ? {
-        ...s.cropImg,
-        ...getBaseCropSize(cropImageRef.current),
-        transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px)) scale(${cropZoom})`,
-      }
-    : s.cropImg
+  const cropImageStyle = {
+    ...s.cropImg,
+    ...cropBaseSize,
+    transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px)) scale(${cropZoom})`,
+  }
 
   return createPortal(
     <div onClick={onClose} style={s.overlay}>
@@ -553,7 +555,10 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                       src={cropSourceUrl}
                       alt=""
                       draggable={false}
-                      onLoad={() => setCropImageLoaded(true)}
+                      onLoad={(event) => {
+                        setCropBaseSize(getBaseCropSize(event.currentTarget))
+                        setCropImageLoaded(true)
+                      }}
                       style={cropImageStyle}
                     />
                   </div>

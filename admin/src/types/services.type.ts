@@ -1,3 +1,5 @@
+import type { User } from './user.types';
+
 export type DiscountType = 'none' | 'percentage' | 'fixed';
 
 export interface Service {
@@ -15,6 +17,6 @@ export interface Service {
 export interface ISelectServiceResponse {
   message: string;
   services?: Service[];
-  mechanics?: any[];
+  mechanics?: User[];
   error?: string;
 }

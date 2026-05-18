@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAuthStore } from "@/store/authStore";
 import { useLocation } from "react-router-dom";
@@ -33,6 +33,31 @@ const TopBar: React.FC = () => {
   const initial = user ? user.firstname.charAt(0).toUpperCase() : "?"
   const profileImage = user?.image_url ? getImageUrl(user.image_url) : ""
 
+  const updateMenuPosition = useCallback(() => {
+    if (!profileButtonRef.current) return
+
+    const rect = profileButtonRef.current.getBoundingClientRect()
+    setProfileMenuPosition({
+      top: rect.bottom + 12,
+      right: Math.max(16, window.innerWidth - rect.right),
+    })
+  }, [])
+
+  const closeProfileMenu = useCallback(() => {
+    setIsProfilePopoverOpen(false)
+    setProfileMenuPosition(null)
+  }, [])
+
+  const toggleProfileMenu = () => {
+    if (isProfilePopoverOpen) {
+      closeProfileMenu()
+      return
+    }
+
+    updateMenuPosition()
+    setIsProfilePopoverOpen(true)
+  }
+
   useEffect(() => {
     const handleOutsideClick = (event: MouseEvent) => {
       const target = event.target as Node
@@ -40,13 +65,13 @@ const TopBar: React.FC = () => {
       const isInsideMenu = profileMenuRef.current?.contains(target) ?? false
 
       if (!isInsideTrigger && !isInsideMenu) {
-        setIsProfilePopoverOpen(false)
+        closeProfileMenu()
       }
     }
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setIsProfilePopoverOpen(false)
+        closeProfileMenu()
       }
     }
 
@@ -57,36 +82,22 @@ const TopBar: React.FC = () => {
       document.removeEventListener("mousedown", handleOutsideClick)
       document.removeEventListener("keydown", handleEscape)
     }
-  }, [])
+  }, [closeProfileMenu])
 
   useEffect(() => {
-    if (!isProfilePopoverOpen) {
-      setProfileMenuPosition(null)
-      return
-    }
+    if (!isProfilePopoverOpen) return
 
-    const updateMenuPosition = () => {
-      if (!profileButtonRef.current) return
-
-      const rect = profileButtonRef.current.getBoundingClientRect()
-      setProfileMenuPosition({
-        top: rect.bottom + 12,
-        right: Math.max(16, window.innerWidth - rect.right),
-      })
-    }
-
-    updateMenuPosition()
     window.addEventListener("resize", updateMenuPosition)
 
     return () => {
       window.removeEventListener("resize", updateMenuPosition)
     }
-  }, [isProfilePopoverOpen])
+  }, [isProfilePopoverOpen, updateMenuPosition])
 
   const handleLogout = () => {
     clearAuth()
     localStorage.clear()
-    setIsProfilePopoverOpen(false)
+    closeProfileMenu()
     goTo("/login")
   }
 
@@ -121,7 +132,7 @@ const TopBar: React.FC = () => {
             aria-haspopup="menu"
             aria-expanded={isProfilePopoverOpen}
             aria-label="Open profile menu"
-            onClick={() => setIsProfilePopoverOpen((prev) => !prev)}
+            onClick={toggleProfileMenu}
             style={{
               position: "relative",
               width: 36,
@@ -223,7 +234,7 @@ const TopBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  setIsProfilePopoverOpen(false)
+                  closeProfileMenu()
                   setIsProfileModalOpen(true)
                 }}
                 style={{

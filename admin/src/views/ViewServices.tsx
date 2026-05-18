@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { 
@@ -19,6 +18,13 @@ import { useAuthStore } from '@/store/authStore';
 import ImageCropDropzone, { type ImageCropDropzoneHandle } from '@/components/ProfileImageUploader';
 
 const ITEMS_PER_PAGE = 5;
+type ServiceSortConfig = {
+  field: 'service_id' | 'name' | 'created_at' | 'price';
+  order: 'asc' | 'desc';
+};
+
+const getErrorMessage = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
 
 /* ─────────────────────────────────────────────
    Helpers
@@ -65,10 +71,7 @@ const ViewServices: React.FC = () => {
   const [error, setError]           = useState<string | null>(null);
   const [search, setSearch]         = useState('');
   const [availFilter, setAvailFilter] = useState('');
-  const [sortConfig, setSortConfig]     = useState<{
-    field: 'service_id' | 'name' | 'created_at' | 'price';
-    order: 'asc' | 'desc';
-  }>({ field: 'service_id', order: 'asc' });
+  const [sortConfig, setSortConfig] = useState<ServiceSortConfig>({ field: 'service_id', order: 'asc' });
   const [currentPage, setCurrentPage] = useState(0);
   const [hoveredServiceId, setHoveredServiceId] = useState<number | null>(null);
 
@@ -101,8 +104,8 @@ const ViewServices: React.FC = () => {
     try {
       const res: ISelectServiceResponse = await getAllServices();
       setServices(res.services ?? []);
-    } catch (err: any) {
-      setError(err.message || 'Error fetching services');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Error fetching services'));
     } finally { 
       if (!isBackground) setLoading(false); 
     }
@@ -210,6 +213,11 @@ const ViewServices: React.FC = () => {
       }
     }
 
+    if (!user?.user_id || !user.role) {
+      toast.error('Please sign in again before saving services.');
+      return;
+    }
+
     try {
       const processedImage = await cropRef.current?.getProcessedFile();
       const payload = {
@@ -235,8 +243,8 @@ const ViewServices: React.FC = () => {
       
       closeModal();
       fetchServices();
-    } catch (err: any) {
-      toast.error('Action failed: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('Action failed: ' + getErrorMessage(err, 'Please try again.'));
     }
   };
 
@@ -345,7 +353,7 @@ const ViewServices: React.FC = () => {
                     <select 
                       style={styles.input} 
                       value={sortConfig.field} 
-                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as any})}
+                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as ServiceSortConfig['field']})}
                     >
                       <option value="service_id">ID Number</option>
                       <option value="name">Alphabetical (Name)</option>
@@ -358,7 +366,7 @@ const ViewServices: React.FC = () => {
                     <select 
                       style={styles.input} 
                       value={sortConfig.order} 
-                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as any})}
+                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as ServiceSortConfig['order']})}
                     >
                       <option value="asc">Ascending {sortConfig.field === 'name' ? '(A-Z)' : ''}</option>
                       <option value="desc">Descending {sortConfig.field === 'name' ? '(Z-A)' : ''}</option>
@@ -476,7 +484,7 @@ const ViewServices: React.FC = () => {
                       </div>
                     </td>
                     <td style={styles.td}>
-                        <button style={styles.actionBtn} onClick={() => openEditModal(s)}>
+                        <button style={styles.actionBtn} onClick={e => { e.stopPropagation(); openEditModal(s); }}>
                           edit
                         </button> 
                     </td>

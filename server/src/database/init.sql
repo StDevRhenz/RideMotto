@@ -58,9 +58,9 @@ CREATE TABLE IF NOT EXISTS services (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-ALTER TABLE services
-    ADD COLUMN IF NOT EXISTS discount_type VARCHAR(20) DEFAULT 'none',
-    ADD COLUMN IF NOT EXISTS discount_value NUMERIC(10,2) DEFAULT 0;
+-- ALTER TABLE services
+--     ADD COLUMN IF NOT EXISTS discount_type VARCHAR(20) DEFAULT 'none',
+--     ADD COLUMN IF NOT EXISTS discount_value NUMERIC(10,2) DEFAULT 0;
 
 -- =========================
 -- APPOINTMENTS TABLE
@@ -123,9 +123,9 @@ CREATE TABLE IF NOT EXISTS products (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
-ALTER TABLE products
-    ADD COLUMN IF NOT EXISTS discount_type VARCHAR(20) DEFAULT 'none',
-    ADD COLUMN IF NOT EXISTS discount_value NUMERIC(10,2) DEFAULT 0;
+-- ALTER TABLE products
+--     ADD COLUMN IF NOT EXISTS discount_type VARCHAR(20) DEFAULT 'none',
+--     ADD COLUMN IF NOT EXISTS discount_value NUMERIC(10,2) DEFAULT 0;
 
 -- =========================
 -- TRACKING TABLE

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { 
@@ -16,6 +15,7 @@ import { getImageUrl} from "@/utils/Helpers";
 import DataPoller from '@/components/DataPoller';
 import Loading from '@/components/Loading';
 import ImageCropDropzone, { type ImageCropDropzoneHandle } from '@/components/ProfileImageUploader';
+import { useAuthStore } from '@/store/authStore';
 /* ─────────────────────────────────────────────
    Helpers
 ───────────────────────────────────────────── */
@@ -53,21 +53,26 @@ const formatDiscountLabel = (item: Pick<IProduct, 'discount_type' | 'discount_va
 
 const CATEGORIES = ['Engine', 'Brakes', 'Suspension', 'Electrical', 'Body', 'Tires', 'Accessories', 'Other'];
 const ITEMS_PER_PAGE = 8;
+type ProductSortConfig = {
+  field: 'product_id' | 'productname' | 'created_at' | 'price';
+  order: 'asc' | 'desc';
+};
+
+const getErrorMessage = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
 
 /* ─────────────────────────────────────────────
    Component
 ───────────────────────────────────────────── */
 const ViewProducts: React.FC = () => {
+  const user = useAuthStore((state) => state.user);
   const [products, setProducts]       = useState<IProduct[]>([]);
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState<string | null>(null);
   const [search, setSearch]           = useState('');
   const [catFilter, setCatFilter]     = useState('');
   const [availFilter, setAvailFilter] = useState('');
-  const [sortConfig, setSortConfig]     = useState<{
-    field: 'product_id' | 'productname' | 'created_at' | 'price';
-    order: 'asc' | 'desc';
-  }>({ field: 'product_id', order: 'asc' });
+  const [sortConfig, setSortConfig] = useState<ProductSortConfig>({ field: 'product_id', order: 'asc' });
   const [currentPage, setCurrentPage] = useState(0);
   const [hoveredProductId, setHoveredProductId] = useState<number | null>(null);
   
@@ -102,8 +107,8 @@ const ViewProducts: React.FC = () => {
     try {
       const res: ISelectProductResponse = await getAllProduct();
       setProducts(res.products ?? []);
-    } catch (err: any) {
-      setError(err.message || 'Error fetching products');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Error fetching products'));
     } finally { 
       if (!isBackground) setLoading(false); 
     }
@@ -233,8 +238,13 @@ const ViewProducts: React.FC = () => {
         await createProduct(payload);
         toast.success('Product created successfully!');
       } else if (editingProduct) {
+        if (!user?.user_id) {
+          toast.error('Please sign in again before updating products.');
+          return;
+        }
+
         await updateProduct({ 
-          user_id: 1, 
+          user_id: user.user_id, 
           product_id: editingProduct.product_id, 
           ...payload 
         });
@@ -243,8 +253,8 @@ const ViewProducts: React.FC = () => {
       
       closeModal();
       fetchProducts();
-    } catch (err: any) {
-      toast.error('Action failed: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('Action failed: ' + getErrorMessage(err, 'Please try again.'));
     }
   };
 
@@ -367,7 +377,7 @@ const ViewProducts: React.FC = () => {
                     <select 
                       style={styles.input} 
                       value={sortConfig.field} 
-                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as any})}
+                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as ProductSortConfig['field']})}
                     >
                       <option value="product_id">ID Number</option>
                       <option value="productname">Alphabetical (Name)</option>
@@ -380,7 +390,7 @@ const ViewProducts: React.FC = () => {
                     <select 
                       style={styles.input} 
                       value={sortConfig.order} 
-                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as any})}
+                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as ProductSortConfig['order']})}
                     >
                       <option value="asc">Ascending {sortConfig.field === 'productname' ? '(A-Z)' : ''}</option>
                       <option value="desc">Descending {sortConfig.field === 'productname' ? '(Z-A)' : ''}</option>
@@ -501,7 +511,7 @@ const ViewProducts: React.FC = () => {
                       </div>
                     </td>
                     <td style={styles.td}>
-                      <button style={styles.viewBtn} onClick={() => openEditModal(p)}>
+                      <button style={styles.viewBtn} onClick={e => { e.stopPropagation(); openEditModal(p); }}>
                         edit
                       </button>
                     </td>

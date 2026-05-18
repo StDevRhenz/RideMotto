@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { getAllUserAcc, updateUser, createUser, updateUserProfileImage } from '../services/userService';
-import type { User } from '@/types/user.types';
+import type { User, UserAvailability, UserRole } from '@/types/user.types';
 import { 
   Users, 
   UserCheck, 
@@ -23,6 +23,16 @@ interface StatCardProps {
   icon: React.ReactNode;
   bgColor: string;
 }
+
+type UserSortConfig = {
+  field: 'name' | 'email' | 'created_at';
+  order: 'asc' | 'desc';
+};
+
+type ManagedImageUpdateResult = {
+  user?: Pick<User, 'image_url'>;
+  image_url?: string;
+};
 
 const StatCard: React.FC<StatCardProps> = ({ label, value, icon, bgColor }) => (
   <div style={styles.statCard}>
@@ -86,7 +96,16 @@ const ViewUsers: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({ firstname: '', lastname: '', email: '', password: '', confirmPassword: '', role: 'customer', phone: '', address: '' });
+  const [formData, setFormData] = useState<{
+    firstname: string;
+    lastname: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    role: UserRole;
+    phone: string;
+    address: string;
+  }>({ firstname: '', lastname: '', email: '', password: '', confirmPassword: '', role: 'customer', phone: '', address: '' });
   const [manageModalOpen, setManageModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [editForm, setEditForm] = useState<{
@@ -99,10 +118,7 @@ const ViewUsers: React.FC = () => {
   const [editingAvailabilityId, setEditingAvailabilityId] = useState<number | null>(null);
 
   const [isSortPopoverOpen, setIsSortPopoverOpen] = useState(false);
-  const [sortConfig, setSortConfig] = useState<{
-    field: 'name' | 'email' | 'created_at';
-    order: 'asc' | 'desc';
-  }>({ field: 'name', order: 'asc' });
+  const [sortConfig, setSortConfig] = useState<UserSortConfig>({ field: 'name', order: 'asc' });
   const sortPopoverRef = useRef<HTMLDivElement>(null);
   const sortButtonRef = useRef<HTMLButtonElement>(null);
   const manageCropRef = useRef<ImageCropDropzoneHandle>(null);
@@ -129,7 +145,7 @@ const ViewUsers: React.FC = () => {
   const [manageImageFile, setManageImageFile] = useState<File | null>(null);
   const [manageImagePreview, setManageImagePreview] = useState('');
 
-  const handleRoleChange = async (user: User, newRole: string) => {
+  const handleRoleChange = async (user: User, newRole: UserRole) => {
     try {
       setSavingUser(true);
       await updateUser({
@@ -147,12 +163,12 @@ const ViewUsers: React.FC = () => {
     }
   };
 
-  const handleAvailabilityChange = async (user: User, newStatus: string) => {
+  const handleAvailabilityChange = async (user: User, newStatus: UserAvailability) => {
     try {
       setSavingUser(true);
       await updateUser({
         user_id: user.user_id,
-        availability: newStatus as any,
+        availability: newStatus,
       });
       await fetchUsers();
       setEditingAvailabilityId(null);
@@ -301,7 +317,7 @@ const ViewUsers: React.FC = () => {
       const imageFileToUpload = processedManageImage ?? manageImageFile;
 
       if (imageFileToUpload) {
-        const imageUpdateResult: any = await updateUserProfileImage({
+        const imageUpdateResult = await updateUserProfileImage({
           user_id: selectedUser.user_id,
           firstname: editForm.firstname,
           lastname: editForm.lastname,
@@ -310,7 +326,7 @@ const ViewUsers: React.FC = () => {
           address: editForm.address,
           specialty: editForm.specialty,
           image: imageFileToUpload,
-        });
+        }) as ManagedImageUpdateResult;
 
         updatedImageUrl =
           imageUpdateResult?.user?.image_url ??
@@ -439,7 +455,7 @@ const ViewUsers: React.FC = () => {
                     <select 
                       style={styles.modalInput} 
                       value={sortConfig.field} 
-                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as any})}
+                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as UserSortConfig['field']})}
                     >
                       <option value="name">Alphabetical (Name)</option>
                       <option value="email">Email</option>
@@ -451,7 +467,7 @@ const ViewUsers: React.FC = () => {
                     <select 
                       style={styles.modalInput} 
                       value={sortConfig.order} 
-                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as any})}
+                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as UserSortConfig['order']})}
                     >
                       <option value="asc">Ascending {sortConfig.field === 'name' ? '(A-Z)' : ''}</option>
                       <option value="desc">Descending {sortConfig.field === 'name' ? '(Z-A)' : ''}</option>
@@ -534,7 +550,7 @@ const ViewUsers: React.FC = () => {
                         <select 
                           style={styles.inlineSelect}
                           value={user.role}
-                          onChange={(e) => handleRoleChange(user, e.target.value)}
+                          onChange={(e) => handleRoleChange(user, e.target.value as UserRole)}
                           onBlur={() => setEditingRoleId(null)}
                           autoFocus
                         >
@@ -555,7 +571,7 @@ const ViewUsers: React.FC = () => {
                           <select 
                             style={styles.inlineSelect}
                             value={user.availability || 'offline'}
-                            onChange={(e) => handleAvailabilityChange(user, e.target.value)}
+                            onChange={(e) => handleAvailabilityChange(user, e.target.value as UserAvailability)}
                             onBlur={() => setEditingAvailabilityId(null)}
                             autoFocus
                           >
@@ -663,7 +679,7 @@ const ViewUsers: React.FC = () => {
                   </div>
                   <div style={styles.fieldContainer}>
                     <label style={styles.modalFieldLabel}>Availability</label>
-                    <select style={styles.modalInput} value={editForm.availability} onChange={e => setEditForm({ ...editForm, availability: e.target.value as any })}>
+                    <select style={styles.modalInput} value={editForm.availability} onChange={e => setEditForm({ ...editForm, availability: e.target.value as UserAvailability })}>
                       <option value="available">Available</option>
                       <option value="busy">Busy</option>
                       <option value="offline">Offline</option>
@@ -727,7 +743,7 @@ const ViewUsers: React.FC = () => {
               </div>
               <div style={styles.fieldContainer}>
                 <label style={styles.modalFieldLabel}>Role</label>
-                <select style={styles.modalInput} value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })}>
+                <select style={styles.modalInput} value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value as UserRole })}>
                   <option value="customer">Customer</option>
                   <option value="mechanic">Mechanic</option>
                   <option value="staff">Staff</option>

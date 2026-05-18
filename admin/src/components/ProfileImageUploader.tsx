@@ -141,6 +141,7 @@ const ImageCropDropzone = forwardRef<ImageCropDropzoneHandle, ImageCropDropzoneP
     const [cropOffset, setCropOffset] = useState({ x: 0, y: 0 });
     const [cropZoom, setCropZoom] = useState(1);
     const [cropImageLoaded, setCropImageLoaded] = useState(false);
+    const [cropBaseSize, setCropBaseSize] = useState<Pick<React.CSSProperties, 'width' | 'height'>>({});
 
     const isBlobPreview = previewUrl.startsWith('blob:');
 
@@ -160,6 +161,7 @@ const ImageCropDropzone = forwardRef<ImageCropDropzoneHandle, ImageCropDropzoneP
       setCropOffset({ x: 0, y: 0 });
       setCropZoom(1);
       setCropImageLoaded(false);
+      setCropBaseSize({});
       if (inputRef.current) inputRef.current.value = '';
       onChange({ file: null, previewUrl: '' });
     };
@@ -181,6 +183,7 @@ const ImageCropDropzone = forwardRef<ImageCropDropzoneHandle, ImageCropDropzoneP
       setCropOffset({ x: 0, y: 0 });
       setCropZoom(1);
       setCropImageLoaded(false);
+      setCropBaseSize({});
       setDragActive(false);
       onChange({ file, previewUrl: nextUrl });
     };
@@ -204,8 +207,8 @@ const ImageCropDropzone = forwardRef<ImageCropDropzoneHandle, ImageCropDropzoneP
         setCropImageLoaded(false);
         onChange({ file: cropped, previewUrl: croppedUrl });
         toast.success('Image cropped.');
-      } catch (error: any) {
-        toast.error(error?.message ?? 'Unable to crop image.');
+      } catch (error: unknown) {
+        toast.error(error instanceof Error && error.message ? error.message : 'Unable to crop image.');
       }
     };
 
@@ -224,14 +227,12 @@ const ImageCropDropzone = forwardRef<ImageCropDropzoneHandle, ImageCropDropzoneP
     }));
 
     const cropImageStyle = useMemo(() => {
-      if (!cropImageRef.current) return styles.cropImg;
-
       return {
         ...styles.cropImg,
-        ...getBaseCropSize(cropImageRef.current),
+        ...cropBaseSize,
         transform: `translate(calc(-50% + ${cropOffset.x}px), calc(-50% + ${cropOffset.y}px)) scale(${cropZoom})`,
       };
-    }, [cropOffset, cropZoom, cropImageLoaded]);
+    }, [cropBaseSize, cropOffset, cropZoom]);
 
     return (
       <div style={styles.wrapper}>
@@ -305,7 +306,10 @@ const ImageCropDropzone = forwardRef<ImageCropDropzoneHandle, ImageCropDropzoneP
                 src={cropSourceUrl}
                 alt=""
                 draggable={false}
-                onLoad={() => setCropImageLoaded(true)}
+                onLoad={(event) => {
+                  setCropBaseSize(getBaseCropSize(event.currentTarget));
+                  setCropImageLoaded(true);
+                }}
                 style={cropImageStyle}
               />
             </div>

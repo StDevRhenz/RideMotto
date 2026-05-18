@@ -43,10 +43,18 @@ function getImageSrc(url: string | null | undefined) {
   return `${UPLOADS_BASE}${url}`;
 }
 
+type IconRenderProps = {
+  size?: number;
+  color?: string;
+};
+
+const renderIcon = (icon: React.ReactNode, props: IconRenderProps) =>
+  React.isValidElement<IconRenderProps>(icon) ? React.cloneElement(icon, props) : icon;
+
 const StatCard = ({ label, count, sub, icon, iconBg, iconColor }: {label: string; count: number; sub: string; icon: React.ReactNode; iconBg: string; iconColor: string;}) => (
   <div style={styles.statCard}>
     <div style={{ ...styles.statIconContainer, backgroundColor: iconBg }}>
-      {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<any>, { size: 24, color: iconColor }) : icon}
+      {renderIcon(icon, { size: 24, color: iconColor })}
     </div>
     <div>
       <p style={styles.statLabel}>{label}</p>
@@ -234,7 +242,7 @@ const ViewGPSTracking: React.FC = () => {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {React.isValidElement(tab.icon) ? React.cloneElement(tab.icon as React.ReactElement<any>, { size: 16 }) : tab.icon}
+                    {renderIcon(tab.icon, { size: 16 })}
                     <span>{tab.label}</span>
                   </div>
                   <span style={{

@@ -14,7 +14,7 @@ const DataPoller: React.FC<DataPollerProps> = ({
   interval = 15000, 
   enabled = true 
 }) => {
-  const timerRef = useRef<any>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const onPollRef = useRef(onPoll);
 
   // Update ref when onPoll changes to avoid re-triggering the main effect unnecessarily
