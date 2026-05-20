@@ -74,7 +74,7 @@ export const requestFirstAdminSetupOtp = async (
   });
 
   return {
-    message: "OTP sent to your email. Enter it within 60 seconds to create the admin account.",
+    message: "OTP sent to your email.",
     expiresAt: otpResult.otpExpiry.toISOString(),
   };
 };

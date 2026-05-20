@@ -185,18 +185,15 @@ const LoginPage: React.FC = () => {
     setShowFirstAdminOtpModal(true)
   }
 
-  const closeFirstAdminOtpModal = (reopenForm = false) => {
+  const handleBackFromFirstAdminOtp = () => {
     setShowFirstAdminOtpModal(false)
     setFirstAdminOtpLoading(false)
     setFirstAdminOtpError('')
-    setFirstAdminOtp('')
-    setFirstAdminOtpExpiresAt(null)
-    setFirstAdminOtpSecondsLeft(0)
-
-    if (reopenForm) {
-      setShowFirstAdminModal(true)
-    }
+    setShowFirstAdminModal(true)
   }
+
+  const hasActiveFirstAdminOtp =
+    firstAdminOtpExpiresAt !== null && firstAdminOtpExpiresAt > Date.now()
 
   const handleRequestFirstAdminOtp = async () => {
     const { firstname, lastname, email, password, confirmPassword } = firstAdminForm
@@ -213,6 +210,14 @@ const LoginPage: React.FC = () => {
 
     setFirstAdminLoading(true)
     setFirstAdminError('')
+
+    if (hasActiveFirstAdminOtp) {
+      setFirstAdminLoading(false)
+      setFirstAdminOtpLoading(false)
+      setShowFirstAdminModal(false)
+      setShowFirstAdminOtpModal(true)
+      return
+    }
 
     try {
       const response = await authApi.requestFirstAdminOtp({
@@ -1299,7 +1304,7 @@ const LoginPage: React.FC = () => {
               </div>
 
               <div style={{ padding: '20px 24px 24px' }}>
-                {firstAdminOtpError && (
+                {/* {firstAdminOtpError ? (
                   <div style={{
                     background: '#fef2f2',
                     border: '1px solid #fecaca',
@@ -1311,7 +1316,7 @@ const LoginPage: React.FC = () => {
                   }}>
                     {firstAdminOtpError}
                   </div>
-                )}
+                ) : null} */}
 
                 <div style={{ display: 'grid', gap: 12 }}>
                   <div>
@@ -1338,9 +1343,32 @@ const LoginPage: React.FC = () => {
                       }}
                     />
                     <div style={{ marginTop: 6, fontSize: 12, color: firstAdminOtpSecondsLeft > 0 ? '#64748b' : '#dc2626', fontWeight: 600 }}>
-                      {firstAdminOtpSecondsLeft > 0
-                        ? `OTP expires in ${firstAdminOtpSecondsLeft}s`
-                        : 'OTP has expired. Request a new code.'}
+                      {firstAdminOtpSecondsLeft > 0 ? (
+                        `OTP expires in ${firstAdminOtpSecondsLeft}s`
+                      ) : (
+                        <>
+                          <span>OTP has expired. </span>
+                          <button
+                            type="button"
+                            onClick={handleRequestFirstAdminOtp}
+                            disabled={firstAdminLoading || firstAdminOtpLoading}
+                            style={{
+                              border: 'none',
+                              background: 'transparent',
+                              color: '#dc2626',
+                              fontSize: 12,
+                              fontWeight: 700,
+                              textDecoration: 'underline',
+                              textUnderlineOffset: 2,
+                              cursor: firstAdminLoading || firstAdminOtpLoading ? 'not-allowed' : 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            Request a new code
+                          </button>
+                          <span>.</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1348,7 +1376,7 @@ const LoginPage: React.FC = () => {
                 <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
                   <button
                     type="button"
-                    onClick={() => closeFirstAdminOtpModal(true)}
+                    onClick={handleBackFromFirstAdminOtp}
                     disabled={firstAdminOtpLoading}
                     style={{
                       flex: 1,
