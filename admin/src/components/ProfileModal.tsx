@@ -512,12 +512,12 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
         </div>
 
         <div style={s.body}>
-          {saved && mode === "view" && (
+          {/* {saved && mode === "view" && (
             <div style={s.successBanner}>
               <IconCheck />
               Profile updated successfully!
             </div>
-          )}
+          )} */}
 
           {mode === "view" && (
             <div style={{ padding: "4px 22px 8px" }}>
