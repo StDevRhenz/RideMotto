@@ -100,6 +100,8 @@ const ViewProducts: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>('');
   const cropRef = useRef<ImageCropDropzoneHandle>(null);
+  const [isCustomCategory, setIsCustomCategory] = useState(false);
+  const [customCategory, setCustomCategory] = useState('');
 
   const fetchProducts = useCallback(async (isBackground = false) => {
     if (!isBackground) setLoading(true); 
@@ -168,6 +170,8 @@ const ViewProducts: React.FC = () => {
     });
     setSelectedFile(null);
     setPreviewUrl('');
+    setIsCustomCategory(false);
+    setCustomCategory('');
     setIsModalOpen(true);
   };
 
@@ -187,6 +191,9 @@ const ViewProducts: React.FC = () => {
     });
     setSelectedFile(null);
     setPreviewUrl(p.image_url ? getImageUrl(p.image_url) : '');
+    // If the product's category isn't in the derived categories list, allow editing as custom
+    setIsCustomCategory(p.category ? !categories.includes(p.category) : false);
+    setCustomCategory(p.category ?? '');
     setIsModalOpen(true);
   };
 
@@ -195,6 +202,8 @@ const ViewProducts: React.FC = () => {
     cropRef.current?.clear();
     setSelectedFile(null);
     setPreviewUrl('');
+    setIsCustomCategory(false);
+    setCustomCategory('');
   };
 
   /* ── Save / Create ── */
@@ -649,14 +658,39 @@ const ViewProducts: React.FC = () => {
                 {/* Category */}
                 <div style={styles.formGroup}>
                   <label style={styles.label}>Category *</label>
-                  <select 
-                    style={styles.input} 
-                    value={form.category} 
-                    onChange={e => setForm({...form, category: e.target.value})}
+                  <select
+                    style={styles.input}
+                    value={isCustomCategory ? '__new__' : form.category}
+                    onChange={e => {
+                      const val = e.target.value;
+                      if (val === '__new__') {
+                        setIsCustomCategory(true);
+                        setCustomCategory('');
+                        setForm({ ...form, category: '' });
+                      } else {
+                        setIsCustomCategory(false);
+                        setCustomCategory('');
+                        setForm({ ...form, category: val });
+                      }
+                    }}
                   >
                     <option value="">Select Category</option>
                     {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                    <option value="__new__">Others...</option>
                   </select>
+
+                  {isCustomCategory && (
+                    <input
+                      type="text"
+                      style={{ ...styles.input, marginTop: 8 }}
+                      placeholder="Enter new category"
+                      value={customCategory}
+                      onChange={e => {
+                        setCustomCategory(e.target.value);
+                        setForm({ ...form, category: e.target.value });
+                      }}
+                    />
+                  )}
                 </div>
 
                 {/* Quantity */}

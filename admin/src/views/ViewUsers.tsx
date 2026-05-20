@@ -51,7 +51,7 @@ const RoleBadge: React.FC<{ role: string }> = ({ role }) => {
   const normalizedRole = role.toLowerCase();
   let badgeStyles = { backgroundColor: '#F3F4F6', color: '#374151' };
   
-  if (normalizedRole === 'admin' || normalizedRole === 'staff') {
+  if (normalizedRole === 'admin') {
     badgeStyles = { backgroundColor: '#FEF3C7', color: '#92400E' };
   } else if (normalizedRole === 'mechanic') {
     badgeStyles = { backgroundColor: '#DBEAFE', color: '#1E40AF' };
@@ -59,7 +59,7 @@ const RoleBadge: React.FC<{ role: string }> = ({ role }) => {
     badgeStyles = { backgroundColor: '#F3E8FF', color: '#6B21A8' };
   }
 
-  const label = normalizedRole === 'staff' || normalizedRole === 'admin' ? 'Admin' : role.charAt(0).toUpperCase() + role.slice(1);
+  const label = normalizedRole === 'admin' ? 'Admin' : role.charAt(0).toUpperCase() + role.slice(1);
 
   return (
     <span style={{ ...styles.badge, ...badgeStyles }}>
@@ -112,6 +112,7 @@ const ViewUsers: React.FC = () => {
     firstname?: string; lastname?: string; email?: string;
     phone?: string; address?: string; specialty?: string;
     availability?: 'available' | 'busy' | 'offline';
+    role?: UserRole;
   }>({});
   const [savingUser, setSavingUser] = useState(false);
   const [editingRoleId, setEditingRoleId] = useState<number | null>(null);
@@ -202,7 +203,7 @@ const ViewUsers: React.FC = () => {
       total: users.length,
       customers: users.filter(u => u.role === 'customer').length,
       mechanics: users.filter(u => u.role === 'mechanic').length,
-      admins: users.filter(u => u.role === 'admin' || u.role === 'staff').length,
+      admins: users.filter(u => u.role === 'admin').length,
     };
   }, [users]);
 
@@ -212,9 +213,9 @@ const ViewUsers: React.FC = () => {
       const matchesSearch = fullName.includes(searchTerm.toLowerCase()) || 
                            user.email.toLowerCase().includes(searchTerm.toLowerCase());
       
-      const matchesRole = roleFilter === 'All Roles' || 
-                         (roleFilter.toLowerCase() === 'admin' && (user.role === 'admin' || user.role === 'staff')) ||
-                         user.role === roleFilter.toLowerCase();
+      const matchesRole = roleFilter === 'All Roles' ||
+             (roleFilter.toLowerCase() === 'admin' && user.role === 'admin') ||
+             user.role === roleFilter.toLowerCase();
       
       return matchesSearch && matchesRole;
     }).sort((a, b) => {
@@ -279,7 +280,8 @@ const ViewUsers: React.FC = () => {
       phone: user.phone || '', 
       address: user.address || '', 
       specialty: user.specialty || '', 
-      availability: user.availability ?? 'offline' 
+      availability: user.availability ?? 'offline',
+      role: user.role,
     });
     setManageImageFile(null);
     setManageImagePreview(user.image_url ? getImageUrl(user.image_url) : '');
@@ -307,6 +309,7 @@ const ViewUsers: React.FC = () => {
         email: editForm.email,
         phone: editForm.phone,
         address: editForm.address,
+        role: editForm.role,
         ...(selectedUser.role === 'mechanic' && {
           specialty: editForm.specialty,
           availability: editForm.availability,
@@ -343,6 +346,7 @@ const ViewUsers: React.FC = () => {
             email: editForm.email ?? authUser.email,
             phone: editForm.phone ?? authUser.phone,
             address: editForm.address ?? authUser.address,
+            role: editForm.role ?? authUser.role,
             image_url: updatedImageUrl ?? authUser.image_url,
           },
           token,
@@ -557,7 +561,6 @@ const ViewUsers: React.FC = () => {
                           <option value="admin">Admin</option>
                           <option value="mechanic">Mechanic</option>
                           <option value="customer">Customer</option>
-                          <option value="staff">Staff</option>
                         </select>
                       ) : (
                         <div onClick={() => setEditingRoleId(user.user_id)} style={{ cursor: 'pointer', display: 'inline-block' }}>
@@ -663,6 +666,18 @@ const ViewUsers: React.FC = () => {
                 <input style={styles.modalInput} value={editForm.email} onChange={e => setEditForm({ ...editForm, email: e.target.value })} />
               </div>
               <div style={styles.fieldContainer}>
+                <label style={styles.modalFieldLabel}>Role</label>
+                <select
+                  style={styles.modalInput}
+                  value={editForm.role}
+                  onChange={e => setEditForm({ ...editForm, role: e.target.value as UserRole })}
+                >
+                  <option value="customer">Customer</option>
+                  <option value="mechanic">Mechanic</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+              <div style={styles.fieldContainer}>
                 <label style={styles.modalFieldLabel}>Phone</label>
                 <input style={styles.modalInput} value={editForm.phone} onChange={e => setEditForm({ ...editForm, phone: e.target.value })} />
               </div>
@@ -746,7 +761,6 @@ const ViewUsers: React.FC = () => {
                 <select style={styles.modalInput} value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value as UserRole })}>
                   <option value="customer">Customer</option>
                   <option value="mechanic">Mechanic</option>
-                  <option value="staff">Staff</option>
                 </select>
               </div>
               <div style={styles.fieldContainer}>
