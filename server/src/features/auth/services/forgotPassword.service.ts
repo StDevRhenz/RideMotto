@@ -1,5 +1,5 @@
 import { findUserByEmail } from "../repository/user.repository";
-import { sendEmail } from "../utils/sendEmail";
+import { sendPasswordResetOtpEmail } from "../utils/sendEmail";
 import { updateUserOTP, updateUserPassword } from "../repository/user.repository";
 import { isStrongPassword } from "../utils/validation.util";
 import { hashPassword } from "../utils/bcrypt.util";
@@ -12,7 +12,7 @@ export const forgotPasswordService = async (email: string) => {
         return null;
     }
 
-    const sendOtp = await sendEmail({ email, firstname: user.firstname, lastname: user.lastname });
+    const sendOtp = await sendPasswordResetOtpEmail({ email, firstname: user.firstname, lastname: user.lastname });
 
     if (!sendOtp) {
         console.log("Forgot Password: Failed to send OTP email");

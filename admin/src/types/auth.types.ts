@@ -19,6 +19,18 @@ export interface FirstAdminSetupPayload {
   address?: string;
 }
 
+export interface FirstAdminSetupOtpResponse {
+  message: string;
+  expiresAt: string;
+  error?: string;
+  errors?: Record<string, string>;
+}
+
+export interface FirstAdminSetupVerifyPayload {
+  email: string;
+  otp: string;
+}
+
 export interface VerifyOtpPayload {
   email: string;
   otp: string;

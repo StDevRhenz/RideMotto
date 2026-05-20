@@ -32,6 +32,8 @@ const LoginPage: React.FC = () => {
   const [forgotStep, setForgotStep] = useState<'email' | 'verify' | 'reset'>('email')
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotOtp, setForgotOtp] = useState('')
+  const [forgotOtpExpiresAt, setForgotOtpExpiresAt] = useState<number | null>(null)
+  const [forgotOtpSecondsLeft, setForgotOtpSecondsLeft] = useState(0)
   const [newPassword, setNewPassword] = useState('')
   const [confirmNewPassword, setConfirmNewPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
@@ -41,10 +43,16 @@ const LoginPage: React.FC = () => {
   const [hasAdminAccount, setHasAdminAccount] = useState(true)
   const [checkingAdminAccount, setCheckingAdminAccount] = useState(true)
   const [showFirstAdminModal, setShowFirstAdminModal] = useState(false)
+  const [showFirstAdminOtpModal, setShowFirstAdminOtpModal] = useState(false)
   const [firstAdminLoading, setFirstAdminLoading] = useState(false)
+  const [firstAdminOtpLoading, setFirstAdminOtpLoading] = useState(false)
   const [firstAdminError, setFirstAdminError] = useState('')
+  const [firstAdminOtpError, setFirstAdminOtpError] = useState('')
   const [showFirstAdminPassword, setShowFirstAdminPassword] = useState(false)
   const [showFirstAdminConfirmPassword, setShowFirstAdminConfirmPassword] = useState(false)
+  const [firstAdminOtp, setFirstAdminOtp] = useState('')
+  const [firstAdminOtpExpiresAt, setFirstAdminOtpExpiresAt] = useState<number | null>(null)
+  const [firstAdminOtpSecondsLeft, setFirstAdminOtpSecondsLeft] = useState(0)
   const [firstAdminForm, setFirstAdminForm] = useState<FirstAdminSetupPayload>({
     firstname: '',
     lastname: '',
@@ -120,6 +128,8 @@ const LoginPage: React.FC = () => {
   const openForgotPasswordModal = () => {
     setForgotEmail(email)
     setForgotOtp('')
+    setForgotOtpExpiresAt(null)
+    setForgotOtpSecondsLeft(0)
     setNewPassword('')
     setConfirmNewPassword('')
     setForgotMessage('')
@@ -131,10 +141,16 @@ const LoginPage: React.FC = () => {
     setShowForgotPasswordModal(false)
     setForgotStep('email')
     setForgotMessage('')
+    setForgotOtp('')
+    setForgotOtpExpiresAt(null)
+    setForgotOtpSecondsLeft(0)
+    setNewPassword('')
+    setConfirmNewPassword('')
   }
 
   const openFirstAdminModal = () => {
     setFirstAdminError('')
+    setFirstAdminOtpError('')
     setShowFirstAdminPassword(false)
     setShowFirstAdminConfirmPassword(false)
     setFirstAdminForm((current) => ({
@@ -148,11 +164,41 @@ const LoginPage: React.FC = () => {
     setShowFirstAdminModal(false)
     setFirstAdminLoading(false)
     setFirstAdminError('')
+    setShowFirstAdminOtpModal(false)
+    setFirstAdminOtpLoading(false)
+    setFirstAdminOtpError('')
+    setFirstAdminOtp('')
+    setFirstAdminOtpExpiresAt(null)
+    setFirstAdminOtpSecondsLeft(0)
     setShowFirstAdminPassword(false)
     setShowFirstAdminConfirmPassword(false)
   }
 
-  const handleCreateFirstAdmin = async () => {
+  const openFirstAdminOtpModal = (expiresAt?: string) => {
+    const expiryTime = expiresAt ? new Date(expiresAt).getTime() : Date.now() + 60 * 1000
+
+    setFirstAdminOtp('')
+    setFirstAdminOtpError('')
+    setFirstAdminOtpExpiresAt(expiryTime)
+    setFirstAdminOtpSecondsLeft(Math.max(0, Math.ceil((expiryTime - Date.now()) / 1000)))
+    setShowFirstAdminModal(false)
+    setShowFirstAdminOtpModal(true)
+  }
+
+  const closeFirstAdminOtpModal = (reopenForm = false) => {
+    setShowFirstAdminOtpModal(false)
+    setFirstAdminOtpLoading(false)
+    setFirstAdminOtpError('')
+    setFirstAdminOtp('')
+    setFirstAdminOtpExpiresAt(null)
+    setFirstAdminOtpSecondsLeft(0)
+
+    if (reopenForm) {
+      setShowFirstAdminModal(true)
+    }
+  }
+
+  const handleRequestFirstAdminOtp = async () => {
     const { firstname, lastname, email, password, confirmPassword } = firstAdminForm
 
     if (!firstname.trim() || !lastname.trim() || !email.trim() || !password || !confirmPassword) {
@@ -169,7 +215,7 @@ const LoginPage: React.FC = () => {
     setFirstAdminError('')
 
     try {
-      const response = await authApi.setupFirstAdmin({
+      const response = await authApi.requestFirstAdminOtp({
         firstname: firstname.trim(),
         lastname: lastname.trim(),
         email: email.trim(),
@@ -177,6 +223,37 @@ const LoginPage: React.FC = () => {
         confirmPassword,
         phone: firstAdminForm.phone?.trim() || undefined,
         address: firstAdminForm.address?.trim() || undefined,
+      })
+
+      toast.success(response.data.message || 'OTP sent to your email.')
+      openFirstAdminOtpModal(response.data.expiresAt)
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, 'Unable to send the OTP for the first admin account.')
+      setFirstAdminError(message)
+      toast.error(message)
+    } finally {
+      setFirstAdminLoading(false)
+    }
+  }
+
+  const handleVerifyFirstAdminOtp = async () => {
+    if (!firstAdminForm.email.trim() || !firstAdminOtp.trim()) {
+      setFirstAdminOtpError('Please enter the OTP sent to your email.')
+      return
+    }
+
+    if (firstAdminOtpSecondsLeft <= 0) {
+      setFirstAdminOtpError('OTP has expired. Please request a new code.')
+      return
+    }
+
+    setFirstAdminOtpLoading(true)
+    setFirstAdminOtpError('')
+
+    try {
+      const response = await authApi.verifyFirstAdminSetup({
+        email: firstAdminForm.email.trim(),
+        otp: firstAdminOtp.trim(),
       })
 
       const user = response.data.user
@@ -194,11 +271,11 @@ const LoginPage: React.FC = () => {
       closeFirstAdminModal()
       navigate('/dashboard', { replace: true })
     } catch (err: unknown) {
-      const message = getApiErrorMessage(err, 'Unable to create the first admin account.')
-      setFirstAdminError(message)
+      const message = getApiErrorMessage(err, 'Unable to verify the OTP. Please try again.')
+      setFirstAdminOtpError(message)
       toast.error(message)
     } finally {
-      setFirstAdminLoading(false)
+      setFirstAdminOtpLoading(false)
     }
   }
 
@@ -214,6 +291,8 @@ const LoginPage: React.FC = () => {
     try {
       await authApi.forgotPassword({ email: forgotEmail.trim() })
       setForgotStep('verify')
+      setForgotOtpExpiresAt(Date.now() + 60 * 1000)
+      setForgotOtpSecondsLeft(60)
       toast.success('OTP sent to your email.')
     } catch (err: unknown) {
       const message = getApiErrorMessage(err, 'Unable to send OTP. Please try again.')
@@ -227,6 +306,11 @@ const LoginPage: React.FC = () => {
   const handleVerifyOtp = async () => {
     if (!forgotEmail.trim() || !forgotOtp.trim()) {
       setForgotMessage('Please enter the OTP sent to your email.')
+      return
+    }
+
+    if (forgotOtpSecondsLeft <= 0) {
+      setForgotMessage('OTP has expired. Please request a new code.')
       return
     }
 
@@ -245,6 +329,36 @@ const LoginPage: React.FC = () => {
       setForgotLoading(false)
     }
   }
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      if (showForgotPasswordModal && forgotStep === 'verify' && forgotOtpExpiresAt) {
+        const remaining = Math.max(0, Math.ceil((forgotOtpExpiresAt - Date.now()) / 1000))
+        setForgotOtpSecondsLeft(remaining)
+
+        if (remaining === 0) {
+          setForgotMessage('OTP has expired. Please request a new code.')
+        }
+      }
+
+      if (showFirstAdminOtpModal && firstAdminOtpExpiresAt) {
+        const remaining = Math.max(0, Math.ceil((firstAdminOtpExpiresAt - Date.now()) / 1000))
+        setFirstAdminOtpSecondsLeft(remaining)
+
+        if (remaining === 0) {
+          setFirstAdminOtpError('OTP has expired. Please request a new code.')
+        }
+      }
+    }, 1000)
+
+    return () => window.clearInterval(interval)
+  }, [
+    forgotOtpExpiresAt,
+    forgotStep,
+    firstAdminOtpExpiresAt,
+    showForgotPasswordModal,
+    showFirstAdminOtpModal,
+  ])
 
   const handleResetPassword = async () => {
     if (!forgotEmail.trim() || !newPassword || !confirmNewPassword) {
@@ -678,6 +792,11 @@ const LoginPage: React.FC = () => {
                           background: '#f7f8fc',
                         }}
                       />
+                      <div style={{ marginTop: 6, fontSize: 12, color: forgotOtpSecondsLeft > 0 ? '#64748b' : '#dc2626', fontWeight: 600 }}>
+                        {forgotOtpSecondsLeft > 0
+                          ? `OTP expires in ${forgotOtpSecondsLeft}s`
+                          : 'OTP has expired. Request a new code.'}
+                      </div>
                     </div>
                   )}
 
@@ -834,15 +953,15 @@ const LoginPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleVerifyOtp}
-                        disabled={forgotLoading}
+                        disabled={forgotLoading || forgotOtpSecondsLeft <= 0}
                         style={{
                           flex: 1,
                           padding: '12px 16px',
                           borderRadius: 11,
                           border: 'none',
-                          background: forgotLoading ? '#232d72' : '#2F398A',
+                          background: forgotLoading || forgotOtpSecondsLeft <= 0 ? '#8b96da' : '#2F398A',
                           color: '#ffffff',
-                          cursor: forgotLoading ? 'not-allowed' : 'pointer',
+                          cursor: forgotLoading || forgotOtpSecondsLeft <= 0 ? 'not-allowed' : 'pointer',
                           fontSize: 14,
                           fontWeight: 600,
                         }}
@@ -906,7 +1025,7 @@ const LoginPage: React.FC = () => {
               </div>
 
               <div style={{ padding: '20px 24px 24px' }}>
-                {firstAdminError && (
+                  {firstAdminError && (
                   <div style={{
                     background: '#fef2f2',
                     border: '1px solid #fecaca',
@@ -1128,7 +1247,7 @@ const LoginPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={handleCreateFirstAdmin}
+                    onClick={handleRequestFirstAdminOtp}
                     disabled={firstAdminLoading}
                     style={{
                       flex: 1,
@@ -1142,7 +1261,126 @@ const LoginPage: React.FC = () => {
                       fontWeight: 600,
                     }}
                   >
-                    {firstAdminLoading ? <Loading variant="button" size="sm" message="Creating..." /> : 'Create admin'}
+                    {firstAdminLoading ? <Loading variant="button" size="sm" message="Sending OTP..." /> : 'Create admin'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showFirstAdminOtpModal && (
+          <div style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.58)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+            zIndex: 10001,
+          }}>
+            <div style={{
+              width: '100%',
+              maxWidth: 460,
+              background: '#ffffff',
+              borderRadius: 18,
+              border: '1px solid rgba(47,57,138,0.12)',
+              boxShadow: '0 24px 80px rgba(15, 23, 42, 0.24)',
+              overflow: 'hidden',
+            }}>
+              <div style={{ padding: '22px 24px 18px', borderBottom: '1px solid #eef0f8' }}>
+                <div style={{ fontSize: 20, fontWeight: 700, color: '#111827', marginBottom: 6 }}>
+                  Verify admin OTP
+                </div>
+                <div style={{ fontSize: 13, color: '#6b7280', lineHeight: 1.5 }}>
+                  Enter the OTP we sent to {firstAdminForm.email.trim()} to create the first admin account.
+                </div>
+              </div>
+
+              <div style={{ padding: '20px 24px 24px' }}>
+                {firstAdminOtpError && (
+                  <div style={{
+                    background: '#fef2f2',
+                    border: '1px solid #fecaca',
+                    borderRadius: 10,
+                    padding: '10px 14px',
+                    marginBottom: 16,
+                    color: '#dc2626',
+                    fontSize: 13,
+                  }}>
+                    {firstAdminOtpError}
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div>
+                    <label style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 600, color: '#374151' }}>
+                      OTP
+                    </label>
+                    <input
+                      type="text"
+                      value={firstAdminOtp}
+                      onChange={(e) => setFirstAdminOtp(e.target.value)}
+                      disabled={firstAdminOtpLoading}
+                      placeholder="Enter the OTP from your email"
+                      style={{
+                        width: '100%',
+                        boxSizing: 'border-box',
+                        padding: '11px 12px',
+                        borderRadius: 10,
+                        border: '1.5px solid #dde0ef',
+                        outline: 'none',
+                        fontSize: 14,
+                        fontFamily: "'Sora', 'Segoe UI', sans-serif",
+                        color: '#1a2060',
+                        background: '#f7f8fc',
+                      }}
+                    />
+                    <div style={{ marginTop: 6, fontSize: 12, color: firstAdminOtpSecondsLeft > 0 ? '#64748b' : '#dc2626', fontWeight: 600 }}>
+                      {firstAdminOtpSecondsLeft > 0
+                        ? `OTP expires in ${firstAdminOtpSecondsLeft}s`
+                        : 'OTP has expired. Request a new code.'}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+                  <button
+                    type="button"
+                    onClick={() => closeFirstAdminOtpModal(true)}
+                    disabled={firstAdminOtpLoading}
+                    style={{
+                      flex: 1,
+                      padding: '12px 16px',
+                      borderRadius: 11,
+                      border: '1px solid #e2e8f0',
+                      background: '#f8fafc',
+                      color: '#334155',
+                      cursor: 'pointer',
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleVerifyFirstAdminOtp}
+                    disabled={firstAdminOtpLoading || firstAdminOtpSecondsLeft <= 0}
+                    style={{
+                      flex: 1,
+                      padding: '12px 16px',
+                      borderRadius: 11,
+                      border: 'none',
+                      background: firstAdminOtpLoading || firstAdminOtpSecondsLeft <= 0 ? '#8b96da' : '#2F398A',
+                      color: '#ffffff',
+                      cursor: firstAdminOtpLoading || firstAdminOtpSecondsLeft <= 0 ? 'not-allowed' : 'pointer',
+                      fontSize: 14,
+                      fontWeight: 600,
+                    }}
+                  >
+                    {firstAdminOtpLoading ? <Loading variant="button" size="sm" message="Verifying..." /> : 'Verify OTP'}
                   </button>
                 </div>
               </div>

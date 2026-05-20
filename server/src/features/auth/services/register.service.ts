@@ -63,7 +63,7 @@ export const register = async (userData: IRegisterRequest): Promise<IRegisterRes
   };
 };
 
-export const setupFirstAdminAccount = async (userData: IRegisterRequest): Promise<IRegisterResponse> => {
+export const setupFirstAdminAccount = async (userData: IRegisterRequest & { passwordAlreadyHashed?: boolean }): Promise<IRegisterResponse> => {
   const existingAdminCount = await getUserCountByRole("admin");
 
   if (existingAdminCount > 0) {
@@ -73,15 +73,24 @@ export const setupFirstAdminAccount = async (userData: IRegisterRequest): Promis
     };
   }
 
-  const { email, firstname, lastname, password, confirmPassword, phone, address } = userData;
+  const { email, firstname, lastname, password, confirmPassword, phone, address, passwordAlreadyHashed } = userData;
 
-  const validation = validationRegisterInput({ email, firstname, lastname, password, confirmPassword });
-  if (!validation.valid) {
-    return {
-      message: validation.message,
-      error: validation.message,
-      errors: (validation as any).errors || undefined,
-    };
+  if (!passwordAlreadyHashed) {
+    const validation = validationRegisterInput({ email, firstname, lastname, password, confirmPassword });
+    if (!validation.valid) {
+      return {
+        message: validation.message,
+        error: validation.message,
+        errors: (validation as any).errors || undefined,
+      };
+    }
+  } else {
+    if (!email?.trim() || !firstname?.trim() || !lastname?.trim() || !password) {
+      return {
+        message: "Validation failed",
+        error: "Validation failed",
+      };
+    }
   }
 
   const existingUser = await findUserByEmail(email);
@@ -94,7 +103,9 @@ export const setupFirstAdminAccount = async (userData: IRegisterRequest): Promis
     };
   }
 
-  const hashedPassword = await hashPassword(password);
+  const hashedPassword = (userData as IRegisterRequest & { passwordAlreadyHashed?: boolean }).passwordAlreadyHashed
+    ? password
+    : await hashPassword(password);
   const userToInsert = {
     firstname,
     lastname,

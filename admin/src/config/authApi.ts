@@ -4,6 +4,8 @@ import type {
   AuthMessageResponse,
   AuthResponse,
   FirstAdminSetupPayload,
+  FirstAdminSetupOtpResponse,
+  FirstAdminSetupVerifyPayload,
   ForgotPasswordPayload,
   LoginPayload,
   ResetPasswordPayload,
@@ -15,8 +17,11 @@ export const authApi = {
   getAdminSetupStatus: () =>
     axiosInstance.get<AdminSetupStatusResponse>("/auth/admin-setup-status"),
 
-  setupFirstAdmin: (data: FirstAdminSetupPayload) =>
-    axiosInstance.post<AuthResponse>("/auth/setup-first-admin", data),
+  requestFirstAdminOtp: (data: FirstAdminSetupPayload) =>
+    axiosInstance.post<FirstAdminSetupOtpResponse>("/auth/setup-first-admin", data),
+
+  verifyFirstAdminSetup: (data: FirstAdminSetupVerifyPayload) =>
+    axiosInstance.post<AuthResponse>("/auth/setup-first-admin/verify-otp", data),
 
   login: (data: LoginPayload) =>
     axiosInstance.post<AuthResponse>("/auth/admin/login", data),
