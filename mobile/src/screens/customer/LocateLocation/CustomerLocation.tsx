@@ -25,7 +25,7 @@ import { useCompanyLocation } from "./LocationHook";
 import BackButton from "../../../../assets/icons/backButton.svg";
 import { getDirections } from "../../../services/directionService";
 
-const SERVICE_RADIUS_METERS = 100000;
+const SERVICE_RADIUS_METERS = 4500;
 const ROUTE_REFETCH_METERS = 20;
 
 const PROBLEM_TYPES = [
