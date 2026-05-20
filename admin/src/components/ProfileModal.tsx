@@ -27,6 +27,19 @@ const IconPencil  = () => <Icon d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2
 const IconCheck   = () => <Icon d="M20 6L9 17l-5-5" size={16} />
 const IconUpload  = () => <Icon d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M17 8l-5-5-5 5 M12 3v12" size={16} />
 const IconTrash   = () => <Icon d="M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6" size={16} />
+const IconEyeOpen = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+)
+const IconEyeOff = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+    <line x1="1" y1="1" x2="23" y2="23" />
+  </svg>
+)
 
 const FONT = "'DM Sans', system-ui, sans-serif"
 const CROP_FRAME_SIZE = 176
@@ -255,6 +268,11 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
   const [saved, setSaved] = useState(false)
   const [focused, setFocused] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
+  const [showPasswordFields, setShowPasswordFields] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmNewPassword, setShowConfirmNewPassword] = useState(false)
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmNewPassword, setConfirmNewPassword] = useState("")
   const [cropSourceUrl, setCropSourceUrl] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [selectedImage, setSelectedImage] = useState<File | null>(null)
@@ -396,12 +414,36 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
     setLoading(true)
     setError(null)
     setSaved(false)
+
+    if (showPasswordFields) {
+      if (!newPassword || !confirmNewPassword) {
+        setLoading(false)
+        setError("Please complete both password fields.")
+        return
+      }
+
+      if (newPassword !== confirmNewPassword) {
+        setLoading(false)
+        setError("Passwords do not match.")
+        return
+      }
+    }
+
     try {
-      await authService.updateProfile({ ...form, image: selectedImage })
+      await authService.updateProfile({
+        ...form,
+        image: selectedImage,
+        password: showPasswordFields ? newPassword : undefined,
+      })
       setSaved(true)
       setMode("view")
       setCropSourceUrl(null)
       setSelectedImage(null)
+      setShowPasswordFields(false)
+      setShowNewPassword(false)
+      setShowConfirmNewPassword(false)
+      setNewPassword("")
+      setConfirmNewPassword("")
       toast.success("Profile updated successfully.")
     } catch (err: unknown) {
       const msg = err instanceof Error && err.message ? err.message : "Something went wrong."
@@ -419,6 +461,11 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
       phone: user?.phone ?? "",
       address: user?.address ?? "",
     })
+    setShowPasswordFields(false)
+    setShowNewPassword(false)
+    setShowConfirmNewPassword(false)
+    setNewPassword("")
+    setConfirmNewPassword("")
     resetImageState()
     setError(null)
     setSaved(false)
@@ -640,6 +687,71 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ onClose }) => {
                   style={inputStyle("address")}
                 />
               </div>
+
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                <div>
+                  <div style={{ fontSize: 10, color: "#9CA3AF", fontWeight: 500, letterSpacing: ".5px", textTransform: "uppercase" }}>
+                    Change password
+                  </div>
+                  {/* <div style={{ fontSize: 12, color: "#6B7280", marginTop: 3 }}>
+                    Optional. Leave blank if you do not want to change it.
+                  </div> */}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordFields((current) => !current)}
+                  style={s.smallButton}
+                >
+                  {showPasswordFields ? "Hide" : "Change password"}
+                </button>
+              </div>
+
+              {showPasswordFields && (
+                <>
+                  <div style={s.field}>
+                    <label style={s.label}>New password</label>
+                    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(event) => setNewPassword(event.target.value)}
+                        onFocus={() => setFocused("newPassword")}
+                        onBlur={() => setFocused(null)}
+                        style={{ ...inputStyle("newPassword"), paddingRight: 42 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword((current) => !current)}
+                        style={{ position: "absolute", right: 10, display: "flex", alignItems: "center", justifyContent: "center", border: "none", background: "transparent", color: "#9CA3AF", cursor: "pointer", padding: 4 }}
+                        aria-label={showNewPassword ? "Hide new password" : "Show new password"}
+                      >
+                        {showNewPassword ? <IconEyeOff /> : <IconEyeOpen />}
+                      </button>
+                    </div>
+                  </div>
+                  <div style={s.field}>
+                    <label style={s.label}>Confirm new password</label>
+                    <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                      <input
+                        type={showConfirmNewPassword ? "text" : "password"}
+                        value={confirmNewPassword}
+                        onChange={(event) => setConfirmNewPassword(event.target.value)}
+                        onFocus={() => setFocused("confirmNewPassword")}
+                        onBlur={() => setFocused(null)}
+                        style={{ ...inputStyle("confirmNewPassword"), paddingRight: 42 }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmNewPassword((current) => !current)}
+                        style={{ position: "absolute", right: 10, display: "flex", alignItems: "center", justifyContent: "center", border: "none", background: "transparent", color: "#9CA3AF", cursor: "pointer", padding: 4 }}
+                        aria-label={showConfirmNewPassword ? "Hide confirm password" : "Show confirm password"}
+                      >
+                        {showConfirmNewPassword ? <IconEyeOff /> : <IconEyeOpen />}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {error && <div style={s.errorBanner}>{error}</div>}
             </div>

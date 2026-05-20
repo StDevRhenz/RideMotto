@@ -315,7 +315,7 @@ const LoginPage: React.FC = () => {
     }
 
     if (forgotOtpSecondsLeft <= 0) {
-      setForgotMessage('OTP has expired. Please request a new code.')
+      toast.error('OTP has expired. Please request a new code.')
       return
     }
 
@@ -340,10 +340,6 @@ const LoginPage: React.FC = () => {
       if (showForgotPasswordModal && forgotStep === 'verify' && forgotOtpExpiresAt) {
         const remaining = Math.max(0, Math.ceil((forgotOtpExpiresAt - Date.now()) / 1000))
         setForgotOtpSecondsLeft(remaining)
-
-        if (remaining === 0) {
-          setForgotMessage('OTP has expired. Please request a new code.')
-        }
       }
 
       if (showFirstAdminOtpModal && firstAdminOtpExpiresAt) {
@@ -536,22 +532,6 @@ const LoginPage: React.FC = () => {
           {/* form */}
           <div style={{ padding: '28px 40px 40px' }}>
 
-            {/* error message */}
-            {error && (
-              <div style={{
-                display: 'flex', alignItems: 'flex-start', gap: 9,
-                background: '#fef2f2', border: '1px solid #fecaca',
-                borderRadius: 10, padding: '10px 14px', marginBottom: 20,
-              }}>
-                <svg style={{ flexShrink: 0, marginTop: 1 }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ef4444" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="12" y1="8" x2="12" y2="12"/>
-                  <line x1="12" y1="16" x2="12.01" y2="16"/>
-                </svg>
-                <span style={{ fontSize: 13, color: '#dc2626', lineHeight: 1.4 }}>{error}</span>
-              </div>
-            )}
-
             {/* email field */}
             <div style={{ marginBottom: 18 }}>
               <label htmlFor="login-email" style={{
@@ -585,7 +565,7 @@ const LoginPage: React.FC = () => {
             </div>
 
             {/* password field */}
-            <div style={{ marginBottom: 28 }}>
+            <div style={{ marginBottom: 15 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
                 <label htmlFor="login-password" style={{
                   fontSize: 10.5, fontWeight: 600, color: '#374151',
@@ -630,26 +610,31 @@ const LoginPage: React.FC = () => {
                       <circle cx="12" cy="12" r="3"/>
                     </svg>
                   )}
+                  
                 </button>
                 
               </div>
-              <br></br>
-              <button
-                  type="button"
-                  onClick={openForgotPasswordModal}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#2F398A',
-                    cursor: 'pointer',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    padding: 0,
-                  }}
-                >
-                  Forgot password?
-                </button>
             </div>
+
+            {error && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 8,
+                marginTop: -4,
+                marginBottom: 14,
+                fontSize: 13,
+                color: '#dc2626',
+                lineHeight: 1.45,
+              }}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ flexShrink: 0, marginTop: 1 }}>
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
 
             {/* login button */}
             <button
@@ -682,6 +667,24 @@ const LoginPage: React.FC = () => {
                 'Sign in'
               )}
             </button>
+
+            <div style={{ marginTop: 12, textAlign: 'center' }}>
+              <button
+                type="button"
+                onClick={openForgotPasswordModal}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: '#2F398A',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  padding: 0,
+                }}
+              >
+                Forgot password?
+              </button>
+            </div>
 
             {checkingAdminAccount && (
               <div style={{ marginTop: 14, textAlign: 'center' }}>
@@ -798,9 +801,32 @@ const LoginPage: React.FC = () => {
                         }}
                       />
                       <div style={{ marginTop: 6, fontSize: 12, color: forgotOtpSecondsLeft > 0 ? '#64748b' : '#dc2626', fontWeight: 600 }}>
-                        {forgotOtpSecondsLeft > 0
-                          ? `OTP expires in ${forgotOtpSecondsLeft}s`
-                          : 'OTP has expired. Request a new code.'}
+                        {forgotOtpSecondsLeft > 0 ? (
+                          `OTP expires in ${forgotOtpSecondsLeft}s`
+                        ) : (
+                          <>
+                            <span>OTP has expired. </span>
+                            <button
+                              type="button"
+                              onClick={handleSendOtp}
+                              disabled={forgotLoading}
+                              style={{
+                                border: 'none',
+                                background: 'transparent',
+                                color: '#dc2626',
+                                fontSize: 12,
+                                fontWeight: 700,
+                                textDecoration: 'underline',
+                                textUnderlineOffset: 2,
+                                cursor: forgotLoading ? 'not-allowed' : 'pointer',
+                                padding: 0,
+                              }}
+                            >
+                              Request a new code
+                            </button>
+                            <span>.</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   )}
@@ -901,16 +927,8 @@ const LoginPage: React.FC = () => {
                     </>
                   )}
 
-                  {forgotMessage && (
-                    <div style={{
-                      padding: '10px 12px',
-                      borderRadius: 10,
-                      border: '1px solid #fecaca',
-                      background: '#fef2f2',
-                      color: '#dc2626',
-                      fontSize: 13,
-                      lineHeight: 1.4,
-                    }}>
+                  {forgotMessage && forgotMessage !== 'OTP has expired. Please request a new code.' && (
+                    <div style={{ fontSize: 13, color: '#dc2626', lineHeight: 1.4 }}>
                       {forgotMessage}
                     </div>
                   )}
@@ -1031,15 +1049,7 @@ const LoginPage: React.FC = () => {
 
               <div style={{ padding: '20px 24px 24px' }}>
                   {firstAdminError && (
-                  <div style={{
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    borderRadius: 10,
-                    padding: '10px 14px',
-                    marginBottom: 16,
-                    color: '#dc2626',
-                    fontSize: 13,
-                  }}>
+                  <div style={{ marginBottom: 16, fontSize: 13, color: '#dc2626', lineHeight: 1.4 }}>
                     {firstAdminError}
                   </div>
                 )}
@@ -1304,19 +1314,11 @@ const LoginPage: React.FC = () => {
               </div>
 
               <div style={{ padding: '20px 24px 24px' }}>
-                {/* {firstAdminOtpError ? (
-                  <div style={{
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    borderRadius: 10,
-                    padding: '10px 14px',
-                    marginBottom: 16,
-                    color: '#dc2626',
-                    fontSize: 13,
-                  }}>
+                {firstAdminOtpError ? (
+                  <div style={{ marginBottom: 16, fontSize: 13, color: '#dc2626', lineHeight: 1.4 }}>
                     {firstAdminOtpError}
                   </div>
-                ) : null} */}
+                ) : null}
 
                 <div style={{ display: 'grid', gap: 12 }}>
                   <div>

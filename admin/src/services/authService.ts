@@ -34,6 +34,7 @@ export const authService = {
     lastname?: string
     phone?: string
     address?: string
+    password?: string
     image?: File | null
   }) => {
     const user = useAuthStore.getState().user
@@ -47,6 +48,7 @@ export const authService = {
     if (fields.lastname  !== undefined) formData.append("lastname",  fields.lastname)
     if (fields.phone     !== undefined) formData.append("phone",     fields.phone)
     if (fields.address   !== undefined) formData.append("address",   fields.address)
+    if (fields.password  !== undefined) formData.append("password",  fields.password)
     if (fields.image)                   formData.append("image",     fields.image)
 
     const res = await authApi.updateProfile(formData)
