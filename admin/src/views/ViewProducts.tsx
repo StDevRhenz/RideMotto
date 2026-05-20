@@ -51,7 +51,6 @@ const formatDiscountLabel = (item: Pick<IProduct, 'discount_type' | 'discount_va
   return item.discount_type === 'percentage' ? `${value}% off` : `${formatPrice(value)} off`;
 };
 
-const CATEGORIES = ['Engine', 'Brakes', 'Suspension', 'Electrical', 'Body', 'Tires', 'Accessories', 'Other'];
 const ITEMS_PER_PAGE = 8;
 type ProductSortConfig = {
   field: 'product_id' | 'productname' | 'created_at' | 'price';
@@ -67,6 +66,7 @@ const getErrorMessage = (err: unknown, fallback: string) =>
 const ViewProducts: React.FC = () => {
   const user = useAuthStore((state) => state.user);
   const [products, setProducts]       = useState<IProduct[]>([]);
+  const [categories, setCategories]   = useState<string[]>([]);
   const [loading, setLoading]         = useState(false);
   const [error, setError]             = useState<string | null>(null);
   const [search, setSearch]           = useState('');
@@ -106,7 +106,13 @@ const ViewProducts: React.FC = () => {
     setError(null);
     try {
       const res: ISelectProductResponse = await getAllProduct();
-      setProducts(res.products ?? []);
+      const fetchedProducts = res.products ?? [];
+      setProducts(fetchedProducts);
+
+      // Derive unique categories from DB
+      const uniqueCats = Array.from(new Set(fetchedProducts.map(p => p.category).filter(Boolean)));
+      setCategories(uniqueCats.sort());
+
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Error fetching products'));
     } finally { 
@@ -335,7 +341,7 @@ const ViewProducts: React.FC = () => {
               style={styles.select}
             >
               <option value="">All Categories</option>
-              {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              {categories.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
 
@@ -649,7 +655,7 @@ const ViewProducts: React.FC = () => {
                     onChange={e => setForm({...form, category: e.target.value})}
                   >
                     <option value="">Select Category</option>
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    {categories.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
 

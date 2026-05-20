@@ -79,6 +79,8 @@ const toNumber = (value: number | string | null | undefined): number => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 const getServiceNames = (services?: AppointmentService[]) =>
   services?.map((service) => service.service_name).filter(Boolean).join(', ') ?? '';
 
@@ -142,6 +144,8 @@ const ViewDashboard: React.FC = () => {
     pendingRequests: 0,
     currentWeekly: [0, 0, 0, 0],
     pastWeekly: [0, 0, 0, 0],
+    yearlyBookings: Array(12).fill(0),
+    yearlyRevenue: Array(12).fill(0),
   });
 
   // Modal State
@@ -203,6 +207,8 @@ const ViewDashboard: React.FC = () => {
 
       const currentWeekly = [0, 0, 0, 0];
       const pastWeekly = [0, 0, 0, 0];
+      const yearlyBookings = Array(12).fill(0);
+      const yearlyRevenue = Array(12).fill(0);
       let pendingRequests = 0;
       let totalBookingsThisMonth = 0;
 
@@ -215,6 +221,10 @@ const ViewDashboard: React.FC = () => {
         const month = appDate.getMonth();
         const year = appDate.getFullYear();
 
+        if (year === currentYear) {
+          yearlyBookings[month]++;
+        }
+
         if (month === currentMonth && year === currentYear) {
           totalBookingsThisMonth++;
         }
@@ -226,6 +236,11 @@ const ViewDashboard: React.FC = () => {
         if (!isCompleted || !isPaid) return;
 
         const price = toNumber(a.total_price);
+        
+        if (year === currentYear) {
+          yearlyRevenue[month] += price;
+        }
+
         const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
 
         if (month === currentMonth && year === currentYear) {
@@ -242,6 +257,10 @@ const ViewDashboard: React.FC = () => {
         const month = rDate.getMonth();
         const year = rDate.getFullYear();
 
+        if (year === currentYear) {
+          yearlyBookings[month]++;
+        }
+
         if (month === currentMonth && year === currentYear) {
           // Rescue counts as booking
           totalBookingsThisMonth++;
@@ -251,6 +270,11 @@ const ViewDashboard: React.FC = () => {
           const rescueFee = toNumber(r.rescue_fee);
           const serviceFee = toNumber(r.service_fee);
           const price = rescueFee + serviceFee;
+
+          if (year === currentYear) {
+            yearlyRevenue[month] += price;
+          }
+
           const weekIndex = Math.min(Math.floor((day - 1) / 7), 3);
 
           if (month === currentMonth && year === currentYear) {
@@ -267,7 +291,9 @@ const ViewDashboard: React.FC = () => {
         lastMonthRevenue: pastWeekly.reduce((a, b) => a + b, 0),
         pendingRequests,
         currentWeekly,
-        pastWeekly
+        pastWeekly,
+        yearlyBookings,
+        yearlyRevenue
       });
 
     } catch (error) {
@@ -466,6 +492,134 @@ const ViewDashboard: React.FC = () => {
           iconBg="#FEF2F2" 
           iconColor="#EF4444" 
         />
+      </div>
+
+      {/* Monthly Charts Section */}
+      <div style={styles.topChartsGrid}>
+        <div style={styles.chartCard}>
+          <div style={styles.chartHeader}>
+            <div style={styles.chartTitleGroup}>
+              <ClipboardList size={20} style={{ color: '#3B82F6' }} />
+              <h3 style={styles.chartTitle}>Total Bookings</h3>
+            </div>
+            <div style={styles.chartLegend}>
+              <div style={styles.legendItem}>
+                <div style={{ ...styles.legendDot, backgroundColor: '#3B82F6' }} />
+                <span>Monthly Count</span>
+              </div>
+            </div>
+          </div>
+          <div style={styles.chartWrapper}>
+            <Line 
+              data={{
+                labels: MONTHS,
+                datasets: [
+                  {
+                    label: 'Bookings',
+                    data: stats.yearlyBookings,
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#3B82F6',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                  }
+                ]
+              }}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: { 
+                    mode: 'index', 
+                    intersect: false,
+                    callbacks: {
+                      label: (context) => {
+                        const value = context.parsed.y;
+                        return value !== null && value !== undefined 
+                          ? `Bookings: ${value.toLocaleString()}` 
+                          : '';
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 } } },
+                  x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                }
+              }}
+            />
+          </div>
+        </div>
+
+        <div style={styles.chartCard}>
+          <div style={styles.chartHeader}>
+            <div style={styles.chartTitleGroup}>
+              <CircleDollarSign size={20} style={{ color: '#22C55E' }} />
+              <h3 style={styles.chartTitle}>Total Revenue</h3>
+            </div>
+            <div style={styles.chartLegend}>
+              <div style={styles.legendItem}>
+                <div style={{ ...styles.legendDot, backgroundColor: '#22C55E' }} />
+                <span>Monthly Revenue</span>
+              </div>
+            </div>
+          </div>
+          <div style={styles.chartWrapper}>
+            <Line 
+              data={{
+                labels: MONTHS,
+                datasets: [
+                  {
+                    label: 'Revenue',
+                    data: stats.yearlyRevenue,
+                    borderColor: '#22C55E',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    tension: 0.4,
+                    fill: true,
+                    pointBackgroundColor: '#22C55E',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                  }
+                ]
+              }}
+              options={{
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                      label: (context) => {
+                        const value = context.parsed.y;
+                        return value !== null && value !== undefined 
+                          ? `₱${value.toLocaleString()}` 
+                          : '';
+                      }
+                    }
+                  }
+                },
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    grid: { color: '#F1F5F9' },
+                    ticks: {
+                      callback: (value) => typeof value === 'number' ? `₱${value.toLocaleString()}` : value,
+                      font: { size: 11 }
+                    }
+                  },
+                  x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                }
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Recent Bookings Table */}
@@ -851,6 +1005,12 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
     gap: '24px',
+  },
+  topChartsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))',
+    gap: '24px',
+    marginTop: '24px',
   },
   statCard: {
     backgroundColor: '#fff',
