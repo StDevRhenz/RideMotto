@@ -15,7 +15,7 @@ import InactiveGps from '@/assets/SideBar/Inactivegps.svg';
 import InactiveUsers from '@/assets/SideBar/Inactiveusers.svg';
 import InactiveService from '@/assets/Sidebar/Inactiveservice.svg'
 
-import Logout from "@/assets/SideBar/logout.svg"
+// import Logout from "@/assets/SideBar/logout.svg"
 
 import useAppNavigate from "@/hooks/useAppNavigate";
 import type { AppRoutes } from "@/types/navigationTypes";
@@ -23,11 +23,11 @@ import type { AppRoutes } from "@/types/navigationTypes";
 
 const sidebarItems: { label: string; path: AppRoutes; activeIcon: string; inactiveIcon: string }[] = [
   { label: 'Dashboard', path: '/dashboard', activeIcon: ActiveDashboard, inactiveIcon: InactiveDashboard },
-  { label: 'Bookings', path: '/bookings', activeIcon: ActiveBooking, inactiveIcon: InactiveBooking },
+  { label: 'Appointments', path: '/appointments', activeIcon: ActiveBooking, inactiveIcon: InactiveBooking },
   { label: 'Users', path: '/users', activeIcon: ActiveUsers, inactiveIcon: InactiveUsers },
   { label: 'Products', path: '/products', activeIcon: ActiveProducts, inactiveIcon: InactiveProducts },
-  { label: 'GPS Tracking', path: '/gps', activeIcon: ActiveGps, inactiveIcon: InactiveGps },
-  {label: 'Services', path: '/services', activeIcon: ActiveService, inactiveIcon: InactiveService}
+  {label: 'Services', path: '/services', activeIcon: ActiveService, inactiveIcon: InactiveService},
+  { label: 'Rescue Monitoring', path: '/rescuemonitoring', activeIcon: ActiveGps, inactiveIcon: InactiveGps },
 ]
 
 const Sidebar: React.FC = () => {
@@ -36,10 +36,10 @@ const Sidebar: React.FC = () => {
 
   const isActive = (path: AppRoutes) => location.pathname === path
 
-  const handleLogout = () => {
-    localStorage.clear()
-    goTo('/login')
-  }
+  // const handleLogout = () => {
+  //   localStorage.clear()
+  //   goTo('/login')
+  // }
 
   return (
     <nav style={{

@@ -32,6 +32,7 @@ export interface RescueStore {
   assignedMechanic: MechanicInfo | null;
   isArrived: boolean;
   mechanicLocation: LocationCoords | null;
+  trackingId: number | null;
 
   // ── Mechanic state ──
   activeCustomer: ActiveCustomerInfo | null;
@@ -45,6 +46,7 @@ export interface RescueStore {
   setAssignedMechanic: (mechanic: MechanicInfo | null) => void;
   setIsArrived: (val: boolean) => void;
   setMechanicLocation: (loc: LocationCoords | null) => void;
+  setTrackingId: (trackingId: number | null) => void;
   resetCustomerRescue: () => void;
 
   // ── Mechanic actions ──

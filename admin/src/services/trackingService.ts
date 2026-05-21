@@ -77,6 +77,7 @@ export interface RecentRescueItem {
   mechanic_lastname: string | null;
   mechanic_phone: string | null;
   rescue_fee: number | null;
+  service_fee: number | null;
   payment_status: string | null;
 }
 

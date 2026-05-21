@@ -69,6 +69,7 @@ export interface IRegisterResponse {
         refreshToken: string;
     };
     error?: string;
+    errors?: Record<string, string>;
 }
 
 

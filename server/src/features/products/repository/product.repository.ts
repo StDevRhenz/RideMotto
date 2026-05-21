@@ -26,11 +26,21 @@ import { ICreateProductRequest, ICreateProductResponse, IDeleteProductRequest, I
 
 export async function createProductRepository(productData: ICreateProductRequest): Promise<ICreateProductResponse> {
     try {
-    const { productname, description, price, availability } = productData;
+    const { productname, description, price, availability, category, image_url, quantity, discount_type, discount_value } = productData;
 
     const result = await pool.query(
-        "INSERT INTO products (productname, description, price, availability) VALUES ($1, $2, $3, $4) RETURNING *",
-        [productname, description, price, availability]
+        `INSERT INTO products (
+          productname,
+          description,
+          price,
+          availability,
+          category,
+          image_url,
+          quantity,
+          discount_type,
+          discount_value
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, 'none'), COALESCE($9, 0)) RETURNING *`,
+        [productname, description, price, availability, category, image_url, quantity, discount_type, discount_value]
     );
     const newProduct = result.rows[0];
 
@@ -75,13 +85,16 @@ export async function deleteProductRepository(productData:IDeleteProductRequest)
 
 export const updateProductRepository = async (product_id: number, updates: IUpdateProductRequest): Promise<IUpdateProductResponse> => {
   try {
-    const newName = updates.productname || undefined;
-    const newDescription = updates.description || undefined;
-    const newPrice = updates.price || undefined;
+    const newName = updates.productname ?? undefined;
+    const newDescription = updates.description ?? undefined;
+    const newPrice = updates.price ?? undefined;
     const newAvailability = updates.availability ?? undefined;
-    const newCategory = updates.category || undefined;
-    const newImageUrl = updates.image_url || undefined;
-    const updatedBy = updates.updated_by || undefined;
+    const newCategory = updates.category ?? undefined;
+    const newImageUrl = updates.image_url ?? undefined;
+    const updatedBy = updates.updated_by ?? undefined;
+    const quantity = updates.quantity ?? undefined;
+    const discountType = updates.discount_type ?? undefined;
+    const discountValue = updates.discount_value ?? undefined;
 
     const result = await pool.query(
       `UPDATE products
@@ -91,10 +104,13 @@ export const updateProductRepository = async (product_id: number, updates: IUpda
            availability = COALESCE($4, availability),
            category = COALESCE($5, category),
            image_url = COALESCE($6, image_url),
-           updated_by = COALESCE($7, updated_by)
-       WHERE product_id = $8
+           updated_by = COALESCE($7, updated_by),
+           quantity = COALESCE($8, quantity),
+           discount_type = COALESCE($9, discount_type),
+           discount_value = COALESCE($10, discount_value)
+       WHERE product_id = $11
        RETURNING *`,
-      [newName, newDescription, newPrice, newAvailability, newCategory, newImageUrl, updatedBy, product_id]
+      [newName, newDescription, newPrice, newAvailability, newCategory, newImageUrl, updatedBy, quantity, discountType, discountValue, product_id]
     );
     
     return {

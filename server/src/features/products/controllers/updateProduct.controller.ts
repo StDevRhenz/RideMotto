@@ -8,10 +8,30 @@ export const updateProductController = async (req: Request<{}, {}, IUpdateProduc
 
     try {
 
-        const {user_id, product_id, productname, description, price, availability, image_url } = req.body;
+        const file = req.file;
+        const image_url = file ? `/uploads/products/${file.filename}` : req.body.image_url;
+        const {user_id, product_id, productname, description, price, availability, quantity, category, discount_type, discount_value } = req.body;
+        const parsedProductId = product_id !== undefined ? Number(product_id) : product_id;
+        const parsedUserId = user_id !== undefined ? Number(user_id) : user_id;
+        const parsedPrice = price !== undefined ? Number(price) : price;
+        const parsedAvailability = typeof availability === "string" ? availability === "true" : availability;
+        const parsedQuantity = quantity !== undefined ? Number(quantity) : quantity;
+        const parsedDiscountValue = discount_value !== undefined ? Number(discount_value) : discount_value;
         
 
-        const result = await updateProductServices(product_id, {user_id, product_id, productname, description, price, availability, image_url });
+        const result = await updateProductServices(parsedProductId, {
+            user_id: parsedUserId,
+            product_id: parsedProductId,
+            productname,
+            description,
+            price: parsedPrice,
+            availability: parsedAvailability,
+            image_url,
+            quantity: parsedQuantity,
+            category,
+            discount_type,
+            discount_value: parsedDiscountValue,
+        });
 
         if(result.error){
             return res.status(404).json(result)

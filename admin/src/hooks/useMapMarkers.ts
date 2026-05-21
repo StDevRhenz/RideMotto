@@ -56,9 +56,11 @@ export function useMapMarkers({
   }, [activeTab, needRescueList, activeJobs, mechanics, mapRef, onMarkerClick]);
 
   useEffect(() => {
+    const markers = markersRef.current;
+
     return () => {
-      markersRef.current.forEach((m) => m.remove());
-      markersRef.current.clear();
+      markers.forEach((m) => m.remove());
+      markers.clear();
     };
   }, []);
 

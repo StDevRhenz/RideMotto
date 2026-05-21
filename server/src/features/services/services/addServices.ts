@@ -1,10 +1,20 @@
 import { addServicetoDb } from "../repository/services.repository";
-import { checkPriceValidation, checkDescriptionValidation } from "../utils/checkValidation";
+import { checkPriceValidation, checkDescriptionValidation, checkDiscountValidation } from "../utils/checkValidation";
 import { findUserByEmail, findUserById } from "../../auth/repository/user.repository";
 
-export const addService = async (user_id: number, role: string, name: string, description?: string, price?: number, image_url?: string) => {
+export const addService = async (
+    user_id: number,
+    role: string,
+    name: string,
+    description?: string,
+    price?: number,
+    image_url?: string,
+    availability?: boolean,
+    discount_type?: string,
+    discount_value?: number
+) => {
 
-    if(!role || !name || !description || !price || !image_url){
+    if(!role || !name || !description || price === undefined){
         return { message: "Missing required fields", error: "Missing required fields" };
     }
     
@@ -29,13 +39,20 @@ export const addService = async (user_id: number, role: string, name: string, de
         return { message: "Invalid description", error: "Invalid description" };
     }
 
+    if(!checkDiscountValidation(discount_type, discount_value)){
+        return { message: "Invalid discount", error: "Invalid discount" };
+    }
+
     const serviceData = {
         user_id,
         role,
         name,
         description,
         price,
-        image_url
+        availability,
+        image_url,
+        discount_type: discount_type as "none" | "percentage" | "fixed" | undefined,
+        discount_value
     };
 
 

@@ -1,3 +1,5 @@
+// Now here the problem is hindi ung discounted ung napupunta rito sa CustomerBooking
+// need to fix
 import {
   StyleSheet,
   Text,

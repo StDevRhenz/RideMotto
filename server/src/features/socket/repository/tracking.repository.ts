@@ -370,7 +370,7 @@ export async function getRecentRescuesForAdmin(limit: number = 50): Promise<any[
               t.problem_image_url, t.created_at, t.updated_at,
               c.firstname AS customer_firstname, c.lastname AS customer_lastname, c.phone AS customer_phone,
               m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname, m.phone AS mechanic_phone,
-              rp.rescue_fee, rp.payment_status
+              rp.rescue_fee, rp.service_fee, rp.payment_status
        FROM tracking t
        LEFT JOIN users c ON t.customer_id = c.user_id
        LEFT JOIN users m ON t.mechanic_id = m.user_id

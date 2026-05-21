@@ -6,3 +6,120 @@
   font-family: 'Roboto', sans-serif;
 }
 
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-15px); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes rm-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rm-loading-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rm-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #64748b;
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-weight: 700;
+  animation: rm-loading-fade 180ms ease-out both;
+}
+
+.rm-loading__spinner {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 3px solid rgba(47, 57, 138, 0.16);
+  border-top-color: #2f398a;
+  box-shadow: 0 0 0 4px rgba(47, 57, 138, 0.04);
+  animation: rm-loading-spin 780ms linear infinite;
+  flex: 0 0 auto;
+}
+
+.rm-loading__message {
+  color: inherit;
+  line-height: 1.4;
+}
+
+.rm-loading--page,
+.rm-loading--section {
+  width: 100%;
+  min-height: 220px;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(248, 250, 252, 0.72), rgba(255, 255, 255, 0.96));
+}
+
+.rm-loading--page {
+  min-height: 100vh;
+}
+
+.rm-loading--inline,
+.rm-loading--button {
+  min-height: auto;
+}
+
+.rm-loading--button {
+  gap: 8px;
+  color: currentColor;
+}
+
+.rm-loading--button .rm-loading__spinner {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  box-shadow: none;
+}
+
+.rm-loading--button .rm-loading__message {
+  color: currentColor;
+}
+
+.rm-loading--table {
+  min-height: 116px;
+  width: 100%;
+  flex-direction: column;
+}
+
+.rm-loading-table-cell {
+  padding: 28px 24px;
+  text-align: center;
+}
+
+.rm-loading--sm {
+  font-size: 12px;
+}
+
+.rm-loading--sm .rm-loading__spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+.rm-loading--md {
+  font-size: 14px;
+}
+
+.rm-loading--lg {
+  font-size: 16px;
+}
+
+.rm-loading--lg .rm-loading__spinner {
+  width: 30px;
+  height: 30px;
+}
+

@@ -85,3 +85,28 @@ export const updateUser = async (data: {
     headers: { 'Content-Type': 'application/json' }
   });
 };
+
+export const updateUserProfileImage = async (data: {
+  user_id: number;
+  firstname?: string;
+  lastname?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  specialty?: string;
+  image?: File | null;
+}) => {
+  const formData = new FormData();
+
+  Object.entries(data).forEach(([key, value]) => {
+    if (value === undefined || value === null || key === 'image') return;
+    formData.append(key, String(value));
+  });
+
+  if (data.image) formData.append('image', data.image);
+
+  return await apiFetch('/auth/update', {
+    method: 'POST',
+    body: formData,
+  });
+};

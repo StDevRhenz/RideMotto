@@ -25,7 +25,8 @@ import { useCompanyLocation } from "./LocationHook";
 import BackButton from "../../../../assets/icons/backButton.svg";
 import { getDirections } from "../../../services/directionService";
 
-const SERVICE_RADIUS_METERS = 100000;
+const SERVICE_RADIUS_METERS = 4500;
+const ROUTE_REFETCH_METERS = 20;
 
 const PROBLEM_TYPES = [
   "Flat Tire", "Dead Battery", "Engine Overheating",
@@ -93,6 +94,7 @@ const CustomerLocation = () => {
   const mapRef = useRef<MapView | null>(null);
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [routeCoords, setRouteCoords] = useState<{ latitude: number; longitude: number }[]>([]);
+  const lastFetchCoordsRef = useRef<{ latitude: number; longitude: number } | null>(null);
   const [isWithinServiceArea, setIsWithinServiceArea] = useState(true);
   const { location } = useCompanyLocation();
 
@@ -102,11 +104,15 @@ const CustomerLocation = () => {
     assignedMechanic,
     mechanicLocation,
     completionData,
+    setCompletionData,
     isArrived,
     requestAssistance,
     cancelRequest,
     sendLocation,
   } = useCustomerSocket();
+
+  const mechanicLocationRef = useRef(mechanicLocation);
+  const locationRef = useRef(location);
 
   const [showInfo, setShowInfo] = useState(false);
   const [showRequestSheet, setShowRequestSheet] = useState(false);
@@ -202,6 +208,14 @@ const CustomerLocation = () => {
   };
 
   useEffect(() => {
+    mechanicLocationRef.current = mechanicLocation;
+  }, [mechanicLocation]);
+
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
+
+  useEffect(() => {
     if (userLocation && location) {
       const distance = calculateDistance(
         userLocation.latitude, userLocation.longitude,
@@ -226,6 +240,7 @@ const CustomerLocation = () => {
       {
         text: "OK",
         onPress: () => {
+          setCompletionData(null);
           navigation.navigate("CustomerServiceStatus", {
             tracking_id: completionData.trackingId,
             payment_method: completionData.paymentMethod,
@@ -237,7 +252,7 @@ const CustomerLocation = () => {
         },
       },
     ]);
-  }, [completionData]);
+  }, [completionData, navigation, setCompletionData]);
 
   useFocusEffect(
     useCallback(() => {
@@ -263,29 +278,47 @@ const CustomerLocation = () => {
           if ((isWaitingForMechanic || assignedMechanic) && isSocketReady) sendLocation(coords.lat, coords.lng);
 
           // OSRM routing
-          if (location && !mechanicLocation) {
-            const route = await getDirections(
-              { latitude: coords.lat, longitude: coords.lng },
-              { latitude: location.location_latitude, longitude: location.location_longitude }
-            );
-            setRouteCoords(route.length > 0 ? route : [
-              { latitude: coords.lat, longitude: coords.lng },
-              { latitude: location.location_latitude, longitude: location.location_longitude },
-            ]);
-          }
-          if (mechanicLocation) {
-            const route = await getDirections(
-              { latitude: coords.lat, longitude: coords.lng },
-              mechanicLocation
-            );
-            setRouteCoords(route.length > 0 ? route : [
-              { latitude: coords.lat, longitude: coords.lng },
-              mechanicLocation,
-            ]);
+          const currentCoords = { latitude: coords.lat, longitude: coords.lng };
+          const shouldRefetch = !lastFetchCoordsRef.current || (() => {
+            const R = 6371000;
+            const dLat = ((currentCoords.latitude - lastFetchCoordsRef.current!.latitude) * Math.PI) / 180;
+            const dLng = ((currentCoords.longitude - lastFetchCoordsRef.current!.longitude) * Math.PI) / 180;
+            const a =
+              Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+              Math.cos((lastFetchCoordsRef.current!.latitude * Math.PI) / 180) *
+              Math.cos((currentCoords.latitude * Math.PI) / 180) *
+              Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            const distance = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return distance > ROUTE_REFETCH_METERS;
+          })();
+
+          if (shouldRefetch) {
+            lastFetchCoordsRef.current = currentCoords;
+
+            if (locationRef.current && !mechanicLocationRef.current) {
+              const route = await getDirections(
+                { latitude: coords.lat, longitude: coords.lng },
+                { latitude: locationRef.current.location_latitude, longitude: locationRef.current.location_longitude }
+              );
+              setRouteCoords(route.length > 0 ? route : [
+                { latitude: coords.lat, longitude: coords.lng },
+                { latitude: locationRef.current.location_latitude, longitude: locationRef.current.location_longitude },
+              ]);
+            }
+            if (mechanicLocationRef.current) {
+              const route = await getDirections(
+                { latitude: coords.lat, longitude: coords.lng },
+                mechanicLocationRef.current
+              );
+              setRouteCoords(route.length > 0 ? route : [
+                { latitude: coords.lat, longitude: coords.lng },
+                mechanicLocationRef.current,
+              ]);
+            }
           }
 
           // ✅ Auto-zoom ONLY kapag may mechanic na
-          if (mechanicLocation && mapRef.current) {
+          if (mechanicLocationRef.current && mapRef.current && !showRequestSheet) {
             mapRef.current.animateToRegion({
               latitude: coords.lat,
               longitude: coords.lng,
@@ -298,7 +331,7 @@ const CustomerLocation = () => {
     };
     startLocationTracking();
     return () => { if (locationWatcher) locationWatcher.remove(); };
-  }, [isWaitingForMechanic, assignedMechanic, location, mechanicLocation, isSocketReady]);
+  }, [isWaitingForMechanic, assignedMechanic, isSocketReady]);
 
   const handlePinLocation = () => {
     if (!userLocation) { Alert.alert("Error", "User location not available yet!"); return; }
@@ -343,7 +376,7 @@ const handleCancel = () => {
           // Second Alert for double-check
           Alert.alert(
             "Confirm Cancellation",
-            "This action can be undone. Do you really want to cancel?",
+            "This action cannot be undone. Do you really want to cancel?",
             [
               { text: "No", style: "cancel" },
               {

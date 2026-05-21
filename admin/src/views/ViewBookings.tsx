@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
   format,
   addMonths,
@@ -12,67 +12,88 @@ import {
   isToday,
   isSameDay,
 } from "date-fns";
-import { getAllAppointments, updateAppointment } from "@/services/appointmentService";
-import { deleteUnavailableDate } from "@/services/appointmentService";
+import {
+  createAppointment,
+  deleteUnavailableDate,
+  getAllAppointments,
+  getAvailableAppointments,
+  updateAppointment,
+} from "@/services/appointmentService";
 import type { Appointment, BookingTableRow } from "@/types/appointment.type";
 import type { StoreUnavailableDate } from "@/types/appointment.type";
 import { useCalendar } from "@/hooks/useCalendar";
 import toast from "react-hot-toast";
 import { getAllUserAccv2 } from "@/services/userService";
+import { getAllServices } from "@/services/service.Service";
 import type { User } from "@/types/user.types";
-import Default from "@/assets/default.jpg"
+import type { Service } from "@/types/services.type";
+import {
+  formatDateForInput,
+  formatDateLabel,
+  getImageUrl,
+  safeParseISO,
+} from "@/utils/Helpers";
+import Default from "@/assets/default.jpg";
+import Loading from "@/components/Loading";
+// import DataPoller from '@/components/DataPoller';
+import { 
+  Search, 
+  Plus, 
+  Calendar, 
+  Filter as FilterIcon, 
+  User as UserIcon, 
+  Package, 
+  CalendarDays,
+  AlertCircle,
+  CheckCircle
+} from 'lucide-react';
 
-const formatDateLabel = (dateString: string): string => {
-  const parsedDate = safeParseISO(dateString);
-  return parsedDate ? format(parsedDate, "MMM d, yyyy") : "Invalid date";
-};
-
-const formatDateLabelLong = (dateString: string): string => {
-  const parsedDate = safeParseISO(dateString);
-  return parsedDate ? format(parsedDate, "MMMM d, yyyy") : "Invalid date";
-};
-
-const safeParseISO = (dateString?: string | null): Date | null => {
-  if (typeof dateString !== "string" || !dateString.trim()) return null;
-  const parsedDate = parseISO(dateString);
-  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
-};
-
-const formatDateForInput = (dateString?: string | null): string => {
-  const parsedDate = safeParseISO(dateString);
-  if (parsedDate) return format(parsedDate, "yyyy-MM-dd");
-  return typeof dateString === "string" ? dateString.slice(0, 10) : "";
-};
-
-const formatDateTimeLabel = (dateString?: string | null): string => {
-  const parsedDate = safeParseISO(dateString);
-  if (!parsedDate) return "—";
-  return parsedDate.toLocaleString("en-PH", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
+/* ─────────────────────────────────────────────
+   Helpers
+───────────────────────────────────────────── */
 const formatEntryDateLabel = (entry: StoreUnavailableDate): string => {
   if (entry.start_date === entry.end_date) return formatDateLabel(entry.start_date);
   return `${formatDateLabel(entry.start_date)} – ${formatDateLabel(entry.end_date)}`;
 };
 
-const BOOKING_PER_PAGE = 6;
+const BOOKING_PER_PAGE = 8;
 const UD_PER_PAGE = 5;
-const API_BASE_URL = (import.meta.env.VITE_BASE_URL || "").replace(/\/$/, "");
+type SelectionMode = "dates" | "range";
 
-const resolveImageUrl = (imageUrl?: string): string | null => {
-  if (!imageUrl) return null;
-  if (/^https?:\/\//i.test(imageUrl)) return imageUrl;
-  if (!API_BASE_URL) return imageUrl;
-  return `${API_BASE_URL}${imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`}`;
+const getTodayAtMidnight = (): Date => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
 };
 
-const ViewBooking: React.FC = () => {
+const normalizeBookingStatus = (status?: string | null): string => {
+  const normalized = String(status || "Pending").trim().toLowerCase();
+
+  switch (normalized) {
+    case "confirmed":
+      return "Confirmed";
+    case "ongoing":
+    case "in progress":
+      return "Ongoing";
+    case "completed":
+      return "Completed";
+    case "cancelled":
+    case "canceled":
+      return "Cancelled";
+    case "missed":
+      return "Missed";
+    default:
+      return "Pending";
+  }
+};
+
+const isSelectionMode = (value: string): value is SelectionMode =>
+  value === "dates" || value === "range";
+
+/* ─────────────────────────────────────────────
+   Component
+───────────────────────────────────────────── */
+const ViewBookings: React.FC = () => {
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [searchText, setSearchText] = useState("");
   const [bookingStatusFilter, setBookingStatusFilter] = useState("All");
@@ -81,51 +102,67 @@ const ViewBooking: React.FC = () => {
   const [showBookingFilterPopover, setShowBookingFilterPopover] = useState(false);
   const [bookingDateFromDraft, setBookingDateFromDraft] = useState("");
   const [bookingDateToDraft, setBookingDateToDraft] = useState("");
+  
   const [bookings, setBookings] = useState<BookingTableRow[]>([]);
   const [appointmentsById, setAppointmentsById] = useState<Record<number, Appointment>>({});
   const [mechanics, setMechanics] = useState<User[]>([]);
   const [usersById, setUsersById] = useState<Record<number, User>>({});
+  
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingsError, setBookingsError] = useState<string | null>(null);
   const [bookingToEdit, setBookingToEdit] = useState<BookingTableRow | null>(null);
+  
+  const [showCreateAppointmentModal, setShowCreateAppointmentModal] = useState(false);
+  const [createSaving, setCreateSaving] = useState(false);
+  const [serviceOptions, setServiceOptions] = useState<Service[]>([]);
+  const [serviceOptionsLoading, setServiceOptionsLoading] = useState(false);
+  
+  const [createCustomerId, setCreateCustomerId] = useState("");
+  const [createServiceId, setCreateServiceId] = useState("");
+  const [createMechanicId, setCreateMechanicId] = useState("");
+  const [createScheduleDate, setCreateScheduleDate] = useState("");
+  const [createScheduleTime, setCreateScheduleTime] = useState("");
+  const [createPaymentMethod, setCreatePaymentMethod] = useState("cash");
+  
+  const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
+  const [timeSlotsLoading, setTimeSlotsLoading] = useState(false);
+  const [createCalendarMonth, setCreateCalendarMonth] = useState(new Date());
   const [currentMonth, setCurrentMonth] = useState(new Date());
+  
   const [bookingPage, setBookingPage] = useState(0);
   const [udPage, setUdPage] = useState(0);
-  const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
-  const [selectedServiceNameInput, setSelectedServiceNameInput] = useState("");
+  const [hoveredBookingId, setHoveredBookingId] = useState<number | null>(null);
+  
   const [selectedMechanicIdInput, setSelectedMechanicIdInput] = useState("");
   const [selectedPaymentStatusInput, setSelectedPaymentStatusInput] = useState("");
   const [selectedStatusInput, setSelectedStatusInput] = useState("");
   const [selectedScheduleDateInput, setSelectedScheduleDateInput] = useState("");
   const [selectedScheduleTimeInput, setSelectedScheduleTimeInput] = useState("");
+  const [showEditScheduleCalendar, setShowEditScheduleCalendar] = useState(false);
+  const [editScheduleCalendarMonth, setEditScheduleCalendarMonth] = useState(new Date());
+  
   const [selectedRowSaving, setSelectedRowSaving] = useState(false);
-  const [hasSelectedRowChanges, setHasSelectedRowChanges] = useState(false);
-  const selectedBooking = selectedBookingId != null
-    ? bookings.find((item) => item.id === selectedBookingId) ?? null
-    : null;
 
-  const resolveMechanicName = (mechanicId?: number | null): string => {
+  const resolveMechanicName = useCallback((mechanicId?: number | null): string => {
     if (mechanicId == null) return "Unassigned";
-
     const user = usersById[mechanicId];
     if (user) {
       const name = [user.firstname, user.lastname].filter(Boolean).join(" ").trim();
       if (name) return name;
     }
-
     const mechanic = mechanics.find((item) => item.user_id === mechanicId);
     if (mechanic) {
       const name = [mechanic.firstname, mechanic.lastname].filter(Boolean).join(" ").trim();
       if (name) return name;
     }
-
     return `Mechanic #${mechanicId}`;
-  };
+  }, [usersById, mechanics]);
 
   // Confirm modal
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "bulk-delete" | "update" | "row-update" | "confirm-all" | null>(null);
+  const [confirmAction, setConfirmAction] = useState<"save" | "delete" | "bulk-delete" | "update" | "confirm-all" | null>(null);
   const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmProcessing, setConfirmProcessing] = useState(false);
   const [confirmAllTargetIds, setConfirmAllTargetIds] = useState<number[]>([]);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [deleteTargetIds, setDeleteTargetIds] = useState<number[]>([]);
@@ -136,6 +173,7 @@ const ViewBooking: React.FC = () => {
   const [editingEntry, setEditingEntry] = useState<StoreUnavailableDate | null>(null);
   const [editReason, setEditReason] = useState("");
   const bookingFilterRef = useRef<HTMLDivElement | null>(null);
+  const filterButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const {
     unavailableDates,
@@ -150,6 +188,7 @@ const ViewBooking: React.FC = () => {
     setSelectionMode,
     setSelectionStart,
     setSelectionEnd,
+    setSelectedDates,
     setReason,
     loadUnavailableDates,
     doSaveUnavailable,
@@ -161,80 +200,141 @@ const ViewBooking: React.FC = () => {
     clearSelection,
   } = useCalendar();
 
-  useEffect(() => {
-    const fetchBookings = async (): Promise<void> => {
-      setBookingsLoading(true);
-      setBookingsError(null);
-      try {
-        const response = await getAllAppointments();
-        const appointments: Appointment[] = Array.isArray(response?.appointment)
-          ? response.appointment
-          : [];
+  const loadBookings = useCallback(async (isBackground = false): Promise<void> => {
+    if (!isBackground) setBookingsLoading(true);
+    setBookingsError(null);
+    try {
+      const response = await getAllAppointments();
+      let appointments: Appointment[] = Array.isArray(response?.appointment)
+        ? response.appointment
+        : [];
 
-        const mappedBookings: BookingTableRow[] = appointments.map((appointment) => {
-          const serviceNames = (appointment.services ?? [])
-            .map((service) => service.service_name)
-            .filter(Boolean)
-            .join(", ");
+      const todayMid = getTodayAtMidnight();
 
-          let computedTotal = 0;
-          if (typeof appointment.total_price === "number") {
-            computedTotal = appointment.total_price;
-          } else if (typeof appointment.service_price === "number") {
-            computedTotal = appointment.service_price;
-          } else {
-            computedTotal = (appointment.services ?? []).reduce(
-              (sum, service) => sum + Number(service.price || 0),
-              0
-            );
-          }
+      const overdueAppointments = appointments.filter((appointment) => {
+        const scheduleDate = safeParseISO(appointment.schedule_date);
+        if (!scheduleDate) return false;
 
-          const customerFirstName = appointment.customer_firstname ?? "";
-          const customerLastName  = appointment.customer_lastname  ?? "";
-          const customerFullName  = `${customerFirstName} ${customerLastName}`.trim() || "Unknown Customer";
+        scheduleDate.setHours(0, 0, 0, 0);
+        const status = String(appointment.status || "").trim().toLowerCase();
+        if (["completed", "cancelled", "canceled", "missed", "confirmed", "ongoing", "in progress"].includes(status)) return false;
 
-          const mechanicFirstName = appointment.mechanic_firstname ?? "";
-          const mechanicLastName  = appointment.mechanic_lastname  ?? "";
-          const mechanicFullName  = `${mechanicFirstName} ${mechanicLastName}`.trim() || "Unassigned";
+        return isBefore(scheduleDate, todayMid);
+      });
 
-          return {
-            id:       appointment.appointment_id,
-            customer: customerFullName,
-            service:  serviceNames || "No service",
-            mechanic: mechanicFullName,
-            date:     appointment.schedule_date || appointment.created_at || new Date().toISOString(),
-            scheduleDate: appointment.schedule_date || "",
-            amount:   computedTotal,
-            status:   appointment.status || "Pending",
-          };
-        });
+      if (overdueAppointments.length > 0) {
+        try {
+          await Promise.all(
+            overdueAppointments.map((appointment) =>
+              updateAppointment({
+                appointment_id: appointment.appointment_id,
+                status: "Missed",
+              })
+            )
+          );
 
-        const byId = appointments.reduce<Record<number, Appointment>>((acc, appointment) => {
-          acc[appointment.appointment_id] = appointment;
-          return acc;
-        }, {});
-
-        setBookings(mappedBookings);
-        setAppointmentsById(byId);
-      } catch (error) {
-        console.error("Failed to fetch appointments:", error);
-        setBookingsError("Failed to load bookings.");
-        toast.error("Failed to load bookings. Please try again.");
-      } finally {
-        setBookingsLoading(false);
+          const overdueIds = new Set(overdueAppointments.map((appointment) => appointment.appointment_id));
+          appointments = appointments.map((appointment) => (
+            overdueIds.has(appointment.appointment_id)
+              ? { ...appointment, status: "Missed" }
+              : appointment
+          ));
+        } catch (error) {
+          console.error("Failed to auto-mark overdue appointments as missed:", error);
+        }
       }
-    };
 
-    fetchBookings();
+      const sortedAppointments = [...appointments].sort((a, b) => {
+        const aDate = safeParseISO(a.schedule_date);
+        const bDate = safeParseISO(b.schedule_date);
+
+        if (!aDate && !bDate) return 0;
+        if (!aDate) return 1;
+        if (!bDate) return -1;
+
+        aDate.setHours(0, 0, 0, 0);
+        bDate.setHours(0, 0, 0, 0);
+
+        const aPast = isBefore(aDate, todayMid);
+        const bPast = isBefore(bDate, todayMid);
+
+        if (aPast !== bPast) return aPast ? 1 : -1;
+
+        if (!aPast && !bPast) {
+          return aDate.getTime() - bDate.getTime();
+        }
+
+        return bDate.getTime() - aDate.getTime();
+      });
+
+      const normalizedAppointments = sortedAppointments.map((appointment) => ({
+        ...appointment,
+        status: normalizeBookingStatus(appointment.status),
+      }));
+
+      const mappedBookings: BookingTableRow[] = normalizedAppointments.map((appointment) => {
+        const serviceNames = (appointment.services ?? [])
+          .map((service) => service.service_name)
+          .filter(Boolean)
+          .join(", ");
+
+        let computedTotal = 0;
+        if (typeof appointment.total_price === "number") {
+          computedTotal = appointment.total_price;
+        } else if (typeof appointment.service_price === "number") {
+          computedTotal = appointment.service_price;
+        } else {
+          computedTotal = (appointment.services ?? []).reduce(
+            (sum, service) => sum + Number(service.price || 0),
+            0
+          );
+        }
+
+        const customerFirstName = appointment.customer_firstname ?? "";
+        const customerLastName = appointment.customer_lastname ?? "";
+        const customerFullName = `${customerFirstName} ${customerLastName}`.trim() || "Unknown Customer";
+
+        const mechanicFirstName = appointment.mechanic_firstname ?? "";
+        const mechanicLastName = appointment.mechanic_lastname ?? "";
+        const mechanicFullName = `${mechanicFirstName} ${mechanicLastName}`.trim() || "Unassigned";
+
+        return {
+          id: appointment.appointment_id,
+          customer: customerFullName,
+          service: serviceNames || "No service",
+          mechanic: mechanicFullName,
+          date: appointment.schedule_date || appointment.created_at || new Date().toISOString(),
+          scheduleDate: appointment.schedule_date || "",
+          amount: computedTotal,
+          status: normalizeBookingStatus(appointment.status),
+        };
+      });
+
+      const byId = normalizedAppointments.reduce<Record<number, Appointment>>((acc, appointment) => {
+        acc[appointment.appointment_id] = appointment;
+        return acc;
+      }, {});
+
+      setBookings(mappedBookings);
+      setAppointmentsById(byId);
+    } catch (error) {
+      console.error("Failed to fetch appointments:", error);
+      setBookingsError("Failed to load bookings.");
+      if (!isBackground) toast.error("Failed to load bookings. Please try again.");
+    } finally {
+      setBookingsLoading(false);
+    }
   }, []);
+
+  // const fetchBackground = useCallback(() => loadBookings(true), [loadBookings]);
 
   useEffect(() => {
+    void loadBookings();
     void loadUnavailableDates();
-  }, []);
+  }, [loadBookings, loadUnavailableDates]);
 
   useEffect(() => {
     const fetchMechanics = async (): Promise<void> => {
-
       try {
         const response = await getAllUserAccv2();
         const accounts: User[] = Array.isArray(response?.data) ? response.data : [];
@@ -242,8 +342,6 @@ const ViewBooking: React.FC = () => {
           acc[user.user_id] = user;
           return acc;
         }, {});
-        
-        
         setUsersById(map);
         setMechanics(accounts.filter((user: User) => user.role === "mechanic"));
       } catch (error) {
@@ -252,7 +350,6 @@ const ViewBooking: React.FC = () => {
         setMechanics([]);
       }
     };
-
     void fetchMechanics();
   }, []);
 
@@ -261,75 +358,41 @@ const ViewBooking: React.FC = () => {
       if (!showBookingFilterPopover) return;
       const target = event.target;
       if (!(target instanceof Node)) return;
-      if (bookingFilterRef.current && !bookingFilterRef.current.contains(target)) {
+      if (bookingFilterRef.current && !bookingFilterRef.current.contains(target) &&
+          filterButtonRef.current && !filterButtonRef.current.contains(target)) {
         setShowBookingFilterPopover(false);
       }
     };
-
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, [showBookingFilterPopover]);
 
   useEffect(() => {
-    if (selectedBookingId == null) {
-      setSelectedServiceNameInput("");
+    if (!bookingToEdit) {
       setSelectedMechanicIdInput("");
       setSelectedPaymentStatusInput("");
       setSelectedStatusInput("");
       setSelectedScheduleDateInput("");
       setSelectedScheduleTimeInput("");
-      setHasSelectedRowChanges(false);
       return;
     }
 
-    const selectedRow = bookings.find((item) => item.id === selectedBookingId);
-    const selectedAppointment = selectedRow ? appointmentsById[selectedRow.id] : undefined;
+    const selectedAppointment = appointmentsById[bookingToEdit.id];
 
-    setSelectedServiceNameInput(selectedRow?.service || "");
     setSelectedMechanicIdInput(selectedAppointment?.mechanic_id != null ? String(selectedAppointment.mechanic_id) : "");
     setSelectedPaymentStatusInput((selectedAppointment?.payment_status || "unpaid").toLowerCase());
-    setSelectedStatusInput(selectedRow?.status || "Pending");
+    setSelectedStatusInput(bookingToEdit.status || "Pending");
     setSelectedScheduleDateInput(
-      formatDateForInput(selectedAppointment?.schedule_date || selectedRow?.date || "")
+      formatDateForInput(selectedAppointment?.schedule_date || bookingToEdit.date || "")
     );
     setSelectedScheduleTimeInput(selectedAppointment?.schedule_time || "");
-    setHasSelectedRowChanges(false);
-  }, [selectedBookingId, bookings, appointmentsById]);
-
-  useEffect(() => {
-    if (!selectedBooking) return;
-
-    const selectedAppointment = appointmentsById[selectedBooking.id];
-    const currentPaymentStatus = (selectedAppointment?.payment_status || "unpaid").toLowerCase();
-    const currentStatus = selectedBooking.status || "Pending";
-    const currentMechanicId = selectedAppointment?.mechanic_id != null ? String(selectedAppointment.mechanic_id) : "";
-    const currentScheduleDate = formatDateForInput(selectedAppointment?.schedule_date || selectedBooking.date || "");
-    const currentScheduleTime = selectedAppointment?.schedule_time || "";
-
-    const hasChanges =
-      currentMechanicId !== selectedMechanicIdInput ||
-      currentPaymentStatus !== selectedPaymentStatusInput ||
-      currentStatus !== selectedStatusInput ||
-      currentScheduleDate !== selectedScheduleDateInput ||
-      currentScheduleTime !== selectedScheduleTimeInput;
-
-    setHasSelectedRowChanges(hasChanges);
-  }, [
-    selectedBooking,
-    selectedMechanicIdInput,
-    selectedPaymentStatusInput,
-    selectedStatusInput,
-    selectedScheduleDateInput,
-    selectedScheduleTimeInput,
-    appointmentsById,
-  ]);
+    const initialDate = safeParseISO(selectedAppointment?.schedule_date || bookingToEdit.date || "");
+    setEditScheduleCalendarMonth(initialDate ?? new Date());
+    setShowEditScheduleCalendar(false);
+  }, [bookingToEdit, appointmentsById]);
 
   const saveSelectedRowDetails = async (): Promise<void> => {
-    if (!selectedBooking) {
-      toast.error("Please select a booking row first.");
-      return;
-    }
-
+    if (!bookingToEdit) return;
     setSelectedRowSaving(true);
     try {
       const requestedMechanicId = selectedMechanicIdInput ? Number(selectedMechanicIdInput) : null;
@@ -339,7 +402,7 @@ const ViewBooking: React.FC = () => {
           : selectedStatusInput;
 
       const result = await updateAppointment({
-        appointment_id: selectedBooking.id,
+        appointment_id: bookingToEdit.id,
         mechanic_id: requestedMechanicId,
         status: statusToSave,
         schedule_date: selectedScheduleDateInput || undefined,
@@ -355,7 +418,7 @@ const ViewBooking: React.FC = () => {
       const updatedPaymentStatus = String(result?.payment_status ?? selectedPaymentStatusInput ?? "unpaid").trim().toLowerCase();
 
       setBookings((prev) => prev.map((item) => (
-        item.id === selectedBooking.id
+        item.id === bookingToEdit.id
           ? {
             ...item,
             mechanic: updatedMechanicLabel,
@@ -367,12 +430,12 @@ const ViewBooking: React.FC = () => {
       )));
 
       setAppointmentsById((prev) => {
-        const existing = prev[selectedBooking.id];
+        const existing = prev[bookingToEdit.id];
         return {
           ...prev,
-          [selectedBooking.id]: {
+          [bookingToEdit.id]: {
             ...(existing ?? {
-              appointment_id: selectedBooking.id,
+              appointment_id: bookingToEdit.id,
               services: [],
             }),
             mechanic_id: updatedMechanicId,
@@ -384,8 +447,24 @@ const ViewBooking: React.FC = () => {
         };
       });
 
+      setBookingToEdit((prev) => (
+        prev
+          ? {
+              ...prev,
+              mechanic: updatedMechanicLabel,
+              status: updatedStatus,
+              date: updatedScheduleDate || prev.date,
+              scheduleDate: updatedScheduleDate || prev.scheduleDate,
+            }
+          : prev
+      ));
+
+      // await loadBookings(true);
+
       setSelectedPaymentStatusInput(updatedPaymentStatus);
       setSelectedStatusInput(updatedStatus);
+      toast.success("Appointments updated successfully!");
+      closeBookingEditModal();
     } catch (error) {
       console.error("Failed to update selected booking details:", error);
       toast.error("Failed to update payment/status.");
@@ -394,72 +473,140 @@ const ViewBooking: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (!selectedBooking || !hasSelectedRowChanges || selectedRowSaving) return;
-    if (showConfirmModal || confirmAction !== null) return;
-
-    const timeoutId = window.setTimeout(() => {
-      setConfirmMessage("Apply updates to the selected booking?");
-      setConfirmAction("row-update");
-      setShowConfirmModal(true);
-    }, 450);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [
-    selectedBooking,
-    hasSelectedRowChanges,
-    selectedRowSaving,
-    showConfirmModal,
-    confirmAction,
-    selectedMechanicIdInput,
-    selectedPaymentStatusInput,
-    selectedStatusInput,
-    selectedScheduleDateInput,
-    selectedScheduleTimeInput,
-  ]);
-
-  const filteredBookings = bookings.filter((booking) => {
-    const query = searchText.trim().toLowerCase();
-    const matchesSearch = !query || (
-      booking.customer.toLowerCase().includes(query) ||
-      booking.mechanic.toLowerCase().includes(query) ||
-      booking.service.toLowerCase().includes(query) ||
-      booking.status.toLowerCase().includes(query)
-    );
-
-    const matchesStatus = bookingStatusFilter === "All" || booking.status === bookingStatusFilter;
-
-    let matchesDate = true;
-    if (bookingDateFromFilter || bookingDateToFilter) {
-      const bookingDate = safeParseISO(booking.date);
-      if (!bookingDate) {
-        matchesDate = false;
-      } else {
-        const bookingDateValue = format(bookingDate, "yyyy-MM-dd");
-        if (bookingDateFromFilter && bookingDateValue < bookingDateFromFilter) matchesDate = false;
-        if (bookingDateToFilter && bookingDateValue > bookingDateToFilter) matchesDate = false;
-      }
+  const createanAppointment = async (): Promise<void> => {
+    setCreateCustomerId("");
+    setCreateServiceId("");
+    setCreateMechanicId("");
+    setCreateScheduleDate("");
+    setCreateScheduleTime("");
+    setCreatePaymentMethod("cash");
+    setAvailableTimeSlots([]);
+    setCreateCalendarMonth(new Date());
+    try {
+      await loadUnavailableDates();
+    } catch (error) {
+      console.error("Failed to refresh unavailable dates:", error);
     }
+    setShowCreateAppointmentModal(true);
+  };
 
-    return (
-      matchesSearch &&
-      matchesStatus &&
-      matchesDate
-    );
-  });
+  const customerOptions = useMemo(() => 
+    Object.values(usersById)
+      .filter((user) => user.role === "customer")
+      .sort((a, b) => `${a.firstname} ${a.lastname}`.localeCompare(`${b.firstname} ${b.lastname}`)),
+  [usersById]);
 
-  const hasAdvancedBookingFilters =
-    bookingStatusFilter !== "All" ||
-    bookingDateFromFilter !== "" ||
-    bookingDateToFilter !== "";
-  const pendingShownBookingsCount = filteredBookings.filter((booking) => booking.status === "Pending").length;
+  useEffect(() => {
+    if (!showCreateAppointmentModal || serviceOptions.length > 0) return;
+    const loadServiceOptions = async (): Promise<void> => {
+      setServiceOptionsLoading(true);
+      try {
+        const res = await getAllServices();
+        setServiceOptions(Array.isArray(res?.services) ? res.services : []);
+      } catch (error) {
+        console.error("Failed to load services:", error);
+        toast.error("Failed to load services.");
+      } finally {
+        setServiceOptionsLoading(false);
+      }
+    };
+    void loadServiceOptions();
+  }, [showCreateAppointmentModal, serviceOptions.length]);
 
-  const applyBookingDateFilters = (): void => {
-    if (bookingDateFromDraft === bookingDateFromFilter && bookingDateToDraft === bookingDateToFilter) {
-      toast.error("No changes were made.");
+  useEffect(() => {
+    if (!showCreateAppointmentModal || !createScheduleDate) {
+      setAvailableTimeSlots([]);
+      setCreateScheduleTime("");
       return;
     }
+    const loadTimeSlots = async (): Promise<void> => {
+      setTimeSlotsLoading(true);
+      try {
+        const res = await getAvailableAppointments(createScheduleDate);
+        const slots = Array.isArray(res?.slots)
+          ? res.slots.filter((slot) => slot.available).map((slot) => slot.time)
+          : [];
+        setAvailableTimeSlots(slots);
+        setCreateScheduleTime((prev) => (slots.includes(prev) ? prev : ""));
+      } catch (error) {
+        console.error("Failed to load available time slots:", error);
+        toast.error("Failed to load schedule times.");
+        setAvailableTimeSlots([]);
+      } finally {
+        setTimeSlotsLoading(false);
+      }
+    };
+    void loadTimeSlots();
+  }, [showCreateAppointmentModal, createScheduleDate]);
 
+  const submitCreateAppointment = async (): Promise<void> => {
+    if (!createCustomerId || !createServiceId || !createScheduleDate || !createScheduleTime) {
+      toast.error("Please complete all required fields.");
+      return;
+    }
+    const selectedDateBlocked = unavailableDates.some(
+      (entry) => createScheduleDate >= entry.start_date && createScheduleDate <= entry.end_date
+    );
+    if (selectedDateBlocked) {
+      toast.error("Selected date is unavailable. Please pick another date.");
+      return;
+    }
+    const selectedService = serviceOptions.find((service) => String(service.service_id) === createServiceId);
+    if (!selectedService || selectedService.service_id == null) {
+      toast.error("Please select a valid service.");
+      return;
+    }
+    setCreateSaving(true);
+    try {
+      await createAppointment({
+        customer_id: Number(createCustomerId),
+        services: [{
+          service_id: selectedService.service_id,
+          price: Number(selectedService.price || 0),
+        }],
+        mechanic_id: createMechanicId ? Number(createMechanicId) : undefined,
+        schedule_date: createScheduleDate,
+        schedule_time: createScheduleTime,
+        payment_method: createPaymentMethod,
+        status: "Pending",
+      });
+      await loadBookings();
+      setShowCreateAppointmentModal(false);
+      toast.success("Appointment created successfully!");
+    } catch (error) {
+      console.error("Failed to create appointment:", error);
+      toast.error("Failed to create appointment.");
+    } finally {
+      setCreateSaving(false);
+    }
+  };
+
+  const filteredBookings = useMemo(() => {
+    return bookings.filter((booking) => {
+      const query = searchText.trim().toLowerCase();
+      const matchesSearch = !query || (
+        booking.customer.toLowerCase().includes(query) ||
+        booking.mechanic.toLowerCase().includes(query) ||
+        booking.service.toLowerCase().includes(query) ||
+        booking.status.toLowerCase().includes(query)
+      );
+      const matchesStatus = bookingStatusFilter === "All" || normalizeBookingStatus(booking.status) === bookingStatusFilter;
+      let matchesDate = true;
+      if (bookingDateFromFilter || bookingDateToFilter) {
+        const bookingDate = safeParseISO(booking.date);
+        if (!bookingDate) {
+          matchesDate = false;
+        } else {
+          const bookingDateValue = format(bookingDate, "yyyy-MM-dd");
+          if (bookingDateFromFilter && bookingDateValue < bookingDateFromFilter) matchesDate = false;
+          if (bookingDateToFilter && bookingDateValue > bookingDateToFilter) matchesDate = false;
+        }
+      }
+      return matchesSearch && matchesStatus && matchesDate;
+    });
+  }, [bookings, searchText, bookingStatusFilter, bookingDateFromFilter, bookingDateToFilter]);
+
+  const applyBookingDateFilters = (): void => {
     setBookingDateFromFilter(bookingDateFromDraft);
     setBookingDateToFilter(bookingDateToDraft);
     setBookingPage(0);
@@ -468,11 +615,6 @@ const ViewBooking: React.FC = () => {
   };
 
   const clearBookingDateFilters = (): void => {
-    if (!bookingDateFromFilter && !bookingDateToFilter && !bookingDateFromDraft && !bookingDateToDraft) {
-      toast.error("Please select some dates on the calendar first.");
-      return;
-    }
-
     setBookingDateFromDraft("");
     setBookingDateToDraft("");
     setBookingDateFromFilter("");
@@ -481,7 +623,6 @@ const ViewBooking: React.FC = () => {
     toast.success("Date filter cleared.");
   };
 
-  //pagination part
   const bookingTotalPages = Math.max(1, Math.ceil(filteredBookings.length / BOOKING_PER_PAGE));
   const bookingSafePage   = Math.min(bookingPage, bookingTotalPages - 1);
   const pagedBookings     = filteredBookings.slice(
@@ -489,28 +630,14 @@ const ViewBooking: React.FC = () => {
     bookingSafePage * BOOKING_PER_PAGE + BOOKING_PER_PAGE
   );
 
-  const goToPrevMonth = (): void => setCurrentMonth(subMonths(currentMonth, 1));
-  const goToNextMonth = (): void => setCurrentMonth(addMonths(currentMonth, 1));
+  const udTotalPages = Math.max(1, Math.ceil(unavailableDates.length / UD_PER_PAGE));
+  const udSafePage = Math.min(udPage, udTotalPages - 1);
+  const pagedUnavailableDates = unavailableDates.slice(
+    udSafePage * UD_PER_PAGE,
+    udSafePage * UD_PER_PAGE + UD_PER_PAGE
+  );
 
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
-  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
-  const leadingEmpties = monthStart.getDay();
-
-  const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
-    const rangeStart = safeParseISO(entry.start_date);
-    const rangeEnd   = safeParseISO(entry.end_date);
-    if (!rangeStart || !rangeEnd) return false;
-    return !(isBefore(rangeEnd, monthStart) || isAfter(rangeStart, monthEnd));
-  }).length;
-
-  const upcomingUnavailableCount = unavailableDates.filter((entry) => {
-    const todayMid = new Date();
-    todayMid.setHours(0, 0, 0, 0);
-    const rangeEnd = safeParseISO(entry.end_date);
-    if (!rangeEnd) return false;
-    return !isBefore(rangeEnd, todayMid);
-  }).length;
+  const pendingShownBookingsCount = filteredBookings.filter((booking) => booking.status === "Pending").length;
 
   const askConfirmSave = (): void => {
     if (selectionMode === "dates" && selectedDates.length === 0) {
@@ -521,20 +648,14 @@ const ViewBooking: React.FC = () => {
       toast.error("Please select at least a start date on the calendar.");
       return;
     }
-
     let message = "";
     if (selectionMode === "dates") {
       message = `Mark ${selectedDates.length} date(s) as unavailable?`;
-      if (reason.trim()) message += `\n\nReason: "${reason.trim()}"`;
     } else {
-      const finalEnd   = selectionEnd ?? selectionStart!;
-      const startLabel = format(selectionStart!, "MMM d, yyyy");
-      const endLabel   = format(finalEnd, "MMM d, yyyy");
-      message = isSameDay(selectionStart!, finalEnd)
-        ? `Mark ${startLabel} as unavailable?`
-        : `Mark ${startLabel} – ${endLabel} as unavailable?`;
-      if (reason.trim()) message += `\n\nReason: "${reason.trim()}"`;
+      const finalEnd = selectionEnd ?? selectionStart!;
+      message = `Mark ${format(selectionStart!, "MMM d")} - ${format(finalEnd, "MMM d")} as unavailable?`;
     }
+    if (reason.trim()) message += `\n\nReason: "${reason.trim()}"`;
     setConfirmMessage(message);
     setConfirmAction("save");
     setShowConfirmModal(true);
@@ -554,35 +675,27 @@ const ViewBooking: React.FC = () => {
       toast.error("Please select at least one event to delete.");
       return;
     }
-
     setConfirmMessage(`Remove ${selectedUpcomingIds.length} selected upcoming event(s) from unavailable dates?`);
     setConfirmAction("bulk-delete");
     setDeleteTargetIds([...selectedUpcomingIds]);
     setShowConfirmModal(true);
   };
 
-  const askConfirmUpdate = (): void => {
-    if (!editingEntry) return;
+  const askConfirmUpdate = (entry: StoreUnavailableDate): void => {
+    setEditingEntry(entry);
     setConfirmMessage(`Update reason for this entry?`);
     setConfirmAction("update");
     setShowConfirmModal(true);
   };
 
   const askConfirmAllBookings = (): void => {
-    if (filteredBookings.length === 0) {
-      toast.error("No bookings to confirm.");
-      return;
-    }
-
-    const pendingIds = filteredBookings
-      .filter((booking) => booking.status === "Pending")
-      .map((booking) => booking.id);
-
-    if (pendingIds.length === 0) {
+    if (pendingShownBookingsCount === 0) {
       toast.error("No pending bookings to confirm.");
       return;
     }
-
+    const pendingIds = filteredBookings
+      .filter((booking) => booking.status === "Pending")
+      .map((booking) => booking.id);
     setConfirmAllTargetIds(pendingIds);
     setConfirmMessage(`Confirm all ${pendingIds.length} shown booking(s)?`);
     setConfirmAction("confirm-all");
@@ -590,101 +703,69 @@ const ViewBooking: React.FC = () => {
   };
 
   const handleConfirmYes = async (): Promise<void> => {
-    setShowConfirmModal(false);
+    if (confirmProcessing) return;
 
-    if (confirmAction === "save") {
-      await doSaveUnavailable();
-    } else if (confirmAction === "confirm-all") {
-      const targetIds = [...confirmAllTargetIds];
-
-      if (targetIds.length === 0) {
-        toast.error("No pending bookings to confirm.");
-      } else {
+    setConfirmProcessing(true);
+    try {
+      if (confirmAction === "save") {
+        await doSaveUnavailable();
+      } else if (confirmAction === "confirm-all") {
+        const targetIds = [...confirmAllTargetIds];
         try {
           await Promise.all(targetIds.map((id) => updateAppointment({
             appointment_id: id,
             status: "Confirmed",
           })));
-
           setBookings((prev) => prev.map((item) => (
-            targetIds.includes(item.id)
-              ? { ...item, status: "Confirmed" }
-              : item
+            targetIds.includes(item.id) ? { ...item, status: "Confirmed" } : item
           )));
-
           setAppointmentsById((prev) => {
             const next = { ...prev };
             for (const id of targetIds) {
               const existing = next[id];
-              if (existing) {
-                next[id] = {
-                  ...existing,
-                  status: "Confirmed",
-                };
-              }
+              if (existing) next[id] = { ...existing, status: "Confirmed" };
             }
             return next;
           });
-
-          if (selectedBookingId != null && targetIds.includes(selectedBookingId)) {
-            setSelectedStatusInput("Confirmed");
-            setHasSelectedRowChanges(false);
-          }
-
           toast.success("Pending bookings confirmed.");
         } catch (error) {
           console.error("Failed to confirm pending bookings:", error);
           toast.error("Failed to confirm pending bookings.");
         }
+      } else if (confirmAction === "delete" && deleteTargetId !== null) {
+        await doDeleteFromModal(deleteTargetId, () => {
+          setUnavailableInfoModal(null);
+          setEditingEntry(null);
+        });
+        toast.success("Successfully removed!");
+      } else if (confirmAction === "bulk-delete" && deleteTargetIds.length > 0) {
+        try {
+          await Promise.all(deleteTargetIds.map((id) => deleteUnavailableDate(id)));
+          await loadUnavailableDates();
+          setSelectedUpcomingIds([]);
+          toast.success("Selected events deleted successfully.");
+        } catch (error) {
+          console.error("Failed to delete selected upcoming events:", error);
+          toast.error("Failed to delete selected events.");
+        }
+      } else if (confirmAction === "update" && editingEntry) {
+        await doUpdateFromModal(editingEntry, editReason, () => {
+          setUnavailableInfoModal(null);
+          setEditingEntry(null);
+        });
+        toast.success("Reason updated successfully.");
       }
-    } else if (confirmAction === "row-update") {
-      await saveSelectedRowDetails();
-    } else if (confirmAction === "delete" && deleteTargetId !== null) {
-      await doDeleteFromModal(deleteTargetId, () => {
-        setUnavailableInfoModal(null);
-        setEditingEntry(null);
-        setDeleteTargetId(null);
-        setDeleteTargetIds([]);
-      });
-      toast.success("Successfully removed!");
-    } else if (confirmAction === "bulk-delete" && deleteTargetIds.length > 0) {
-      try {
-        await Promise.all(deleteTargetIds.map((id) => deleteUnavailableDate(id)));
-        await loadUnavailableDates();
-        setSelectedUpcomingIds([]);
-        setDeleteTargetIds([]);
-        toast.success("Selected events deleted successfully.");
-      } catch (error) {
-        console.error("Failed to delete selected upcoming events:", error);
-        toast.error("Failed to delete selected events.");
-      }
-    } else if (confirmAction === "update" && editingEntry) {
-      await doUpdateFromModal(editingEntry, editReason, () => {
-        setUnavailableInfoModal(null);
-        setEditingEntry(null);
-      });
-      toast.success("Reason updated successfully.");
-    }
 
-    setConfirmAllTargetIds([]);
-    setConfirmAction(null);
+      setShowConfirmModal(false);
+      setConfirmAllTargetIds([]);
+      setConfirmAction(null);
+    } finally {
+      setConfirmProcessing(false);
+    }
   };
 
   const handleConfirmNo = (): void => {
-    if (confirmAction === "row-update") {
-      if (selectedBooking) {
-        const selectedAppointment = appointmentsById[selectedBooking.id];
-        setSelectedMechanicIdInput(selectedAppointment?.mechanic_id != null ? String(selectedAppointment.mechanic_id) : "");
-        setSelectedPaymentStatusInput((selectedAppointment?.payment_status || "unpaid").toLowerCase());
-        setSelectedStatusInput(selectedBooking.status || "Pending");
-        setSelectedScheduleDateInput(
-          formatDateForInput(selectedAppointment?.schedule_date || selectedBooking.date || "")
-        );
-        setSelectedScheduleTimeInput(selectedAppointment?.schedule_time || "");
-      }
-      setHasSelectedRowChanges(false);
-    }
-
+    if (confirmProcessing) return;
     setShowConfirmModal(false);
     setConfirmAllTargetIds([]);
     setConfirmAction(null);
@@ -700,1411 +781,439 @@ const ViewBooking: React.FC = () => {
     setBookingToEdit(null);
   };
 
-  const selectedAppointment = bookingToEdit ? appointmentsById[bookingToEdit.id] : undefined;
-  const selectedServices = selectedAppointment?.services ?? [];
-  const selectedProofImageUrl = resolveImageUrl(selectedAppointment?.proof_image_url);
+  const openUnavailableInfo = useCallback((entry: StoreUnavailableDate): void => {
+    setUnavailableInfoModal(entry);
+    setEditReason(entry.reason ?? "");
+  }, []);
+
+  const closeUnavailableInfo = (): void => {
+    setUnavailableInfoModal(null);
+    setEditingEntry(null);
+    setEditReason("");
+  };
+
+  const getStatusStyle = (status: string) => {
+    const s = status.toLowerCase();
+    switch (s) {
+      case 'pending': return { bg: '#FEF3C7', color: '#92400E' };
+      case 'confirmed': return { bg: '#DBEAFE', color: '#1E40AF' };
+      case 'ongoing':
+      case 'in progress': return { bg: '#F3E8FF', color: '#6B21A8' };
+      case 'completed': return { bg: '#D1FAE5', color: '#065F46' };
+      case 'cancelled': return { bg: '#FEE2E2', color: '#991B1B' };
+      case 'missed': return { bg: '#F3F4F6', color: '#6B7280' };
+      default: return { bg: '#F3F4F6', color: '#374151' };
+    }
+  };
+
+  const getPaymentStatusStyle = (status: string) => {
+    const s = status.toLowerCase();
+    switch (s) {
+      case 'paid': return { bg: '#D1FAE5', color: '#065F46' };
+      case 'unpaid': return { bg: '#FEE2E2', color: '#991B1B' };
+      case 'failed': return { bg: '#FEF3C7', color: '#92400E' };
+      default: return { bg: '#F3F4F6', color: '#374151' };
+    }
+  };
+
+  const goToPrevMonth = (): void => setCurrentMonth(subMonths(currentMonth, 1));
+  const goToNextMonth = (): void => setCurrentMonth(addMonths(currentMonth, 1));
+  const goToPrevCreateMonth = (): void => setCreateCalendarMonth(subMonths(createCalendarMonth, 1));
+  const goToNextCreateMonth = (): void => setCreateCalendarMonth(addMonths(createCalendarMonth, 1));
+  const goToPrevEditMonth = (): void => setEditScheduleCalendarMonth(subMonths(editScheduleCalendarMonth, 1));
+  const goToNextEditMonth = (): void => setEditScheduleCalendarMonth(addMonths(editScheduleCalendarMonth, 1));
+
+  const monthStart = startOfMonth(currentMonth);
+  const monthEnd = endOfMonth(currentMonth);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const leadingEmpties = monthStart.getDay();
+
+  const createMonthStart = startOfMonth(createCalendarMonth);
+  const createMonthEnd = endOfMonth(createCalendarMonth);
+  const createDaysInMonth = eachDayOfInterval({ start: createMonthStart, end: createMonthEnd });
+  const createLeadingEmpties = createMonthStart.getDay();
+  const editMonthStart = startOfMonth(editScheduleCalendarMonth);
+  const editMonthEnd = endOfMonth(editScheduleCalendarMonth);
+  const editDaysInMonth = eachDayOfInterval({ start: editMonthStart, end: editMonthEnd });
+  const editLeadingEmpties = editMonthStart.getDay();
+
+  const currentMonthUnavailableCount = unavailableDates.filter((entry) => {
+    const rangeStart = safeParseISO(entry.start_date);
+    const rangeEnd   = safeParseISO(entry.end_date);
+    if (!rangeStart || !rangeEnd) return false;
+    return !(isBefore(rangeEnd, monthStart) || isAfter(rangeStart, monthEnd));
+  }).length;
+
+  const upcomingUnavailableCount = unavailableDates.filter((entry) => {
+    const todayMid = getTodayAtMidnight();
+    const rangeEnd = safeParseISO(entry.end_date);
+    if (!rangeEnd) return false;
+    return !isBefore(rangeEnd, todayMid);
+  }).length;
+
+  const isDeleteConfirmAction = confirmAction === "delete" || confirmAction === "bulk-delete";
+  const isConfirmAllAction = confirmAction === "confirm-all";
+  const ConfirmModalIcon = isConfirmAllAction ? CheckCircle : AlertCircle;
+  const confirmModalColor = isDeleteConfirmAction ? "#EF4444" : isConfirmAllAction ? "#16A34A" : "#2563EB";
+  const confirmModalIconBg = isDeleteConfirmAction ? "#FEF2F2" : isConfirmAllAction ? "#F0FDF4" : "#EFF6FF";
+  const confirmModalTitle = isConfirmAllAction ? "Confirm shown bookings?" : "Are you sure?";
+  const confirmButtonText = confirmProcessing
+    ? "Processing..."
+    : isConfirmAllAction
+      ? "Confirm All"
+      : "Confirm";
+  const todayAtMidnight = getTodayAtMidnight();
 
   return (
-    <div style={{ fontFamily: "'Segoe UI', sans-serif", color: "#0f172a" }}>
+    <div style={styles.container}>
+      {/* <DataPoller onPoll={fetchBackground} interval={30000} /> */}
 
-      {/* Confirm Modal */}
-      {showConfirmModal && (
-        <div style={{
-          position: "fixed", top: 0, left: 0,
-          width: "100vw", height: "100vh",
-          background: "rgba(0,0,0,0.45)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          zIndex: 9999,
-        }}>
-          <div style={{
-            background: "#ffffff", borderRadius: "16px",
-            padding: "28px 32px", maxWidth: "400px", width: "90%",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
-          }}>
-            {/* <div style={{
-              width: "52px", height: "52px", borderRadius: "50%",
-              background: confirmAction === "delete" || confirmAction === "bulk-delete" ? "#fee2e2" : "#eef1fb",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: "24px", marginBottom: "16px",
-            }}>
-              {confirmAction === "delete" || confirmAction === "bulk-delete"
-                ? "🗑️"
-                : confirmAction === "update"
-                  ? "✏️"
-                  : confirmAction === "confirm-all"
-                    ? "✅"
-                    : "📅"}
-            </div> */}
-            <div style={{ fontWeight: 700, fontSize: "16px", marginBottom: "8px", color: "#0f172a" }}>
-              Are you sure?
-            </div>
-            <div style={{
-              fontSize: "13px", color: "#475569", lineHeight: 1.6,
-              marginBottom: "24px", whiteSpace: "pre-line",
-            }}>
-              {confirmMessage}
-            </div>
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button onClick={handleConfirmYes} style={{
-                flex: 1,
-                background: confirmAction === "delete" || confirmAction === "bulk-delete" ? "#ef4444" : "#2F398A",
-                color: "#ffffff", border: "none", borderRadius: "8px",
-                padding: "10px 0", fontWeight: 700, fontSize: "13px", cursor: "pointer",
-              }}>
-                {confirmAction === "delete"
-                  ? "Yes, Remove"
-                  : confirmAction === "bulk-delete"
-                    ? "Yes, Delete Selected"
-                    : confirmAction === "confirm-all"
-                      ? "Yes, Confirm All"
-                    : confirmAction === "update" || confirmAction === "row-update"
-                      ? "Yes, Update"
-                      : "Yes, Save"}
-              </button>
-              <button onClick={handleConfirmNo} style={{
-                flex: 1, background: "#f1f5f9", color: "#374151",
-                border: "none", borderRadius: "8px", padding: "10px 0",
-                fontWeight: 700, fontSize: "13px", cursor: "pointer",
-              }}>
-                Cancel
-              </button>
+      {/* ── UNIFORM Filter Card ── */}
+      <div style={styles.filterCard}>
+        <div style={styles.filterGrid}>
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Search</label>
+            <div style={styles.searchWrapper}>
+              <Search size={18} style={styles.searchIcon} />
+              <input 
+                type="text" 
+                placeholder="Search bookings..." 
+                value={searchText} 
+                onChange={e => { setSearchText(e.target.value); setBookingPage(0); }}
+                style={styles.searchInput} 
+              />
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Booking Details Modal */}
-      {bookingToEdit && (
-        <div style={{
-          position: "fixed", top: 0, left: 0,
-          width: "100vw", height: "100vh",
-          background: "rgba(0,0,0,0.45)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          zIndex: 10000,
-        }}>
-          <div style={{
-            background: "#ffffff", borderRadius: "16px",
-            padding: "24px 28px", maxWidth: "720px", width: "92%",
-            maxHeight: "86vh", overflowY: "auto",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
-          }}>
-            <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f172a", marginBottom: "14px" }}>
-              Booking Information
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "14px" }}>
-              {[
-                { label: "Appointment ID", value: selectedAppointment?.appointment_id ?? bookingToEdit.id },
-                { label: "Customer ID", value: selectedAppointment?.customer_id ?? "—" },
-                { label: "Customer First Name", value: selectedAppointment?.customer_firstname ?? "—" },
-                { label: "Customer Last Name", value: selectedAppointment?.customer_lastname ?? "—" },
-                { label: "Mechanic ID", value: selectedAppointment?.mechanic_id ?? "—" },
-                {
-                  label: "Mechanic Name",
-                  value: selectedAppointment?.mechanic_id != null
-                    ? resolveMechanicName(selectedAppointment.mechanic_id)
-                    : (bookingToEdit.mechanic || "Unassigned"),
-                },
-                { label: "Schedule Date", value: selectedAppointment?.schedule_date ? formatDateLabel(selectedAppointment.schedule_date) : "—" },
-                { label: "Schedule Time", value: selectedAppointment?.schedule_time || "—" },
-                { label: "Status", value: selectedAppointment?.status || bookingToEdit.status || "—" },
-                { label: "Created At", value: formatDateTimeLabel(selectedAppointment?.created_at) },
-                { label: "Updated At", value: formatDateTimeLabel(selectedAppointment?.updated_at) },
-                { label: "Total Price", value: `₱${Number(selectedAppointment?.total_price ?? bookingToEdit.amount ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}` },
-                { label: "Payment ID", value: selectedAppointment?.payment_id ?? "—" },
-                { label: "Payment Method", value: selectedAppointment?.payment_method || "—" },
-                { label: "Payment Status", value: selectedAppointment?.payment_status || "—" },
-                { label: "Service Price", value: `₱${Number(selectedAppointment?.service_price ?? 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}` },
-                { label: "Paid At", value: formatDateTimeLabel(selectedAppointment?.paid_at) },
-              ].map((item) => (
-                <div key={item.label} style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "10px" }}>
-                  <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                    {item.label}
-                  </div>
-                  <div style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600, wordBreak: "break-word", textTransform: item.label === "Payment Status" ? "capitalize" : "none" }}>
-                    {String(item.value)}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "10px", marginBottom: "12px" }}>
-              <div style={{ fontSize: "11px", fontWeight: 800, color: "#0f172a", marginBottom: "8px" }}>
-                Services
-              </div>
-              {selectedServices.length > 0 ? (
-                <div style={{ display: "grid", gap: "6px" }}>
-                  {selectedServices.map((service, idx) => (
-                    <div
-                      key={service.appointment_service_id ?? `${service.service_id}-${idx}`}
-                      style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "12px", color: "#334155" }}
-                    >
-                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {service.service_name || `Service ${idx + 1}`}
-                      </span>
-                      <span style={{ fontWeight: 700, whiteSpace: "nowrap" }}>
-                        ₱{Number(service.price || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div style={{ fontSize: "12px", color: "#64748b" }}>{bookingToEdit.service}</div>
-              )}
-            </div>
-
-            <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "10px", marginBottom: "14px" }}>
-              <div style={{ fontSize: "11px", fontWeight: 800, color: "#0f172a", marginBottom: "8px" }}>
-                Proof Image
-              </div>
-              {selectedProofImageUrl ? (
-                <a
-                  href={selectedProofImageUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  style={{ fontSize: "12px", color: "#2F398A", fontWeight: 700, textDecoration: "none" }}
-                >
-                  View Proof Image
-                </a>
-              ) : (
-                <div style={{ fontSize: "12px", color: "#64748b" }}>No proof image uploaded.</div>
-              )}
-            </div>
-
-            <div style={{ display: "flex", gap: "10px", justifyContent: "flex-end" }}>
-              <button
-                onClick={closeBookingEditModal}
-                style={{
-                  background: "#f1f5f9", color: "#374151",
-                  border: "none", borderRadius: "8px", padding: "10px 18px",
-                  fontWeight: 700, fontSize: "13px", cursor: "pointer",
-                }}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Unavailable Day Info Modal */}
-      {unavailableInfoModal && (
-        <div style={{
-          position: "fixed", top: 0, left: 0,
-          width: "100vw", height: "100vh",
-          background: "rgba(0,0,0,0.45)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          zIndex: 9998,
-        }}>
-          <div style={{
-            background: "#ffffff", borderRadius: "16px",
-            padding: "28px 32px", maxWidth: "420px", width: "90%",
-            boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
-          }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "20px" }}>
-              <div style={{
-                width: "40px", height: "40px", borderRadius: "50%",
-                background: "#fee2e2", display: "flex", alignItems: "center",
-                justifyContent: "center", fontSize: "20px", flexShrink: 0,
-              }}>
-                🚫
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>
-                  Unavailable Date
-                </div>
-                <div style={{ fontSize: "12px", color: "#94a3b8" }}>Entry #{unavailableInfoModal.id}</div>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
-              {[
-                { label: "Start Date", value: formatDateLabelLong(unavailableInfoModal.start_date) },
-                { label: "End Date",   value: formatDateLabelLong(unavailableInfoModal.end_date) },
-                {
-                  label: "Created At",
-                  value: new Date(unavailableInfoModal.created_at).toLocaleString("en-PH", {
-                    year: "numeric", month: "short", day: "numeric",
-                    hour: "2-digit", minute: "2-digit",
-                  }),
-                },
-              ].map(({ label, value }) => (
-                <div key={label}>
-                  <div style={{
-                    fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                    letterSpacing: "0.06em", color: "#94a3b8", marginBottom: "2px",
-                  }}>
-                    {label}
-                  </div>
-                  <div style={{ fontSize: "13px", color: "#1e293b", fontWeight: 500 }}>{value}</div>
-                </div>
-              ))}
-
-              <div>
-                <div style={{
-                  fontSize: "10px", fontWeight: 700, textTransform: "uppercase",
-                  letterSpacing: "0.06em", color: "#94a3b8", marginBottom: "4px",
-                }}>
-                  Reason
-                </div>
-                {editingEntry ? (
-                  <input
-                    type="text"
-                    value={editReason}
-                    onChange={(e) => setEditReason(e.target.value)}
-                    placeholder="Enter reason…"
-                    style={{
-                      width: "100%", border: "1.5px solid #c7cef0",
-                      borderRadius: "8px", padding: "7px 10px",
-                      fontSize: "13px", outline: "none",
-                      boxSizing: "border-box", background: "#f8faff",
-                    }}
-                  />
-                ) : (
-                  <div style={{
-                    fontSize: "13px",
-                    color: unavailableInfoModal.reason ? "#1e293b" : "#94a3b8",
-                    fontStyle: unavailableInfoModal.reason ? "normal" : "italic",
-                  }}>
-                    {unavailableInfoModal.reason || "No reason provided"}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-              {editingEntry ? (
-                <>
-                  <button onClick={askConfirmUpdate} style={{
-                    flex: 1, background: "#2F398A", color: "#ffffff",
-                    border: "none", borderRadius: "8px",
-                    padding: "9px 0", fontWeight: 700, fontSize: "13px", cursor: "pointer",
-                  }}>
-                    Save Changes
-                  </button>
-                  <button onClick={() => setEditingEntry(null)} style={{
-                    flex: 1, background: "#f1f5f9", color: "#374151",
-                    border: "none", borderRadius: "8px",
-                    padding: "9px 0", fontWeight: 700, fontSize: "13px", cursor: "pointer",
-                  }}>
-                    Cancel Edit
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button onClick={() => {
-                    setEditingEntry(unavailableInfoModal);
-                    setEditReason(unavailableInfoModal.reason ?? "");
-                  }} style={{
-                    flex: 1, background: "#eef1fb", color: "#2F398A",
-                    border: "1.5px solid #c7cef0", borderRadius: "8px",
-                    padding: "9px 0", fontWeight: 700, fontSize: "13px", cursor: "pointer",
-                  }}>
-                    Edit Reason
-                  </button>
-                  <button onClick={() => askConfirmDeleteFromModal(unavailableInfoModal)} style={{
-                    flex: 1, background: "#fee2e2", color: "#ef4444",
-                    border: "1.5px solid #fca5a5", borderRadius: "8px",
-                    padding: "9px 0", fontWeight: 700, fontSize: "13px", cursor: "pointer",
-                  }}>
-                    Remove
-                  </button>
-                </>
-              )}
-              <button onClick={() => { setUnavailableInfoModal(null); setEditingEntry(null); }} style={{
-                width: "100%", background: "none", color: "#94a3b8",
-                border: "none", padding: "6px 0", fontSize: "12px", cursor: "pointer",
-              }}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/*BOOKINGS*/}
-      {/* HEADER TOP */}
-      {/* <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "1.25rem" }}> */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", gap: "12px", flexWrap: "wrap" }}>
-          <span style={{ fontWeight: 700, fontSize: "15px" }}>Appointments</span>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap", position: "relative" }}>
-            <button
-              onClick={() => setShowCalendarModal(true)}
-              style={{
-                background: "#eef1fb", color: "#2F398A",
-                border: "1.5px solid #c7cef0", borderRadius: "8px",
-                padding: "7px 16px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
-              }}
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Status</label>
+            <select 
+              value={bookingStatusFilter} 
+              onChange={e => { setBookingStatusFilter(e.target.value); setBookingPage(0); }}
+              style={styles.select}
             >
-              Events
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Ongoing">Ongoing</option>
+              <option value="Completed">Completed</option>
+              <option value="Cancelled">Cancelled</option>
+              <option value="Missed">Missed</option>
+            </select>
+          </div>
+
+          <div style={{ position: 'relative' }}>
+            <button 
+              ref={filterButtonRef}
+              style={{
+                ...styles.filterBtn,
+                backgroundColor: (bookingDateFromFilter || bookingDateToFilter) ? '#EFF6FF' : '#FFF',
+                color: (bookingDateFromFilter || bookingDateToFilter) ? '#2563EB' : '#475569',
+              }}
+              onClick={() => setShowBookingFilterPopover(!showBookingFilterPopover)}
+            >
+              <FilterIcon size={16} />
+              Date Filter
+              {(bookingDateFromFilter || bookingDateToFilter) && <div style={styles.filterDot} />}
             </button>
-            <div ref={bookingFilterRef} style={{ position: "relative" }}>
-              <button
-                onClick={() => {
-                  setBookingDateFromDraft(bookingDateFromFilter);
-                  setBookingDateToDraft(bookingDateToFilter);
-                  setShowBookingFilterPopover((prev) => !prev);
-                }}
-                style={{
-                  background: showBookingFilterPopover || hasAdvancedBookingFilters ? "#eef1fb" : "#ffffff",
-                  color: "#2F398A",
-                  border: "1.5px solid #c7cef0",
-                  borderRadius: "8px",
-                  padding: "7px 16px",
-                  fontSize: "13px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                }}
-              >
-                <span>Filter</span>
-                {(bookingDateFromFilter || bookingDateToFilter) && (
-                  <span style={{ width: "8px", height: "8px", borderRadius: "999px", background: "#2F398A", display: "inline-block" }} />
-                )}
+
+            {showBookingFilterPopover && (
+              <div ref={bookingFilterRef} style={styles.popover}>
+                <div style={styles.popoverHeader}>
+                  <h3 style={styles.popoverTitle}>Date Range</h3>
+                </div>
+                <div style={styles.popoverBody}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}><b>From</b>    </label>
+                    <input type="date" style={styles.input} value={bookingDateFromDraft} onChange={e => setBookingDateFromDraft(e.target.value)} />
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}><b>To</b>    </label>
+                    <input type="date" style={styles.input} value={bookingDateToDraft} onChange={e => setBookingDateToDraft(e.target.value)} />
+                  </div>
+                </div>
+                <div style={styles.popoverFooter}>
+                  <button style={styles.cancelBtnSmall} onClick={clearBookingDateFilters}>Clear</button>
+                  <button style={styles.submitBtnSmall} onClick={applyBookingDateFilters}>Apply</button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button style={styles.secondaryBtn} onClick={() => setShowCalendarModal(true)}>
+            <CalendarDays size={18} />
+            Events
+          </button>
+        </div>
+      </div>
+
+      {/* ── UNIFORM Main Content Section ── */}
+      <div style={styles.mainCard}>
+        <div style={styles.cardHeader}>
+          <div style={styles.headerTitleGroup}>
+            <Calendar size={22} style={{ color: '#2563eb' }} />
+            <h2 style={styles.cardTitle}>Appointments ({filteredBookings.length})</h2>
+          </div>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            {pendingShownBookingsCount > 0 && (
+              <button style={styles.confirmAllBtn} onClick={askConfirmAllBookings}>
+                {/* <CheckCircle size={18} /> */}
+                Confirm All ({pendingShownBookingsCount})
               </button>
-
-              {showBookingFilterPopover && (
-                <div style={{
-                  position: "absolute",
-                  right: 0,
-                  top: "calc(100% + 10px)",
-                  width: "280px",
-                  background: "#ffffff",
-                  border: "1.5px solid #e2e8f0",
-                  borderRadius: "14px",
-                  boxShadow: "0 18px 40px rgba(15, 23, 42, 0.12)",
-                  padding: "12px",
-                  zIndex: 10001,
-                }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "10px" }}>
-                    <div>
-                      <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a" }}>Date Range</div>
-                      <div style={{ fontSize: "10px", color: "#64748b" }}>Show bookings inside a date range</div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: "grid", gap: "10px" }}>
-                    <div>
-                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "4px" }}>
-                        From
-                      </div>
-                      <input
-                        type="date"
-                        value={bookingDateFromDraft}
-                        onChange={(e) => setBookingDateFromDraft(e.target.value)}
-                        style={{
-                          width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
-                          padding: "8px 10px", fontSize: "13px", outline: "none",
-                          boxSizing: "border-box", background: "#ffffff",
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "4px" }}>
-                        To
-                      </div>
-                      <input
-                        type="date"
-                        value={bookingDateToDraft}
-                        onChange={(e) => setBookingDateToDraft(e.target.value)}
-                        style={{
-                          width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
-                          padding: "8px 10px", fontSize: "13px", outline: "none",
-                          boxSizing: "border-box", background: "#ffffff",
-                        }}
-                      />
-                    </div>
-
-                    <div style={{ display: "flex", gap: "8px", marginTop: "2px" }}>
-                      <button
-                        onClick={applyBookingDateFilters}
-                        style={{
-                          flex: 1,
-                          background: "#2F398A",
-                          color: "#ffffff",
-                          border: "none",
-                          borderRadius: "8px",
-                          padding: "8px 0",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Apply
-                      </button>
-                      <button
-                        onClick={clearBookingDateFilters}
-                        style={{
-                          flex: 1,
-                          background: "#f8fafc",
-                          color: "#334155",
-                          border: "1.5px solid #e2e8f0",
-                          borderRadius: "8px",
-                          padding: "8px 0",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          cursor: "pointer",
-                        }}
-                      >
-                        Clear All
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-            <button style={{
-              background: "#2F398A", color: "#ffffff", border: "none",
-              borderRadius: "8px", padding: "7px 16px",
-              fontSize: "13px", fontWeight: 700, cursor: "pointer",
-            }}>
-              + New Booking
+            )}
+            <button style={styles.addBtn} onClick={createanAppointment}>
+              <Plus size={18} />
+              New Appointment
             </button>
           </div>
         </div>
 
-        <input type="text"
-          placeholder="Search customer, mechanic, service, or status…"
-          value={searchText}
-          onChange={(e) => { setSearchText(e.target.value); setBookingPage(0); }}
-          style={{
-            width: "100%", border: "1.5px solid #e8edf2", borderRadius: "8px",
-            padding: "8px 12px", fontSize: "14px", outline: "none",
-            marginBottom: "1rem", boxSizing: "border-box",
-          }}
-        />
+        {bookingsError && <div style={styles.errorBanner}>{bookingsError}</div>}
 
-        <div style={{ marginBottom: "0.75rem" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", borderBottom: "1.5px solid #e2e8f0", width: "100%", paddingBottom: "2px" }}>
-            {[
-              "All",
-              "Pending",
-              "Confirmed",
-              "Ongoing",
-              "Completed",
-              "Cancelled",
-              "Missed",
-            ].map((status) => {
-              const isActive = bookingStatusFilter === status;
-              return (
-                <button
-                  key={status}
-                  onClick={() => { setBookingStatusFilter(status); setBookingPage(0); }}
-                  style={{
-                    background: "transparent",
-                    color: isActive ? "#2F398A" : "#475569",
-                    border: "none",
-                    borderBottom: isActive ? "3px solid #2F398A" : "3px solid transparent",
-                    borderRadius: "0",
-                    padding: "10px 2px 9px",
-                    fontSize: "12px",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    marginBottom: "-2px",
-                  }}
-                >
-                  <span style={{ width: "7px", height: "7px", borderRadius: "999px", background: isActive ? "#2F398A" : "#cbd5e1", display: "inline-block" }} />
-                  {status}
-                </button>
-              );
-            })}
-                <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "8px" }}>
-                  {/* <button
-                    onClick={() => {
-                      setSearchText("");
-                      setBookingStatusFilter("All");
-                      setBookingDateFromFilter("");
-                      setBookingDateToFilter("");
-                      setBookingPage(0);
-                      setSelectedBookingId(null);
-                      setBookingToEdit(null);
-                      setHasSelectedRowChanges(false);
-                    }}
-                    disabled={!searchText && !hasAdvancedBookingFilters && selectedBookingId == null}
-                    style={{
-                      background: !searchText && !hasAdvancedBookingFilters && selectedBookingId == null ? "#f8fafc" : "#eef1fb",
-                      color: !searchText && !hasAdvancedBookingFilters && selectedBookingId == null ? "#cbd5e1" : "#2F398A",
-                      border: "1.5px solid #e2e8f0",
-                      borderRadius: "8px",
-                      padding: "7px 14px",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      cursor: !searchText && !hasAdvancedBookingFilters && selectedBookingId == null ? "not-allowed" : "pointer",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    Clear
-                  </button> */}
-                  <button
-                    onClick={askConfirmAllBookings}
-                    disabled={bookingsLoading || pendingShownBookingsCount === 0}
-                    style={{
-                      background: bookingsLoading || pendingShownBookingsCount === 0 ? "#2F398A" : "#2F398A",
-                      color: bookingsLoading || pendingShownBookingsCount === 0 ? "#cbd5e1" : "#ffffff",
-                      // border: "1.5px solid #dcfce7",
-                      borderRadius: "8px",
-                      padding: "7px 14px",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      cursor: bookingsLoading || pendingShownBookingsCount === 0 ? "not-allowed" : "pointer",
-                      whiteSpace: "nowrap",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "6px",
-                    }}
-                  >
-                    <span style={{ fontWeight: 900, lineHeight: 1 }}>✓</span>
-                    Confirm All
-                  </button>
-                </div>
-            </div>
-          </div>
-
-          {/* <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginTop: "0.65rem", flexWrap: "wrap" }}>
-            <div style={{ fontSize: "12px", color: "#64748b" }}>
-              {filteredBookings.length} booking(s) shown
-            </div>
-            <div style={{ fontSize: "12px", color: "#64748b" }}>
-              Active filter: {bookingStatusFilter}
-            </div>
-          </div> */}
-        </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "1rem", flexWrap: "wrap" }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "12px", color: "#64748b", flex: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-              <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Service Name</span>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", flexWrap: "wrap" }}>
-                <input
-                  type="text"
-                  value={selectedServiceNameInput}
-                  placeholder="Service Name"
-                  readOnly
-                  disabled
-                  style={{
-                    width: "100%",
-                    maxWidth: "1000px",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "6px",
-                    padding: "4px 8px",
-                    fontSize: "11px",
-                    color: "#334155",
-                    background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    flex: 1,
-                    minWidth: "240px",
-                  }}
-                />
-              </div>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(150px, 1fr) minmax(240px, 1.2fr) minmax(240px, 1.3fr)", gap: "10px", alignItems: "start" }}>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-                  Mechanic Name
-                </span>
-                <select
-                  value={selectedMechanicIdInput}
-                  onChange={(e) => setSelectedMechanicIdInput(e.target.value)}
-                  disabled={!selectedBooking || selectedRowSaving}
-                  style={{
-                    width: "100%",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: "6px",
-                    padding: "4px 8px",
-                    fontSize: "11px",
-                    color: "#334155",
-                    background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                  }}
-                >
-                  
-                  <option value="">Unassigned</option>
-                  {mechanics.map((mechanic) => (
-                    <option key={mechanic.user_id} value={mechanic.user_id}>
-                      {[mechanic.firstname, mechanic.lastname].filter(Boolean).join(" ") || `Mechanic #${mechanic.user_id}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px", alignItems: "start" }}>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                  <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Payment Status</span>
-                  <select
-                    value={selectedPaymentStatusInput}
-                    onChange={(e) => {
-                      const nextPaymentStatus = e.target.value;
-                      setSelectedPaymentStatusInput(nextPaymentStatus);
-
-                      if (nextPaymentStatus === "paid" && selectedStatusInput === "Pending") {
-                        setSelectedStatusInput("Confirmed");
-                      }
-                    }}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      width: "100%",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                      textTransform: "capitalize",
-                    }}
-                  >
-                    <option value="" disabled>Select payment</option>
-                    <option value="unpaid">unpaid</option>
-                    <option value="paid">paid</option>
-                  </select>
-                </div>
-
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                  <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Status</span>
-                  <select
-                    value={selectedStatusInput}
-                    onChange={(e) => setSelectedStatusInput(e.target.value)}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      width: "100%",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    }}
-                  >
-                    <option value="" disabled>Select status</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Confirmed">Confirmed</option>
-                    <option value="Ongoing">Ongoing</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Cancelled">Cancelled</option>
-                    <option value="Missed">Missed</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" }}>
-                <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Schedule Date/Time</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%" }}>
-                  <input
-                    type="date"
-                    value={selectedScheduleDateInput}
-                    onChange={(e) => setSelectedScheduleDateInput(e.target.value)}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      flex: 1,
-                      minWidth: "130px",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    }}
-                  />
-                  <input
-                    type="time"
-                    value={selectedScheduleTimeInput}
-                    onChange={(e) => setSelectedScheduleTimeInput(e.target.value)}
-                    disabled={!selectedBooking || selectedRowSaving}
-                    style={{
-                      width: "92px",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: "6px",
-                      padding: "4px 8px",
-                      fontSize: "11px",
-                      color: "#334155",
-                      background: selectedBooking ? "#ffffff" : "#f1f5f9",
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {selectedRowSaving && (
-              <span style={{ fontSize: "11px", color: "#64748b" }}>
-                Saving changes...
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* TABLE PART */}
-        <div style={{ display: "flex", flexDirection: "column", height: "480px" }}>
-          <div style={{ overflowX: "auto", flex: 1, minHeight: 0 }}>
-            {bookingsError && (
-              <div style={{ marginBottom: "0.75rem", color: "#b91c1c", fontSize: "13px" }}>
-                {bookingsError}
-              </div>
-            )}
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "14px" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  {/* <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    ID
-                  </th> */}
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Customer
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Service
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Mechanic
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Schedule Date
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Schedule Time
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Amount
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Payment
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Status
-                  </th>
-                  <th style={{ padding: "10px 12px", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left" }}>
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookingsLoading && (
-                  <tr><td colSpan={10} style={{ textAlign: "center", padding: "2rem", color: "#94a3b8" }}>Loading bookings...</td></tr>
-                )}
-                {!bookingsLoading && filteredBookings.length === 0 && (
-                  <tr><td colSpan={10} style={{ textAlign: "center", padding: "2rem", color: "#94a3b8" }}>No results found.</td></tr>
-                )}
-                {!bookingsLoading && pagedBookings.map((booking) => {
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.tableHeaderRow}>
+                <th style={styles.th}>Customer</th>
+                <th style={styles.th}>Service</th>
+                <th style={styles.th}>Mechanic</th>
+                <th style={styles.th}>Schedule Date</th>
+                <th style={styles.th}>Time</th>
+                <th style={styles.th}>Amount</th>
+                <th style={styles.th}>Payment</th>
+                <th style={styles.th}>Status</th>
+                <th style={styles.th}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bookingsLoading ? (
+                <Loading variant="table" colSpan={9} message="Loading Appointments..." />
+              ) : pagedBookings.length === 0 ? (
+                <tr><td colSpan={9} style={styles.loadingCell}>No Appointments found.</td></tr>
+              ) : (
+                pagedBookings.map((booking) => {
                   const appointment = appointmentsById[booking.id];
-                  const paymentStatus = String(
-                    appointment?.payment_status ??
-                    (selectedBookingId === booking.id ? selectedPaymentStatusInput : "unpaid")
-                  ).trim().toLowerCase() || "unpaid";
-                  const mechanicDisplayName = appointment?.mechanic_id != null
-                    ? resolveMechanicName(appointment.mechanic_id)
-                    : (booking.mechanic || "Unassigned");
-                  const statusMap: Record<string, { bg: string; color: string }> = {
-                    Pending:   { bg: "#fef9c3", color: "#854d0e" },
-                    Confirmed: { bg: "#e0e7ff", color: "#3730a3" },
-                    Ongoing:   { bg: "#dbeafe", color: "#1e40af" },
-                    Completed: { bg: "#dcfce7", color: "#166534" },
-                    Cancelled: { bg: "#fee2e2", color: "#991b1b" },
-                    Missed:    { bg: "#f3f4f6", color: "#6b7280" },
-                  };
-                  const { bg: statusBg, color: statusColor } = statusMap[booking.status] ?? { bg: "#f3f4f6", color: "#374151" };
-                  const paymentMap: Record<string, { bg: string; color: string }> = {
-                    paid: { bg: "#dcfce7", color: "#166534" },
-                    unpaid: { bg: "#fee2e2", color: "#991b1b" },
-                    failed: { bg: "#fef3c7", color: "#92400e" },
-                  };
-                  const { bg: paymentBg, color: paymentColor } = paymentMap[paymentStatus.toLowerCase()] ?? { bg: "#f1f5f9", color: "#475569" };
-                  const customerImage = appointment?.customer_id
-                    ? resolveImageUrl(usersById[appointment.customer_id]?.image_url)
-                    : null;
+                  const currentStatus = booking.status || "Pending";
+                  const statusStyle = getStatusStyle(currentStatus);
+                  const payStyle = getPaymentStatusStyle(appointment?.payment_status || "unpaid");
+                  
+                  const customerImage = appointment?.customer_id ? getImageUrl(usersById[appointment.customer_id]?.image_url) : null;
                   const customerImageSrc = customerImage || Default;
+                  const isHovered = hoveredBookingId === booking.id;
+
                   return (
-                    <tr
-                      key={booking.id}
-                      onClick={() => setSelectedBookingId(booking.id)}
+                    <tr 
+                      key={booking.id} 
                       style={{
-                        borderBottom: "1px solid #f8fafc",
-                        cursor: "pointer",
-                        background: selectedBookingId === booking.id ? "#f8faff" : "#ffffff",
+                        ...styles.tableRow,
+                        backgroundColor: isHovered ? '#F8FAFC' : 'transparent',
+                        cursor: 'pointer'
                       }}
+                      onClick={() => openBookingEditModal(booking)}
+                      onMouseEnter={() => setHoveredBookingId(booking.id)}
+                      onMouseLeave={() => setHoveredBookingId(null)}
                     >
-                      {/* <td style={{ padding: "12px", color: "#94a3b8", fontSize: "12px", fontWeight: 700 }}>
-                        FR{String(bookingSafePage * BOOKING_PER_PAGE + rowIndex + 1).padStart(3, "0")}
-                      </td> */}
-                      <td style={{ padding: "12px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                          <img
-                            src={customerImageSrc}
-                            alt={booking.customer}
-                            style={{
-                              width: "28px",
-                              height: "28px",
-                              borderRadius: "50%",
-                              objectFit: "cover",
-                              flexShrink: 0,
-                            }}
-                          />
-                          <span style={{ fontWeight: 500 }}>{booking.customer}</span>
+                      <td style={styles.td}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <img src={customerImageSrc} alt="" style={styles.customerImg} />
+                          <span style={styles.tdName}>{booking.customer}</span>
                         </div>
                       </td>
-                      <td style={{ padding: "12px", color: "#6b7280", maxWidth: "130px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {booking.service}
+                      <td style={styles.tdDesc}>{booking.service}</td>
+                      <td style={styles.td}>
+                        <span style={styles.categoryBadge}>{booking.mechanic}</span>
                       </td>
-                      <td style={{ padding: "12px", color: "#6b7280" }}>{mechanicDisplayName}</td>
-                      <td style={{ padding: "12px", color: "#6b7280", whiteSpace: "nowrap" }}>
-                        {formatDateTimeLabel(appointment?.schedule_date || booking.date)}
+                      <td style={styles.td}>
+                        <span style={{ fontSize: '13px' }}>{formatDateLabel(booking.date)}</span>
                       </td>
-                      <td style={{ padding: "12px", color: "#6b7280", whiteSpace: "nowrap" }}>
-                        {appointment?.schedule_time || "—"}
+                      <td style={styles.td}>
+                        <span style={{ fontSize: '13px' }}>{appointment?.schedule_time || '—'}</span>
                       </td>
-                      <td style={{ padding: "12px", fontWeight: 700 }}>
-                        ₱{Number(booking.amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                      </td>
-                      <td style={{ padding: "12px" }}>
-                        <span style={{
-                          display: "inline-block", padding: "3px 10px", borderRadius: "99px",
-                          fontSize: "11px", fontWeight: 700, background: paymentBg, color: paymentColor,
-                          textTransform: "capitalize",
-                        }}>
-                          {paymentStatus}
+                      <td style={styles.tdPrice}>₱{Number(booking.amount).toLocaleString()}</td>
+                      <td style={styles.td}>
+                        <span style={{ ...styles.statusBadge, backgroundColor: payStyle.bg, color: payStyle.color }}>
+                          {appointment?.payment_status || "unpaid"}
                         </span>
                       </td>
-                      <td style={{ padding: "12px" }}>
-                        <span style={{
-                          display: "inline-block", padding: "3px 10px", borderRadius: "99px",
-                          fontSize: "11px", fontWeight: 700, background: statusBg, color: statusColor,
-                        }}>
+                      <td style={styles.td}>
+                        <span style={{ ...styles.statusBadge, backgroundColor: statusStyle.bg, color: statusStyle.color }}>
                           {booking.status}
                         </span>
                       </td>
-                      <td style={{ padding: "12px" }}>
-                        <button
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openBookingEditModal(booking);
-                          }}
-                          style={{
-                          background: "#f1f5f9", color: "#374151",
-                          border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                          padding: "4px 10px", fontSize: "11px", fontWeight: 700,
-                          cursor: "pointer", whiteSpace: "nowrap",
-                        }}
-                        >
-                          View
+                      <td style={styles.td}>
+                        <button style={styles.viewBtn} onClick={e => { e.stopPropagation(); openBookingEditModal(booking); }}>
+                          Edit
                         </button>
                       </td>
                     </tr>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", paddingTop: "12px", marginTop: "12px", borderTop: "1px solid #f1f5f9", flexShrink: 0 }}>
-            <button
-              onClick={() => setBookingPage((p) => Math.max(0, p - 1))}
-              disabled={bookingSafePage === 0}
-              style={{
-                background: bookingSafePage === 0 ? "#f8fafc" : "#eef1fb",
-                color: bookingSafePage === 0 ? "#cbd5e1" : "#2F398A",
-                border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                padding: "5px 12px", fontSize: "11px", fontWeight: 700,
-                cursor: bookingSafePage === 0 ? "not-allowed" : "pointer",
-              }}
-            >
-              ← Prev
-            </button>
-
-            <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
-              {Array.from({ length: bookingTotalPages }).map((_, i) => (
-                <div
-                  key={i}
-                  onClick={() => setBookingPage(i)}
-                  style={{
-                    width: i === bookingSafePage ? "18px" : "6px",
-                    height: "6px", borderRadius: "99px",
-                    background: i === bookingSafePage ? "#2F398A" : "#cbd5e1",
-                    cursor: bookingTotalPages > 1 ? "pointer" : "default",
-                    transition: "width 0.2s, background 0.2s",
-                  }}
-                />
-              ))}
-            </div>
-
-            <button
-              onClick={() => setBookingPage((p) => Math.min(bookingTotalPages - 1, p + 1))}
-              disabled={bookingSafePage >= bookingTotalPages - 1}
-              style={{
-                background: bookingSafePage >= bookingTotalPages - 1 ? "#f8fafc" : "#eef1fb",
-                color: bookingSafePage >= bookingTotalPages - 1 ? "#cbd5e1" : "#2F398A",
-                border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                padding: "5px 12px", fontSize: "11px", fontWeight: 700,
-                cursor: bookingSafePage >= bookingTotalPages - 1 ? "not-allowed" : "pointer",
-              }}
-            >
-              Next →
-            </button>
-          </div>
+                })
+              )}
+            </tbody>
+          </table>
         </div>
 
-
-      {/*STORE CALENDAR MODAL*/}
-      {showCalendarModal && (
-        <div style={{
-          position: "fixed", top: 0, left: 0,
-          width: "100vw", height: "100vh",
-          background: "rgba(0,0,0,0.5)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          zIndex: 9997, padding: "16px", boxSizing: "border-box",
-        }}>
-          <div style={{
-            background: "#ffffff", borderRadius: "16px",
-            width: "100%", maxWidth: "900px",
-            height: "99vh",
-            display: "flex", flexDirection: "column",
-            boxShadow: "0 24px 64px rgba(0,0,0,0.2)",
-            overflow: "hidden",
-          }}>
-            {/* Sticky Modal Header */}
-            <div style={{
-              display: "flex", justifyContent: "space-between", alignItems: "center",
-              padding: "18px 24px", borderBottom: "1px solid #f1f5f9", flexShrink: 0,
-            }}>
-              <span style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>Calendar</span>
-              <button
-                onClick={() => setShowCalendarModal(false)}
-                style={{
-                  background: "#f1f5f9", border: "none", borderRadius: "8px",
-                  padding: "6px 14px", fontSize: "13px", fontWeight: 700,
-                  color: "#374151", cursor: "pointer",
-                }}
-              >
-                Close
-              </button>
+        {/* Pagination */}
+        {bookingTotalPages > 1 && (
+          <div style={styles.pagination}>
+            <button style={{ ...styles.pageBtn, opacity: bookingSafePage === 0 ? 0.5 : 1 }} onClick={() => setBookingPage(prev => Math.max(0, prev - 1))} disabled={bookingSafePage === 0}>Previous</button>
+            <div style={styles.pageNumbers}>
+              {Array.from({ length: bookingTotalPages }).map((_, i) => (
+                <button key={i} style={{ ...styles.pageNum, backgroundColor: i === bookingSafePage ? '#2563eb' : 'transparent', color: i === bookingSafePage ? '#fff' : '#64748b', borderColor: i === bookingSafePage ? '#2563eb' : '#e2e8f0' }} onClick={() => setBookingPage(i)}>{i + 1}</button>
+              ))}
             </div>
+            <button style={{ ...styles.pageBtn, opacity: bookingSafePage >= bookingTotalPages - 1 ? 0.5 : 1 }} onClick={() => setBookingPage(prev => Math.min(bookingTotalPages - 1, prev + 1))} disabled={bookingSafePage >= bookingTotalPages - 1}>Next</button>
+          </div>
+        )}
+      </div>
 
-            {/* Modal Body */}
-            <div style={{ flex: 1, overflow: "hidden", padding: "16px 24px 20px" } as React.CSSProperties}>
-              <div className="calendar-modal-body" style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem" }}>
-
-                {/* Left: Calendar + Upcoming Table */}
+      {/* ── ORIGINAL Events/Availability Modal ── */}
+      {showCalendarModal && (
+        <div style={styles.modalOverlayOld}>
+          <div style={styles.eventsModalContentOld}>
+            <div style={styles.modalHeaderOld}>
+              <span style={{ fontWeight: 700, fontSize: "15px", color: "#0f172a" }}>Calendar</span>
+              <button onClick={() => setShowCalendarModal(false)} style={styles.closeBtnOld}>Close</button>
+            </div>
+            <div style={styles.modalBodyOld}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 300px", gap: "1.25rem" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-
-                  {/* Calendar card */}
-                  <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem" }}>
-                    {/* Month nav */}
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-                      <button onClick={goToPrevMonth} style={{
-                        background: "none", border: "1.5px solid #e2e8f0",
-                        borderRadius: "8px", padding: "4px 12px",
-                        fontSize: "13px", cursor: "pointer", color: "#374151",
-                      }}>Prev</button>
-                      <span style={{ fontWeight: 700, fontSize: "13px" }}>
-                        {format(currentMonth, "MMMM yyyy")}
-                      </span>
-                      <button onClick={goToNextMonth} style={{
-                        background: "none", border: "1.5px solid #e2e8f0",
-                        borderRadius: "8px", padding: "4px 12px",
-                        fontSize: "13px", cursor: "pointer", color: "#374151",
-                      }}>Next</button>
+                  <div style={styles.calendarCardOld}>
+                    <div style={styles.calendarNavOld}>
+                      <button onClick={goToPrevMonth} style={styles.navBtnOld}>Prev</button>
+                      <span style={{ fontWeight: 700, fontSize: "13px" }}>{format(currentMonth, "MMMM yyyy")}</span>
+                      <button onClick={goToNextMonth} style={styles.navBtnOld}>Next</button>
                     </div>
-
-                    {/* Day headers */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "2px" }}>
-                      {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map((d) => (
-                        <div key={d} style={{
-                          textAlign: "center", fontSize: "10px",
-                          fontWeight: 700, color: "#94a3b8", padding: "2px 0",
-                        }}>{d}</div>
-                      ))}
-                    </div>
-
-                    {unavailableLoading && (
-                      <div style={{ textAlign: "center", padding: "1rem", fontSize: "12px", color: "#94a3b8" }}>
-                        Loading calendar...
-                      </div>
-                    )}
-                    {unavailableError && (
-                      <div style={{ textAlign: "center", padding: "0.5rem", fontSize: "12px", color: "#b91c1c" }}>
-                        {unavailableError}
-                      </div>
-                    )}
-
-                    {!unavailableLoading && (
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
-                        {Array.from({ length: leadingEmpties }).map((_, i) => <div key={"e" + i} />)}
-                        {daysInMonth.map((day) => {
-                          const todayMid = new Date(); todayMid.setHours(0, 0, 0, 0);
-                          const isPastDay              = isBefore(day, todayMid);
-                          const isTodayDay             = isToday(day);
-                          const isMarkedUnavailable    = isUnavailableDay(day);
-                          const isRangeStart           = selectionStart ? isSameDay(day, selectionStart) : false;
-                          const isRangeEnd             = selectionEnd   ? isSameDay(day, selectionEnd)   : false;
-                          const isInsideRange          = isInSelectionRange(day);
-                          const isIndividuallySelected = selectedDates.some((d) => isSameDay(d, day));
-
-                          let bg     = "transparent";
-                          let fg     = "#1e293b";
-                          let border = "1.5px solid transparent";
-                          let cursor = "pointer";
-
-                          if (isPastDay) {
-                            fg = "#cbd5e1"; cursor = "default";
-                          } else if (isMarkedUnavailable) {
-                            bg = "#fee2e2"; fg = "#991b1b";
-                            border = "1.5px solid #fca5a5"; cursor = "pointer";
-                          } else if (selectionMode === "dates" && isIndividuallySelected) {
-                            bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A";
-                          } else if (isRangeStart || isRangeEnd) {
-                            bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A";
-                          } else if (isInsideRange) {
-                            bg = "#dde1f5"; fg = "#2F398A";
-                          } else if (isTodayDay) {
-                            border = "1.5px solid #2F398A"; fg = "#2F398A";
-                          }
-
-                          return (
-                            <div
-                              key={day.toISOString()}
-                              onClick={() => {
-                                if (!isPastDay) {
-                                  handleDayClick(day, (entry) => {
-                                    setUnavailableInfoModal(entry);
-                                    setEditingEntry(null);
-                                  });
-                                }
-                              }}
-                              title={isMarkedUnavailable ? "Click to view details" : undefined}
-                              style={{
-                                height: "32px",
-                                display: "flex", alignItems: "center", justifyContent: "center",
-                                borderRadius: "6px", fontSize: "11px",
-                                fontWeight: (isTodayDay || isRangeStart || isRangeEnd || isIndividuallySelected) ? 700 : 500,
-                                cursor, background: bg, color: fg, border,
-                                transition: "background 0.1s",
-                              }}
-                            >
-                              {format(day, "d")}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    {/* Legend */}
-                    <div style={{ display: "flex", gap: "12px", marginTop: "8px", flexWrap: "wrap" }}>
-                      {[
-                        { bg: "#2F398A", border: undefined, label: "Selected" },
-                        { bg: "#fee2e2", border: "1px solid #fca5a5", label: "Unavailable (click for info)" },
-                        { bg: "transparent", border: "1.5px solid #2F398A", label: "Today" },
-                      ].map(({ bg, border, label }) => (
-                        <div key={label} style={{ display: "flex", alignItems: "center", gap: "4px", fontSize: "10px", color: "#64748b" }}>
-                          <div style={{ width: "11px", height: "11px", borderRadius: "3px", background: bg, border }} />
-                          {label}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Upcoming Unavailable Dates Table */}
-                  {(() => {
-                    const todayMid = new Date();
-                    todayMid.setHours(0, 0, 0, 0);
-                    const upcoming = unavailableDates
-                      .filter((e) => {
-                        const end = safeParseISO(e.end_date);
-                        if (!end) return false;
-                        return !isBefore(end, todayMid);
-                      })
-                      .sort((a, b) => {
-                        const aStart = safeParseISO(a.start_date);
-                        const bStart = safeParseISO(b.start_date);
-                        if (!aStart || !bStart) return 0;
-                        return aStart.getTime() - bStart.getTime();
-                      });
-
-                    if (upcoming.length === 0) return null;
-
-                    const totalPages = Math.ceil(upcoming.length / UD_PER_PAGE);
-                    const safePage   = Math.min(udPage, totalPages - 1);
-                    const paged      = upcoming.slice(safePage * UD_PER_PAGE, safePage * UD_PER_PAGE + UD_PER_PAGE);
-                    const pageIds    = paged.map((entry) => entry.id);
-                    const allPageSelected = paged.length > 0 && paged.every((entry) => selectedUpcomingIds.includes(entry.id));
-
-                    return (
-                      <div style={{ background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem" }}>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "10px", flexWrap: "wrap" }}>
-                          <span style={{ fontSize: "13px", fontWeight: 700, color: "#0f172a" }}>
-                            Upcoming Events
-                          </span>
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                            {selectedUpcomingIds.length > 0 && (
-                              <button
-                                onClick={askConfirmDeleteSelectedUpcoming}
-                                style={{
-                                  background: "#fee2e2",
-                                  color: "#991b1b",
-                                  border: "1.5px solid #fca5a5",
-                                  borderRadius: "8px",
-                                  padding: "6px 12px",
-                                  fontSize: "11px",
-                                  fontWeight: 800,
-                                  cursor: "pointer",
-                                }}
-                              >
-                                Delete Selected ({selectedUpcomingIds.length})
-                              </button>
-                            )}
-                            <span style={{ fontSize: "11px", color: "#94a3b8" }}>
-                              Page {safePage + 1} of {totalPages}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div style={{ height: "235px", overflowY: "auto", overflowX: "auto" }}>
-                          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
-                            <thead>
-                              <tr style={{ borderBottom: "1.5px solid #f1f5f9" }}>
-                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
-                                  <input
-                                    type="checkbox"
-                                    checked={allPageSelected}
-                                    onChange={() => {
-                                      setSelectedUpcomingIds((prev) => (
-                                        allPageSelected
-                                          ? prev.filter((id) => !pageIds.includes(id))
-                                          : Array.from(new Set([...prev, ...pageIds]))
-                                      ));
-                                    }}
-                                    style={{ cursor: "pointer" }}
-                                  />
-                                </th>
-                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
-                                  Start Date
-                                </th>
-                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
-                                  End Date
-                                </th>
-                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
-                                  Reason
-                                </th>
-                                <th style={{ padding: "6px 10px", fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", textAlign: "left", whiteSpace: "nowrap" }}>
-                                  Created
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paged.map((entry) => (
-                                <tr
-                                  key={entry.id}
-                                  style={{
-                                    borderBottom: "1px solid #f8fafc",
-                                    cursor: "pointer",
-                                    background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#ffffff",
-                                  }}
-                                  onClick={() => { setUnavailableInfoModal(entry); setEditingEntry(null); }}
-                                >
-                                  <td style={{ padding: "7px 10px", width: "34px" }}>
-                                    <input
-                                      type="checkbox"
-                                      checked={selectedUpcomingIds.includes(entry.id)}
-                                      onClick={(ev) => ev.stopPropagation()}
-                                      onChange={() => {
-                                        setSelectedUpcomingIds((prev) => (
-                                          prev.includes(entry.id)
-                                            ? prev.filter((id) => id !== entry.id)
-                                            : [...prev, entry.id]
-                                        ));
-                                      }}
-                                      style={{ cursor: "pointer" }}
-                                    />
-                                  </td>
-                                  <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
-                                    {formatDateLabel(entry.start_date)}
-                                  </td>
-                                  <td style={{ padding: "7px 10px", whiteSpace: "nowrap", color: "#1e293b", fontWeight: 600 }}>
-                                    {formatDateLabel(entry.end_date)}
-                                  </td>
-                                  <td style={{ padding: "7px 10px", color: entry.reason ? "#475569" : "#cbd5e1", fontStyle: entry.reason ? "normal" : "italic", maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                    {entry.reason || "—"}
-                                  </td>
-                                  <td style={{ padding: "7px 10px", color: "#94a3b8", whiteSpace: "nowrap" }}>
-                                    {new Date(entry.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-
-                        {/* Pagination Controls */}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "10px", paddingTop: "10px", borderTop: "1px solid #f1f5f9" }}>
-                          <button
-                            onClick={() => setUdPage((p) => Math.max(0, p - 1))}
-                            disabled={safePage === 0}
-                            style={{
-                              background: safePage === 0 ? "#f8fafc" : "#eef1fb",
-                              color: safePage === 0 ? "#cbd5e1" : "#2F398A",
-                              border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                              padding: "4px 12px", fontSize: "11px", fontWeight: 700,
-                              cursor: safePage === 0 ? "not-allowed" : "pointer",
-                            }}
-                          >
-                            ← Prev
-                          </button>
-
-                          <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
-                            {Array.from({ length: totalPages }).map((_, i) => (
-                              <div
-                                key={i}
-                                onClick={() => setUdPage(i)}
-                                style={{
-                                  width: i === safePage ? "18px" : "6px",
-                                  height: "6px", borderRadius: "99px",
-                                  background: i === safePage ? "#2F398A" : "#cbd5e1",
-                                  cursor: totalPages > 1 ? "pointer" : "default",
-                                  transition: "width 0.2s, background 0.2s",
-                                }}
-                              />
-                            ))}
-                          </div>
-
-                          <button
-                            onClick={() => setUdPage((p) => Math.min(totalPages - 1, p + 1))}
-                            disabled={safePage >= totalPages - 1}
-                            style={{
-                              background: safePage >= totalPages - 1 ? "#f8fafc" : "#eef1fb",
-                              color: safePage >= totalPages - 1 ? "#cbd5e1" : "#2F398A",
-                              border: "1.5px solid #e2e8f0", borderRadius: "6px",
-                              padding: "4px 12px", fontSize: "11px", fontWeight: 700,
-                              cursor: safePage >= totalPages - 1 ? "not-allowed" : "pointer",
-                            }}
-                          >
-                            Next →
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Right Panel: Form only */}
-                <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
-                  <div style={{
-                    background: "#eef1fb", border: "1.5px solid #c7cef0",
-                    borderRadius: "8px", padding: "8px 12px",
-                    fontSize: "11px", color: "#2F398A",
-                    marginBottom: "0.75rem", lineHeight: 1.5,
-                  }}>
-                    {selectionMode === "range"
-                      ? "Click a date to set start. Click again to set end. Unavailable dates open an info modal."
-                      : "Select Dates mode: click days to toggle, then Save. Unavailable dates open an info modal."
-                    }
-                  </div>
-
-                  <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: "10px", padding: "0.75rem" }}>
-                    <div style={{ fontWeight: 700, fontSize: "12px", marginBottom: "8px" }}>
-                      Mark Unavailable
-                    </div>
-
-                    <div style={{ marginBottom: "8px" }}>
-                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                        Selection Mode
-                      </div>
-                      <select
-                        value={selectionMode}
-                        onChange={(e) => {
-                          setSelectionMode(e.target.value as "dates" | "range");
-                          setSelectionStart(null);
-                          setSelectionEnd(null);
-                          clearSelection();
-                        }}
-                        style={{
-                          width: "100%", border: "1.5px solid #e2e8f0",
-                          borderRadius: "8px", padding: "6px 8px",
-                          fontSize: "12px", outline: "none",
-                          boxSizing: "border-box", background: "#ffffff",
-                        }}
-                      >
-                        <option value="dates">Select Dates</option>
-                        <option value="range">Range (Start / End)</option>
-                      </select>
-                    </div>
-
-                    <div style={{
-                      display: "grid", gridTemplateColumns: "1fr 1fr",
-                      gap: "8px", marginBottom: "8px",
-                      opacity: selectionMode === "dates" ? 0.5 : 1,
-                    }}>
-                      {(["Start Date", "End Date"] as const).map((label) => {
-                        const val    = label === "Start Date" ? selectionStart : selectionEnd;
-                        const setter = label === "Start Date" ? setSelectionStart : setSelectionEnd;
+                    <div style={styles.calendarGridOld}>
+                      {["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => <div key={d} style={styles.calendarThOld}>{d}</div>)}
+                      {Array.from({ length: leadingEmpties }).map((_, i) => <div key={i} />)}
+                      {daysInMonth.map(day => {
+                        const isBlocked = isUnavailableDay(day);
+                        const isSel = selectedDates.some(d => isSameDay(d, day)) || (selectionStart && selectionEnd && isInSelectionRange(day));
+                        const isTod = isToday(day);
+                        const isPast = isBefore(day, todayAtMidnight);
+                        let bg = "transparent", fg = "#1e293b", border = "1.5px solid transparent";
+                        if (isPast) fg = "#cbd5e1";
+                        else if (isBlocked) { bg = "#fee2e2"; fg = "#991b1b"; border = "1.5px solid #fca5a5"; }
+                        else if (isSel) { bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A"; }
+                        else if (isTod) { border = "1.5px solid #2F398A"; fg = "#2F398A"; }
                         return (
-                          <div key={label}>
-                            <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                              {label}
-                            </div>
-                            <input
-                              type="date"
-                              value={val ? format(val, "yyyy-MM-dd") : ""}
-                              onChange={(e) => { if (e.target.value) setter(parseISO(e.target.value)); }}
-                              disabled={selectionMode === "dates"}
-                              style={{
-                                width: "100%", border: "1.5px solid #e2e8f0",
-                                borderRadius: "8px", padding: "6px 8px",
-                                fontSize: "12px", outline: "none", boxSizing: "border-box",
-                              }}
-                            />
+                          <div key={day.toISOString()} onClick={() => !isPast && handleDayClick(day, openUnavailableInfo)} style={{ ...styles.calendarDayOld, background: bg, color: fg, border }}>
+                            {format(day, "d")}
                           </div>
                         );
                       })}
                     </div>
+                  </div>
 
-                    {selectionMode === "dates" && (
-                      <div style={{ marginBottom: "8px", fontSize: "11px", color: "#475569" }}>
-                        Selected dates: <strong>{selectedDates.length}</strong>
+                  <div style={styles.calendarCardOld}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                      <span style={{ fontSize: "13px", fontWeight: 700 }}>Upcoming Events</span>
+                      {selectedUpcomingIds.length > 0 && <button onClick={askConfirmDeleteSelectedUpcoming} style={styles.bulkDeleteBtnOld}>Delete Selected ({selectedUpcomingIds.length})</button>}
+                    </div>
+                    <div style={{ height: "235px", overflowY: "auto" }}>
+                      {unavailableLoading && <Loading variant="inline" size="sm" message="Loading unavailable dates..." style={{ padding: "12px 10px", color: "#94a3b8" }} />}
+                      {unavailableError && <div style={{ padding: "12px 10px", fontSize: "12px", color: "#b91c1c" }}>{unavailableError}</div>}
+                      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                        <thead>
+                          <tr style={{ borderBottom: "1.5px solid #f1f5f9" }}>
+                            <th style={styles.udThOld}><input type="checkbox" checked={unavailableDates.length > 0 && selectedUpcomingIds.length === unavailableDates.length} onChange={e => setSelectedUpcomingIds(e.target.checked ? unavailableDates.map(u => u.id) : [])} /></th>
+                            <th style={styles.udThOld}>Range</th>
+                            <th style={styles.udThOld}>Reason</th>
+                            <th style={styles.udThOld}>Created</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {pagedUnavailableDates.map(entry => (
+                            <tr key={entry.id} style={{ borderBottom: "1px solid #f8fafc", background: selectedUpcomingIds.includes(entry.id) ? "#eef1fb" : "#fff" }} onClick={() => openUnavailableInfo(entry)}>
+                              <td style={{ padding: "7px 10px" }}><input type="checkbox" checked={selectedUpcomingIds.includes(entry.id)} onClick={e => e.stopPropagation()} onChange={() => setSelectedUpcomingIds(prev => prev.includes(entry.id) ? prev.filter(id => id !== entry.id) : [...prev, entry.id])} /></td>
+                              <td style={{ padding: "7px 10px", fontWeight: 600 }}>{formatDateLabel(entry.start_date)} - {formatDateLabel(entry.end_date)}</td>
+                              <td style={{ padding: "7px 10px", color: entry.reason ? "#475569" : "#cbd5e1" }}>{entry.reason || "—"}</td>
+                              <td style={{ padding: "7px 10px", color: "#94a3b8" }}>{new Date(entry.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {udTotalPages > 1 && (
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", marginTop: "10px" }}>
+                        <button
+                          style={{ ...styles.pageBtn, padding: "6px 10px", opacity: udSafePage === 0 ? 0.5 : 1 }}
+                          onClick={() => setUdPage((prev) => Math.max(0, prev - 1))}
+                          disabled={udSafePage === 0}
+                        >
+                          Prev
+                        </button>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          {Array.from({ length: udTotalPages }).map((_, i) => (
+                            <button
+                              key={i}
+                              style={{
+                                ...styles.pageNum,
+                                width: "28px",
+                                height: "28px",
+                                backgroundColor: i === udSafePage ? "#2563eb" : "transparent",
+                                color: i === udSafePage ? "#fff" : "#64748b",
+                                borderColor: i === udSafePage ? "#2563eb" : "#e2e8f0",
+                              }}
+                              onClick={() => setUdPage(i)}
+                            >
+                              {i + 1}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          style={{ ...styles.pageBtn, padding: "6px 10px", opacity: udSafePage >= udTotalPages - 1 ? 0.5 : 1 }}
+                          onClick={() => setUdPage((prev) => Math.min(udTotalPages - 1, prev + 1))}
+                          disabled={udSafePage >= udTotalPages - 1}
+                        >
+                          Next
+                        </button>
                       </div>
                     )}
+                  </div>
+                </div>
 
+                <div style={{ display: "flex", flexDirection: "column", minHeight: "100%" }}>
+                  <div style={styles.infoBoxOld}>
+                    {selectionMode === "range" ? "Click a date to set start. Click again to set end." : "Select dates mode: toggle then save."}
+                  </div>
+                  <div style={styles.setupCardOld}>
+                    <div style={{ fontWeight: 700, fontSize: "12px", marginBottom: "8px" }}>Mark Unavailable</div>
                     <div style={{ marginBottom: "8px" }}>
-                      <div style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", marginBottom: "3px" }}>
-                        Reason
-                      </div>
-                      <input
-                        type="text"
-                        placeholder="e.g. Holiday, Maintenance day"
-                        value={reason}
-                        onChange={(e) => setReason(e.target.value)}
-                        style={{
-                          width: "100%", border: "1.5px solid #e2e8f0",
-                          borderRadius: "8px", padding: "6px 8px",
-                          fontSize: "12px", outline: "none", boxSizing: "border-box",
-                        }}
-                      />
+                      <label style={styles.formLabelSmall}>Selection Mode</label>
+                      <select value={selectionMode} onChange={e => {
+                        if (isSelectionMode(e.target.value)) {
+                          setSelectionMode(e.target.value);
+                          setSelectionStart(null);
+                          setSelectionEnd(null);
+                          setSelectedDates([]);
+                          setReason("");
+                        }
+                      }} style={styles.setupInputOld}>
+                        <option value="dates">Select Dates</option>
+                        <option value="range">Range (Start / End)</option>
+                      </select>
                     </div>
-
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px", opacity: selectionMode === "dates" ? 0.5 : 1 }}>
+                      {["Start Date", "End Date"].map(label => (
+                        <div key={label}>
+                          <label style={styles.formLabelSmall}>{label}</label>
+                          <input type="date" value={(label === "Start Date" ? selectionStart : selectionEnd) ? format(label === "Start Date" ? selectionStart! : selectionEnd!, "yyyy-MM-dd") : ""} onChange={e => (label === "Start Date" ? setSelectionStart : setSelectionEnd)(parseISO(e.target.value))} disabled={selectionMode === "dates"} style={styles.setupInputOld} />
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ marginBottom: "8px" }}>
+                      <label style={styles.formLabelSmall}>Reason</label>
+                      <input type="text" placeholder="e.g. Holiday" value={reason} onChange={e => setReason(e.target.value)} style={styles.setupInputOld} />
+                    </div>
                     <div style={{ display: "flex", gap: "8px" }}>
-                      <button onClick={askConfirmSave} disabled={saving} style={{
-                        background: saving ? "#93a3d4" : "#2F398A",
-                        color: "#ffffff", border: "none", borderRadius: "8px",
-                        padding: "8px 20px", fontSize: "13px", fontWeight: 700,
-                        cursor: saving ? "not-allowed" : "pointer",
-                      }}>
-                        {saving ? "Saving…" : "Save"}
-                      </button>
-                      <button onClick={() => { clearSelection() }} style={{
-                        background: "#ffffff", color: "#374151",
-                        border: "1.5px solid #e2e8f0", borderRadius: "8px",
-                        padding: "8px 16px", fontSize: "13px", cursor: "pointer",
-                      }}>
-                        Clear
-                      </button>
+                      <button onClick={askConfirmSave} disabled={saving} style={styles.saveBtnOldSmall}>{saving ? <Loading variant="button" size="sm" message="Saving..." /> : "Save"}</button>
+                      <button onClick={clearSelection} style={styles.clearBtnOldSmall}>Clear</button>
                     </div>
                   </div>
 
-                  <div style={{
-                    background: "linear-gradient(180deg, #f8fafc 0%, #eef1fb 100%)",
-                    border: "1.5px solid #dbe3ff", borderRadius: "12px",
-                    padding: "12px", marginTop: "10px",
-                    boxShadow: "0 10px 24px rgba(47, 57, 138, 0.06)",
-                  }}>
+                  <div style={styles.snapshotCardOld}>
                     <div style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a", marginBottom: "6px" }}>
                       Calendar Snapshot
                     </div>
@@ -2115,16 +1224,10 @@ const ViewBooking: React.FC = () => {
                         { label: "Upcoming",   value: upcomingUnavailableCount, note: "entries" },
                         { label: "Mode",       value: selectionMode === "dates" ? "Dots" : "Range", note: "current setup" },
                       ].map((item) => (
-                        <div key={item.label} style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "8px 10px" }}>
-                          <div style={{ fontSize: "10px", textTransform: "uppercase", letterSpacing: "0.05em", color: "#94a3b8", fontWeight: 700, marginBottom: "3px" }}>
-                            {item.label}
-                          </div>
-                          <div style={{ fontSize: "15px", fontWeight: 800, color: "#2F398A", lineHeight: 1.1 }}>
-                            {item.value}
-                          </div>
-                          <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>
-                            {item.note}
-                          </div>
+                        <div key={item.label} style={styles.snapshotItemOld}>
+                          <div style={styles.snapshotLabelOld}>{item.label}</div>
+                          <div style={styles.snapshotValueOld}>{item.value}</div>
+                          <div style={styles.snapshotNoteOld}>{item.note}</div>
                         </div>
                       ))}
                     </div>
@@ -2138,8 +1241,881 @@ const ViewBooking: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ── ORIGINAL New Appointment Modal ── */}
+      {showCreateAppointmentModal && (
+        <div style={styles.modalOverlayOld}>
+          <div style={styles.createModalContentOld}>
+            <div style={{ fontWeight: 800, fontSize: "16px", color: "#0f172a", marginBottom: "10px" }}>Create New Appointment</div>
+            <div style={{ display: "grid", gap: "10px", marginBottom: "16px" }}>
+              <div>
+                <label style={styles.formLabelSmall}>Customer</label>
+                <select value={createCustomerId} onChange={e => setCreateCustomerId(e.target.value)} style={styles.setupInputOld}>
+                  <option value="">Select customer</option>
+                  {customerOptions.map(u => <option key={u.user_id} value={u.user_id}>{u.firstname} {u.lastname}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={styles.formLabelSmall}>Service</label>
+                <select value={createServiceId} onChange={e => setCreateServiceId(e.target.value)} disabled={serviceOptionsLoading} style={styles.setupInputOld}>
+                  <option value="">{serviceOptionsLoading ? "Loading..." : "Select service"}</option>
+                  {serviceOptions.map(s => <option key={s.service_id} value={s.service_id}>{s.name} - ₱{Number(s.price || 0).toLocaleString()}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={styles.formLabelSmall}>Mechanic</label>
+                <select value={createMechanicId} onChange={e => setCreateMechanicId(e.target.value)} style={styles.setupInputOld}>
+                  <option value="">Unassigned</option>
+                  {mechanics.map(m => <option key={m.user_id} value={m.user_id}>{m.firstname} {m.lastname}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={styles.formLabelSmall}>Schedule Date</label>
+                <div style={styles.createCalCardOld}>
+                  <div style={styles.createCalHeaderOld}>
+                    <button onClick={goToPrevCreateMonth} style={styles.navBtnSmallOld}>Prev</button>
+                    <span style={{ fontSize: "12px", fontWeight: 700 }}>{format(createCalendarMonth, "MMMM yyyy")}</span>
+                    <button onClick={goToNextCreateMonth} style={styles.navBtnSmallOld}>Next</button>
+                  </div>
+                  <div style={styles.calendarGridOld}>
+                    {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => <div key={d} style={styles.calendarThOld}>{d}</div>)}
+                    {Array.from({ length: createLeadingEmpties }).map((_, i) => <div key={i} />)}
+                    {createDaysInMonth.map(day => {
+                      const isPast = isBefore(day, todayAtMidnight);
+                      const isBlocked = isUnavailableDay(day);
+                      const isSel = createScheduleDate === format(day, "yyyy-MM-dd");
+                      const isTod = isToday(day);
+                      
+                      let bg = "transparent", fg = "#1e293b", border = "1.5px solid transparent";
+                      
+                      if (isBlocked) { 
+                        bg = "#fee2e2"; fg = "#991b1b"; border = "1.5px solid #fca5a5"; 
+                      } else if (isPast) { 
+                        fg = "#cbd5e1"; 
+                      } else if (isSel) { 
+                        bg = "#2F398A"; fg = "#fff"; border = "1.5px solid #2F398A"; 
+                      } else if (isTod) {
+                        border = "1.5px solid #2F398A"; fg = "#2F398A";
+                      }
+
+                      return (
+                        <div key={day.toISOString()} onClick={() => !isPast && !isBlocked && setCreateScheduleDate(format(day, "yyyy-MM-dd"))} style={{ ...styles.createCalDayOld, background: bg, color: fg, border }}>
+                          {format(day, "d")}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <label style={styles.formLabelSmall}>Schedule Time</label>
+                <select value={createScheduleTime} onChange={e => setCreateScheduleTime(e.target.value)} disabled={!createScheduleDate || timeSlotsLoading} style={styles.setupInputOld}>
+                  <option value="">{!createScheduleDate ? "Select date first" : timeSlotsLoading ? "Loading..." : "Select time"}</option>
+                  {availableTimeSlots.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={styles.formLabelSmall}>Payment Method</label>
+                <select value={createPaymentMethod} onChange={e => setCreatePaymentMethod(e.target.value)} style={styles.setupInputOld}>
+                  <option value="cash">Cash</option>
+                  <option value="gcash">GCash</option>
+                </select>
+              </div>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button onClick={() => setShowCreateAppointmentModal(false)} style={styles.modalCancelBtnOld}>Close</button>
+              <button onClick={submitCreateAppointment} disabled={createSaving} style={styles.modalSubmitBtnOld}>{createSaving ? <Loading variant="button" size="sm" message="Creating..." /> : "Create Appointment"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SaaS Appointments Edit Modal */}
+      {bookingToEdit && (
+        <div style={styles.saeModalOverlay} onClick={closeBookingEditModal}>
+          <div style={styles.saeModalContent} onClick={e => e.stopPropagation()}>
+            <div style={styles.saeModalHeader}>
+              <div>
+                <h3 style={styles.saeModalTitle}>Edit Appointments</h3>
+                <p style={styles.saeModalSubtitle}>ID: #{appointmentsById[bookingToEdit.id]?.appointment_id || bookingToEdit.id}</p>
+              </div>
+            </div>
+            <div style={styles.saeModalBody}>
+              <div style={styles.saeModalGrid}>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Customer</label>
+                  <div style={styles.saeDetailValueContainer}><UserIcon size={16} style={styles.saeDetailIcon} /><span style={styles.saeDetailValue}>{bookingToEdit.customer}</span></div>
+                </div>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Mechanic</label>
+                  <select
+                    style={styles.saeInput}
+                    value={selectedMechanicIdInput}
+                    onChange={e => setSelectedMechanicIdInput(e.target.value)}
+                  >
+                    <option value="">Unassigned</option>
+                    {mechanics.map(m => <option key={m.user_id} value={m.user_id}>{m.firstname} {m.lastname}</option>)}
+                  </select>
+                </div>
+                <div style={{ ...styles.saeDetailSection, position: 'relative', overflow: 'visible' }}>
+                  <label style={styles.saeLabel}>Date</label>
+                  <button
+                    type="button"
+                    style={{ ...styles.saeInput, textAlign: 'left', cursor: 'pointer' }}
+                    onClick={() => setShowEditScheduleCalendar((prev) => !prev)}
+                  >
+                    {selectedScheduleDateInput ? formatDateLabel(selectedScheduleDateInput) : "Select date"}
+                  </button>
+                  {showEditScheduleCalendar && (
+                    <div style={{ ...styles.rowCalendarPopover, position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: '100%', zIndex: 30 }}>
+                      <div style={styles.rowCalendarHeader}>
+                        <button onClick={goToPrevEditMonth} style={styles.rowCalNavBtn}>Prev</button>
+                        <span style={{ fontSize: '11px', fontWeight: 700 }}>{format(editScheduleCalendarMonth, 'MMMM yyyy')}</span>
+                        <button onClick={goToNextEditMonth} style={styles.rowCalNavBtn}>Next</button>
+                      </div>
+                      <div style={styles.rowCalGridHeaders}>
+                        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} style={styles.rowCalTh}>{d}</div>)}
+                      </div>
+                      <div style={styles.rowCalGrid}>
+                        {Array.from({ length: editLeadingEmpties }).map((_, i) => <div key={i} />)}
+                        {editDaysInMonth.map(day => {
+                          const isBlocked = isUnavailableDay(day);
+                          const isSel = format(day, 'yyyy-MM-dd') === selectedScheduleDateInput;
+                          const isTod = isToday(day);
+                          const isPast = isBefore(day, todayAtMidnight);
+
+                          let bg = 'transparent', fg = '#1e293b', border = '1.5px solid transparent';
+
+                          if (isBlocked) {
+                            bg = '#fee2e2'; fg = '#991b1b'; border = '1.5px solid #fca5a5';
+                          } else if (isPast) {
+                            fg = '#cbd5e1';
+                          } else if (isSel) {
+                            bg = '#2F398A'; fg = '#fff'; border = '1.5px solid #2F398A';
+                          } else if (isTod) {
+                            border = '1.5px solid #2F398A'; fg = '#2F398A';
+                          }
+
+                          return (
+                            <div
+                              key={day.toISOString()}
+                              style={{ ...styles.rowCalDay, backgroundColor: bg, color: fg, border }}
+                              onClick={() => !isPast && !isBlocked && (setSelectedScheduleDateInput(format(day, 'yyyy-MM-dd')), setShowEditScheduleCalendar(false))}
+                            >
+                              {format(day, 'd')}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Time</label>
+                  <input
+                    type="time"
+                    style={styles.saeInput}
+                    value={selectedScheduleTimeInput}
+                    onChange={e => setSelectedScheduleTimeInput(e.target.value)}
+                  />
+                </div>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Payment Status</label>
+                  <select
+                    style={styles.saeInput}
+                    value={selectedPaymentStatusInput}
+                    onChange={e => {
+                      setSelectedPaymentStatusInput(e.target.value);
+                      if (e.target.value === "paid" && selectedStatusInput === "Pending") setSelectedStatusInput("Confirmed");
+                    }}
+                  >
+                    <option value="unpaid">Unpaid</option>
+                    <option value="paid">Paid</option>
+                  </select>
+                </div>
+                <div style={styles.saeDetailSection}>
+                  <label style={styles.saeLabel}>Status</label>
+                  <select
+                    style={styles.saeInput}
+                    value={selectedStatusInput}
+                    onChange={e => setSelectedStatusInput(e.target.value)}
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Ongoing">Ongoing</option>
+                    <option value="Completed">Completed</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Missed">Missed</option>
+                  </select>
+                </div>
+              </div>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Services Picked</label>
+                <div style={styles.saeServicesList}>
+                  {(appointmentsById[bookingToEdit.id]?.services ?? []).map((s, idx) => (
+                    <div key={idx} style={styles.saeServiceItem}><Package size={14} style={{ color: '#94A3B8' }} /><span style={{ flex: 1 }}>{s.service_name}</span><span style={{ fontWeight: 700 }}>₱{Number(s.price).toLocaleString()}</span></div>
+                  ))}
+                  {(!appointmentsById[bookingToEdit.id]?.services?.length) && <div style={styles.saeServiceItem}>{bookingToEdit.service}</div>}
+                </div>
+              </div>
+            </div>
+            <div style={styles.saeModalFooter}>
+              <button style={styles.saeCancelBtn} onClick={closeBookingEditModal}>Cancel</button>
+              <button style={styles.saeSubmitBtn} onClick={saveSelectedRowDetails} disabled={selectedRowSaving}>
+                {selectedRowSaving ? <Loading variant="button" size="sm" message="Saving..." /> : 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unavailable Date Detail Modal */}
+      {unavailableInfoModal && (
+        <div style={styles.saeModalOverlay} onClick={closeUnavailableInfo}>
+          <div style={styles.saeModalContentSmall} onClick={e => e.stopPropagation()}>
+            <div style={styles.saeModalHeader}>
+              <div>
+                <h3 style={styles.saeModalTitle}>Unavailable Date</h3>
+                <p style={styles.saeModalSubtitle}>{formatEntryDateLabel(unavailableInfoModal)}</p>
+              </div>
+            </div>
+            <div style={styles.saeModalBody}>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Range</label>
+                <div style={styles.saeDetailValueContainer}>
+                  <span style={styles.saeDetailValue}>{formatEntryDateLabel(unavailableInfoModal)}</span>
+                </div>
+              </div>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Created</label>
+                <div style={styles.saeDetailValueContainer}>
+                  <span style={styles.saeDetailValue}>
+                    {new Date(unavailableInfoModal.created_at).toLocaleDateString("en-PH", {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+              </div>
+              <div style={styles.saeDetailSection}>
+                <label style={styles.saeLabel}>Reason</label>
+                <input
+                  type="text"
+                  style={styles.saeInput}
+                  value={editReason}
+                  onChange={e => setEditReason(e.target.value)}
+                  placeholder="e.g. Holiday"
+                />
+              </div>
+            </div>
+            <div style={styles.saeModalFooter}>
+              <button style={styles.saeCancelBtn} onClick={closeUnavailableInfo}>Close</button>
+              <button
+                style={{ ...styles.saeCancelBtn, color: '#991b1b', borderColor: '#fecaca', backgroundColor: '#fef2f2' }}
+                onClick={() => askConfirmDeleteFromModal(unavailableInfoModal)}
+              >
+                Delete
+              </button>
+              <button
+                style={styles.saeSubmitBtn}
+                onClick={() => {
+                  askConfirmUpdate(unavailableInfoModal);
+                }}
+              >
+                Update
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Modal */}
+      {showConfirmModal && (
+        <div style={styles.saeModalOverlay} onClick={handleConfirmNo}>
+          <div style={styles.saeModalContentSmall} onClick={e => e.stopPropagation()}>
+            <div style={{ padding: '24px', textAlign: 'center' }}>
+              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: confirmModalIconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+                <ConfirmModalIcon size={24} style={{ color: confirmModalColor }} />
+              </div>
+              <h3 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 700 }}>{confirmModalTitle}</h3>
+              <p style={{ margin: 0, fontSize: '14px', color: '#64748B', lineHeight: 1.5, whiteSpace: 'pre-line' }}>{confirmMessage}</p>
+            </div>
+            <div style={styles.saeModalFooter}>
+              <button style={{ ...styles.saeCancelBtn, opacity: confirmProcessing ? 0.6 : 1 }} onClick={handleConfirmNo} disabled={confirmProcessing}>Cancel</button>
+              <button style={{ ...styles.saeSubmitBtn, backgroundColor: confirmModalColor, opacity: confirmProcessing ? 0.75 : 1 }} onClick={handleConfirmYes} disabled={confirmProcessing}>{confirmButtonText}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-export default ViewBooking;
+/* ─────────────────────────────────────────────
+   Styles
+───────────────────────────────────────────── */
+const styles: Record<string, React.CSSProperties> = {
+  container: {
+    padding: '24px',
+    backgroundColor: '#f8fafc',
+    minHeight: '100vh',
+    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+  },
+  
+  /* Filter Card (Uniform) */
+  filterCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    marginBottom: '24px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+  },
+  filterGrid: {
+    display: 'flex',
+    gap: '20px',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+  },
+  filterItem: {
+    flex: '1',
+    minWidth: '200px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  filterLabel: {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#475569',
+  },
+  searchWrapper: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '12px',
+    color: '#94a3b8',
+  },
+  searchInput: {
+    width: '100%',
+    padding: '10px 12px 10px 40px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+  },
+  select: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#fff',
+  },
+  filterBtn: {
+    padding: '10px 20px',
+    backgroundColor: '#fff',
+    color: '#475569',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  filterDot: {
+    width: '6px',
+    height: '6px',
+    borderRadius: '50%',
+    backgroundColor: '#2563eb',
+  },
+  secondaryBtn: {
+    padding: '10px 20px',
+    backgroundColor: '#EFF6FF',
+    color: '#2563EB',
+    border: '1.5px solid #DBEAFE',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+
+  /* Main Card (Uniform) */
+  mainCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+  },
+  cardHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '24px',
+  },
+  headerTitleGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  cardTitle: {
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#1e293b',
+    margin: 0,
+  },
+  addBtn: {
+    padding: '10px 20px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
+  confirmAllBtn: {
+    padding: '10px 20px',
+    backgroundColor: '#F0FDF4',
+    color: '#166534',
+    border: '1px solid #BBF7D0',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  errorBanner: {
+    padding: '12px 16px',
+    backgroundColor: '#fef2f2',
+    color: '#b91c1c',
+    borderRadius: '8px',
+    marginBottom: '16px',
+    fontSize: '14px',
+    border: '1px solid #fecaca',
+  },
+
+  /* Table (Uniform) */
+  tableWrapper: {
+    overflowX: 'auto',
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+  },
+  tableHeaderRow: {
+    borderBottom: '1px solid #f1f5f9',
+  },
+  th: {
+    textAlign: 'left',
+    padding: '16px',
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#64748b',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  tableRow: {
+    borderBottom: '1px solid #f1f5f9',
+    transition: 'background-color 0.2s',
+  },
+  td: {
+    padding: '16px',
+    fontSize: '14px',
+    color: '#475569',
+  },
+  tdName: {
+    fontSize: '14px',
+    fontWeight: 600,
+    color: '#1e293b',
+  },
+  tdDesc: {
+    padding: '16px',
+    fontSize: '14px',
+    color: '#64748b',
+    maxWidth: '150px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  tdPrice: {
+    padding: '16px',
+    fontSize: '14px',
+    fontWeight: 700,
+    color: '#1e293b',
+  },
+  customerImg: {
+    width: '32px',
+    height: '32px',
+    borderRadius: '50%',
+    objectFit: 'cover',
+  },
+  categoryBadge: {
+    padding: '4px 10px',
+    backgroundColor: '#f1f5f9',
+    color: '#475569',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  statusBadge: {
+    display: 'inline-flex',
+    padding: '4px 12px',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 700,
+    textTransform: 'capitalize',
+  },
+  viewBtn: {
+    padding: '6px 14px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  loadingCell: {
+    padding: '40px',
+    textAlign: 'center',
+    color: '#94a3b8',
+  },
+  tableSelect: {
+    padding: '4px 8px',
+    borderRadius: '6px',
+    border: '1px solid #2563EB',
+    fontSize: '12px',
+    width: '100%',
+  },
+  tableInput: {
+    padding: '4px 8px',
+    borderRadius: '6px',
+    border: '1px solid #2563EB',
+    fontSize: '12px',
+    width: '100%',
+  },
+  tableDateBtn: {
+    padding: '4px 8px',
+    borderRadius: '6px',
+    border: '1px solid #2563EB',
+    fontSize: '12px',
+    width: '100%',
+    textAlign: 'left',
+    backgroundColor: '#fff',
+  },
+
+  /* Pagination (Uniform) */
+  pagination: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: '20px',
+    marginTop: '20px',
+    borderTop: '1px solid #f1f5f9',
+  },
+  pageNumbers: {
+    display: 'flex',
+    gap: '8px',
+  },
+  pageBtn: {
+    padding: '8px 16px',
+    backgroundColor: '#fff',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#475569',
+    cursor: 'pointer',
+  },
+  pageNum: {
+    width: '32px',
+    height: '32px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    border: '1.5px solid #e2e8f0',
+    cursor: 'pointer',
+  },
+
+  /* Popover (Uniform) */
+  popover: {
+    position: 'absolute',
+    top: 'calc(100% + 8px)',
+    right: 0,
+    width: '280px',
+    backgroundColor: '#fff',
+    borderRadius: '12px',
+    boxShadow: '0 10px 25px rgba(0,0,0,0.1)',
+    border: '1px solid #e2e8f0',
+    zIndex: 50,
+    padding: '16px',
+  },
+  popoverHeader: {
+    marginBottom: '12px',
+    paddingBottom: '8px',
+    borderBottom: '1px solid #f1f5f9',
+  },
+  popoverTitle: {
+    fontSize: '14px',
+    fontWeight: 700,
+    margin: 0,
+  },
+  popoverBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  popoverFooter: {
+    marginTop: '16px',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '8px',
+  },
+  submitBtnSmall: {
+    padding: '6px 12px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  cancelBtnSmall: {
+    padding: '6px 12px',
+    backgroundColor: '#f8fafc',
+    color: '#475569',
+    border: '1px solid #e2e8f0',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+
+  /* ── ORIGINAL MODAL STYLES (Restored) ── */
+  modalOverlayOld: {
+    position: "fixed", inset: 0,
+    background: "rgba(0,0,0,0.5)",
+    display: "flex", alignItems: "center", justifyContent: "center",
+    zIndex: 9997, padding: "16px",
+  },
+  eventsModalContentOld: {
+    background: "#ffffff", borderRadius: "16px",
+    width: "100%", maxWidth: "900px", height: "99vh",
+    display: "flex", flexDirection: "column",
+    boxShadow: "0 24px 64px rgba(0,0,0,0.2)",
+    overflow: "hidden",
+  },
+  modalHeaderOld: {
+    display: "flex", justifyContent: "space-between", alignItems: "center",
+    padding: "18px 24px", borderBottom: "1px solid #f1f5f9",
+  },
+  closeBtnOld: {
+    background: "#f1f5f9", border: "none", borderRadius: "8px",
+    padding: "6px 14px", fontSize: "13px", fontWeight: 700,
+    color: "#374151", cursor: "pointer",
+  },
+  modalBodyOld: {
+    flex: 1, overflowY: "auto", padding: "16px 24px 20px"
+  },
+  calendarCardOld: {
+    background: "#ffffff", borderRadius: "12px", border: "1px solid #f0f4f8", padding: "0.75rem"
+  },
+  calendarNavOld: {
+    display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px"
+  },
+  navBtnOld: {
+    background: "none", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "4px 12px", fontSize: "13px", cursor: "pointer",
+  },
+  calendarGridOld: {
+    display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px"
+  },
+  calendarThOld: {
+    textAlign: "center", fontSize: "10px", fontWeight: 700, color: "#94a3b8", padding: "2px 0"
+  },
+  calendarDayOld: {
+    height: "32px", display: "flex", alignItems: "center", justifyContent: "center",
+    borderRadius: "6px", fontSize: "11px", cursor: "pointer",
+  },
+  infoBoxOld: {
+    background: "#eef1fb", border: "1.5px solid #c7cef0", borderRadius: "8px", padding: "8px 12px", fontSize: "11px", color: "#2F398A", marginBottom: "0.75rem", lineHeight: 1.5,
+  },
+  setupCardOld: {
+    background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: "10px", padding: "0.75rem"
+  },
+  formLabelSmall: {
+    fontSize: "10px", fontWeight: 700, textTransform: "uppercase", color: "#94a3b8", marginBottom: "3px", display: "block"
+  },
+  setupInputOld: {
+    width: "100%", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "6px 8px", fontSize: "12px", background: "#ffffff",
+  },
+  saveBtnOldSmall: {
+    flex: 1, background: "#2F398A", color: "#ffffff", border: "none", borderRadius: "8px", padding: "8px 20px", fontSize: "13px", fontWeight: 700, cursor: "pointer",
+  },
+  clearBtnOldSmall: {
+    background: "#ffffff", color: "#374151", border: "1.5px solid #e2e8f0", borderRadius: "8px", padding: "8px 16px", fontSize: "13px", cursor: "pointer",
+  },
+  bulkDeleteBtnOld: {
+    background: "#fee2e2", color: "#991b1b", border: "1.5px solid #fca5a5", borderRadius: "8px", padding: "6px 12px", fontSize: "11px", fontWeight: 800, cursor: "pointer",
+  },
+  udThOld: {
+    padding: "6px 10px", fontSize: "10px", fontWeight: 700, color: "#94a3b8", textAlign: "left"
+  },
+  createModalContentOld: {
+    background: "#ffffff", borderRadius: "16px", padding: "24px 28px", maxWidth: "560px", width: "100%", maxHeight: "86vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.2)",
+  },
+  createCalCardOld: {
+    border: "1.5px solid #e2e8f0", borderRadius: "10px", padding: "10px", background: "#ffffff"
+  },
+  createCalHeaderOld: {
+    display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px"
+  },
+  navBtnSmallOld: {
+    background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: "6px", padding: "2px 8px", fontSize: "11px", cursor: "pointer",
+  },
+  createCalDayOld: {
+    height: "30px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "6px", fontSize: "11px", cursor: "pointer",
+  },
+  modalCancelBtnOld: {
+    background: "#f1f5f9", color: "#374151", border: "none", borderRadius: "8px", padding: "9px 16px", fontWeight: 700, fontSize: "13px", cursor: "pointer",
+  },
+  modalSubmitBtnOld: {
+    background: "#2F398A", color: "#ffffff", border: "none", borderRadius: "8px", padding: "9px 16px", fontWeight: 700, fontSize: "13px", cursor: "pointer",
+  },
+
+  /* SaaS Design for other modals (Keep modern for consistency) */
+  saeModalOverlay: {
+    position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000, padding: '20px',
+  },
+  saeModalContent: {
+    backgroundColor: '#fff', borderRadius: '24px', width: '100%', maxWidth: '550px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+  },
+  saeModalContentSmall: {
+    backgroundColor: '#fff', borderRadius: '24px', width: '100%', maxWidth: '400px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+  },
+  saeModalHeader: {
+    padding: '24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+  },
+  saeModalTitle: {
+    margin: 0, fontSize: '18px', fontWeight: 700, color: '#1e293b',
+  },
+  saeModalSubtitle: {
+    margin: '4px 0 0', fontSize: '13px', color: '#94a3b8',
+  },
+  saeCloseBtn: {
+    background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer',
+  },
+  saeModalBody: {
+    padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px',
+  },
+  saeModalGrid: {
+    display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px',
+  },
+  saeLabel: {
+    fontSize: '12px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px',
+  },
+  saeInput: {
+    padding: '10px 12px', borderRadius: '12px', border: '1.5px solid #e2e8f0', fontSize: '14px', outline: 'none', backgroundColor: '#f8fafc',
+  },
+  saeModalFooter: {
+    padding: '24px', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end', gap: '12px', backgroundColor: '#f8fafc', borderBottomLeftRadius: '24px', borderBottomRightRadius: '24px',
+  },
+  saeCancelBtn: {
+    padding: '10px 24px', backgroundColor: '#fff', color: '#475569', border: '1.5px solid #e2e8f0', borderRadius: '12px', fontSize: '14px', fontWeight: 600, cursor: 'pointer',
+  },
+  saeSubmitBtn: {
+    padding: '10px 24px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '12px', fontSize: '14px', fontWeight: 700, cursor: 'pointer',
+  },
+  saeDetailSection: {
+    display: 'flex', flexDirection: 'column', gap: '6px',
+  },
+  saeDetailValueContainer: {
+    display: 'flex', alignItems: 'center', padding: '10px 16px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F2', borderRadius: '12px',
+  },
+  saeDetailIcon: {
+    color: '#94A3B8', marginRight: '12px',
+  },
+  saeDetailValue: {
+    fontSize: '14px', color: '#334155', fontWeight: 500,
+  },
+  saeServicesList: {
+    display: 'flex', flexDirection: 'column', gap: '8px',
+  },
+  saeServiceItem: {
+    display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 16px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F2', borderRadius: '12px', fontSize: '14px',
+  },
+
+  snapshotCardOld: {
+    background: "linear-gradient(180deg, #f8fafc 0%, #eef1fb 100%)",
+    border: "1.5px solid #dbe3ff",
+    borderRadius: "12px",
+    padding: "12px",
+    marginTop: "10px",
+    boxShadow: "0 10px 24px rgba(47, 57, 138, 0.06)",
+  },
+  snapshotItemOld: {
+    background: "#ffffff",
+    border: "1px solid #e2e8f0",
+    borderRadius: "10px",
+    padding: "8px 10px"
+  },
+  snapshotLabelOld: {
+    fontSize: "10px",
+    textTransform: "uppercase",
+    letterSpacing: "0.05em",
+    color: "#94a3b8",
+    fontWeight: 700,
+    marginBottom: "3px"
+  },
+  snapshotValueOld: {
+    fontSize: "15px",
+    fontWeight: 800,
+    color: "#2F398A",
+    lineHeight: 1.1
+  },
+  snapshotNoteOld: {
+    fontSize: "10px",
+    color: "#64748b",
+    marginTop: "2px"
+  },
+  /* Row Calendar Popover */
+  rowCalendarPopover: {
+    position: "absolute", top: "calc(100% + 6px)", left: 0, width: "270px", background: "#ffffff", border: "1.5px solid #e2e8f0", borderRadius: "10px", boxShadow: "0 16px 36px rgba(15, 23, 42, 0.12)", padding: "8px", zIndex: 10005,
+  },
+  rowCalendarHeader: {
+    display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px"
+  },
+  rowCalNavBtn: {
+    background: "none", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "2px 8px", fontSize: "10px", cursor: "pointer"
+  },
+  rowCalGridHeaders: {
+    display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px", marginBottom: "2px"
+  },
+  rowCalTh: {
+    textAlign: "center", fontSize: "9px", fontWeight: 700, color: "#94a3b8"
+  },
+  rowCalGrid: {
+    display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px"
+  },
+  rowCalDay: {
+    height: "24px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "5px", fontSize: "10px", cursor: "pointer", border: "1px solid transparent"
+  }
+};
+
+export default ViewBookings;

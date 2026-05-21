@@ -3,6 +3,7 @@ import { deleteServicesController } from "../controllers/deleteServices.controll
 import { updateServicesController } from "../controllers/updateServices.controller";
 import { selectServiceController } from "../controllers/selectServices.controller";
 import { addServiceController } from "../controllers/addServices.controller";
+import { upload } from "../utils/fileUpload";
 
 const router = Router();
 
@@ -10,13 +11,13 @@ const router = Router();
 
 //Add Services
 
-router.post("/addService", addServiceController);
+router.post("/addService", upload.single("image"), addServiceController);
 
 //Delete Services
 router.delete("/deleteService", deleteServicesController); //option convert to put
 
 //Update Services
-router.put("/updateService", updateServicesController);
+router.put("/updateService", upload.single("image"), updateServicesController);
 
 //Select All Services
 router.get("/selectServices", selectServiceController);

@@ -7,7 +7,7 @@ const App = () => {
       <MainNavigator />
       <Toaster
       position="bottom-right"
-      containerStyle={{ zIndex: 9999 }}
+      containerStyle={{ zIndex: 9999999 }}
       toastOptions={{
         style: {
           fontFamily: "system-ui, sans-serif",

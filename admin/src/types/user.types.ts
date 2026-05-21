@@ -40,7 +40,7 @@ export interface User {
   availability?: UserAvailability;
 }
 
-export type UserRole = 'customer' | 'mechanic' | 'admin' | 'staff';
+export type UserRole = 'customer' | 'mechanic' | 'admin';
 
 export type UserAvailability = 'available' | 'busy' | 'offline';
 

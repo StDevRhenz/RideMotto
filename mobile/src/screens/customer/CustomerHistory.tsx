@@ -300,20 +300,20 @@ const CustomerHistory = () => {
                     Completed
                   </Text>
                 </View>
-                <Text style={{ fontSize: 12, marginTop: 4 }}>
+                <Text style={{ fontSize: 12, marginTop: 4, fontFamily: 'Inter' }}>
                   🔧 {rescue.problem_type || rescue.problem_description || 'N/A'}
                 </Text>
-                <Text style={{ fontSize: 12, marginTop: 4 }}>
+                <Text style={{ fontSize: 12, marginTop: 4, fontFamily: 'Inter' }}>
                   Mechanic: {rescue.mechanic_firstname && rescue.mechanic_lastname
                     ? `${rescue.mechanic_firstname} ${rescue.mechanic_lastname}` : 'N/A'}
                 </Text>
-                <Text style={{ fontSize: 12, marginTop: 4 }}>
+                <Text style={{ fontSize: 12, marginTop: 4, fontFamily: 'Inter' }}>
                   Rescue Fee: ₱{rescue.rescue_fee ?? 0}
                 </Text>
-                <Text style={{ fontSize: 11, marginTop: 4, color: rescue.payment_status === 'paid' ? 'green' : '#ef4444' }}>
+                <Text style={{ fontSize: 11, marginTop: 4, color: rescue.payment_status === 'paid' ? 'green' : '#ef4444', fontFamily: 'Inter' }}>
                   Payment: {rescue.payment_status || 'unpaid'}
                 </Text>
-                <Text style={{ fontSize: 11, marginTop: 4, color: '#6b7280' }}>Tap to view details →</Text>
+                <Text style={{ fontSize: 11, marginTop: 4, color: '#6b7280', fontFamily: 'Inter' }}>Tap to view details →</Text>
               </TouchableOpacity>
             ))}
           </>
@@ -487,6 +487,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#312e81',
     marginBottom: 16,
+    fontFamily: 'Inter',
   },
   subHeader: {
     fontSize: 12,
@@ -494,12 +495,14 @@ const styles = StyleSheet.create({
     color: '#6b7280',
     marginBottom: 8,
     marginTop: -8,
+    fontFamily: 'Inter',
   },
   footer: {
     fontSize: 18,
     fontWeight: '600',
     color: '#312e81',
     marginBottom: 5,
+    fontFamily: 'Inter',
   },
   emptyContainer: {
     flex: 1,
@@ -512,6 +515,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
     fontSize: 14,
     opacity: 0.6,
+    fontFamily: 'Inter',
   },
   errorText: {
     textAlign: 'center',
@@ -519,6 +523,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'red',
     fontWeight: '500',
+    fontFamily: 'Inter',
   },
   card: {
     backgroundColor: '#ffffff',
@@ -543,32 +548,38 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#111827',
+    fontFamily: 'Inter',
   },
   cardMultiTag: {
     fontSize: 11,
     color: '#6b7280',
     fontWeight: '400',
+    fontFamily: 'Inter',
   },
   cardServiceList: {
     fontSize: 11,
     color: '#6b7280',
     marginTop: 2,
     marginBottom: 1,
+    fontFamily: 'Inter',
   },
   cardDate: {
     fontSize: 12,
     color: '#6b7280',
     marginTop: 1,
+    fontFamily: 'Inter',
   },
   cardPrice: {
     fontSize: 13,
     fontWeight: '700',
     color: '#2F398A',
     marginTop: 2,
+    fontFamily: 'Inter',
   },
   cardStatus: {
     fontWeight: '500',
     fontSize: 10,
+    fontFamily: 'Inter',
   },
   scheduledButton: {
     marginTop: 8,
@@ -578,11 +589,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: '#9b7cf3',
+    fontFamily: 'Inter',
   },
   cancelButtonText: {
     color: '#FF4D4D',
     fontWeight: '500',
     fontSize: 12,
+    fontFamily: 'Inter',
   },
   rebookButton: {
     marginTop: 8,
@@ -592,6 +605,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     color: '#06b6d4',
+    fontFamily: 'Inter',
   },
   filterContainer: {
     flexDirection: 'row',
@@ -621,6 +635,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#111827',
     fontWeight: '500',
+    fontFamily: 'Inter',
   },
   filterTextActive: {
     color: '#ffffff',
@@ -653,16 +668,19 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
     marginBottom: 15,
+    fontFamily: 'Inter',
   },
   modalLabel: {
     fontSize: 14,
     fontWeight: '600',
     marginTop: 10,
+    fontFamily: 'Inter',
   },
   modalValue: {
     fontSize: 15,
     marginBottom: 2,
     color: '#1F2937',
+    fontFamily: 'Inter',
   },
   modalServiceRow: {
     flexDirection: 'row',
@@ -676,11 +694,13 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#4B5563',
     flex: 1,
+    fontFamily: 'Inter',
   },
   modalServicePrice: {
     fontSize: 13,
     fontWeight: '600',
     color: '#2F398A',
+    fontFamily: 'Inter',
   },
   modalCloseButton: {
     marginTop: 20,
@@ -693,5 +713,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontWeight: '600',
     fontSize: 16,
+    fontFamily: 'Inter',
   },
 });

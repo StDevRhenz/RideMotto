@@ -12,17 +12,18 @@ export const useCustomerSocket = (
   const user = useAuthStore((state) => state.user);
   const [isSocketReady, setIsSocketReady] = useState(false);
   const [completionData, setCompletionData] = useState<any>(null);
-  const lastTrackingIdRef = useRef<number | null>(null);
 
   const {
     isWaitingForMechanic,
     assignedMechanic,
     isArrived,
     mechanicLocation,
+    trackingId,
     setIsWaitingForMechanic,
     setAssignedMechanic,
     setIsArrived,
     setMechanicLocation,
+    setTrackingId,
     resetCustomerRescue,
   } = useRescueStore();
 
@@ -62,6 +63,9 @@ export const useCustomerSocket = (
         console.log("Customer rejoined — restoring mechanic:", data.assignedMechanic);
         setAssignedMechanic(data.assignedMechanic);
         setIsWaitingForMechanic(false);
+        if (data.trackingId) {
+          setTrackingId(data.trackingId);
+        }
         // ✅ Restore isArrived kapag 'arrived' ang status sa DB
         if (data.trackingStatus === "arrived") {
           setIsArrived(true);
@@ -152,7 +156,7 @@ export const useCustomerSocket = (
       tracking_id: result?.tracking?.tracking_id,
     });
 
-    lastTrackingIdRef.current = result?.tracking?.tracking_id ?? null;
+    setTrackingId(result?.tracking?.tracking_id ?? null);
     setIsWaitingForMechanic(true);
     setIsArrived(false);
   };
@@ -162,9 +166,8 @@ export const useCustomerSocket = (
     const socket = getSocket();
     socket.emit("cancel_request", {
       customer_id: user?.user_id,
-      tracking_id: lastTrackingIdRef.current,
+      tracking_id: trackingId,
     });
-    lastTrackingIdRef.current = null;
     resetCustomerRescue();
     console.log("Request cancelled");
   };
@@ -186,6 +189,7 @@ export const useCustomerSocket = (
     assignedMechanic,
     mechanicLocation,
     completionData,
+    setCompletionData,
     isArrived,
     requestAssistance,
     cancelRequest,

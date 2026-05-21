@@ -1,6 +1,30 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import toast from 'react-hot-toast';
+import { 
+  Search, 
+  Plus, 
+  Filter, 
+  Wrench,
+  Image as ImageIcon,
+  CheckCircle2,
+  XCircle
+} from 'lucide-react';
 import { getAllServices, updateService, createService } from '../services/service.Service';
-import type { Service, ISelectServiceResponse } from '@/types/services.type';
+import type { DiscountType, Service, ISelectServiceResponse } from '@/types/services.type';
+import { getImageUrl } from "@/utils/Helpers";
+import DataPoller from '@/components/DataPoller';
+import Loading from '@/components/Loading';
+import { useAuthStore } from '@/store/authStore';
+import ImageCropDropzone, { type ImageCropDropzoneHandle } from '@/components/ProfileImageUploader';
+
+const ITEMS_PER_PAGE = 5;
+type ServiceSortConfig = {
+  field: 'service_id' | 'name' | 'created_at' | 'price';
+  order: 'asc' | 'desc';
+};
+
+const getErrorMessage = (err: unknown, fallback: string) =>
+  err instanceof Error && err.message ? err.message : fallback;
 
 /* ─────────────────────────────────────────────
    Helpers
@@ -11,404 +35,1232 @@ const formatPrice = (price: Service['price']) => {
   return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
-const formatDate = (d?: string) => {
-  if (!d) return '—';
-  try {
-    const dt = new Date(d);
-    return isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString('en-PH', { year: 'numeric', month: 'short', day: 'numeric' });
-  } catch { return '—'; }
-};
-
-const getImageUrl = (url?: string) => {
-  if (!url) return '';
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  const base = import.meta.env.VITE_UPLOADS_URL || 'http://localhost:5000';
-  return `${base}${url.startsWith('/') ? url : '/' + url}`;
-};
-
-/* ─────────────────────────────────────────────
-   Shared styles (matches other pages)
-───────────────────────────────────────────── */
-const labelSt: React.CSSProperties = {
-  fontSize: '.68rem', fontWeight: 700, textTransform: 'uppercase',
-  letterSpacing: '.06em', color: '#94a3b8', marginBottom: '.3rem',
-};
-const inputSt: React.CSSProperties = {
-  width: '100%', border: '1.5px solid #e8edf2', borderRadius: '8px',
-  padding: '.45rem .7rem', fontFamily: "'Segoe UI', sans-serif",
-  fontSize: '.875rem', color: '#1e293b', background: '#f8fafc', outline: 'none',
-  boxSizing: 'border-box' as const,
-};
-const selectSt: React.CSSProperties = { ...inputSt, cursor: 'pointer' };
-const thSt: React.CSSProperties = {
-  padding: '.65rem 1rem', fontWeight: 600, fontSize: '.78rem',
-  color: '#94a3b8', textAlign: 'left', whiteSpace: 'nowrap',
-  borderBottom: '1px solid #f1f5f9', background: 'transparent',
-};
-const tdSt: React.CSSProperties = {
-  padding: '.75rem 1rem', fontSize: '.875rem', verticalAlign: 'middle',
-  borderBottom: '1px solid #f8fafc',
-};
-
-/* ─────────────────────────────────────────────
-   Badges
-───────────────────────────────────────────── */
-const AvailBadge: React.FC<{ val?: boolean }> = ({ val }) => (
-  <span style={{
-    display: 'inline-block', padding: '3px 10px', borderRadius: '99px',
-    fontSize: '.72rem', fontWeight: 700,
-    background: val ? '#dcfce7' : '#fee2e2',
-    color: val ? '#166534' : '#991b1b',
-    whiteSpace: 'nowrap',
-  }}>
-    {val ? 'Available' : 'Unavailable'}
-  </span>
-);
 
 /* ─────────────────────────────────────────────
    Component
 ───────────────────────────────────────────── */
+const toNumber = (value: number | string | undefined | null) => {
+  if (value === null || value === undefined || value === '') return 0;
+  const parsed = typeof value === 'number' ? value : parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const getDiscountedPrice = (item: Pick<Service, 'price' | 'discount_type' | 'discount_value'>) => {
+  const price = toNumber(item.price);
+  const discountValue = toNumber(item.discount_value);
+
+  if (!item.discount_type || item.discount_type === 'none' || discountValue <= 0) return price;
+  if (item.discount_type === 'percentage') return Math.max(0, price - (price * discountValue / 100));
+  return Math.max(0, price - discountValue);
+};
+
+const hasDiscount = (item: Pick<Service, 'discount_type' | 'discount_value'>) => {
+  return Boolean(item.discount_type && item.discount_type !== 'none' && toNumber(item.discount_value) > 0);
+};
+
+const formatDiscountLabel = (item: Pick<Service, 'discount_type' | 'discount_value'>) => {
+  if (!hasDiscount(item)) return 'No sale';
+  const value = toNumber(item.discount_value);
+  return item.discount_type === 'percentage' ? `${value}% off` : `${formatPrice(value)} off`;
+};
+
 const ViewServices: React.FC = () => {
+  const user = useAuthStore((state) => state.user);
   const [services, setServices]     = useState<Service[]>([]);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
-  const [editForm, setEditForm]     = useState<Partial<Service>>({});
   const [search, setSearch]         = useState('');
   const [availFilter, setAvailFilter] = useState('');
-  const [sortOrder, setSortOrder]   = useState<'asc' | 'desc'>('asc');
-  const [showModal, setShowModal]   = useState(false);
-  const [newService, setNewService] = useState({
-    name: '', description: '', price: '', availability: true, image_url: '',
-  });
+  const [sortConfig, setSortConfig] = useState<ServiceSortConfig>({ field: 'service_id', order: 'asc' });
+  const [currentPage, setCurrentPage] = useState(0);
+  const [hoveredServiceId, setHoveredServiceId] = useState<number | null>(null);
 
-  const fetchServices = async () => {
-    setLoading(true); setError(null);
+  // Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSortModalOpen, setIsSortModalOpen] = useState(false);
+  const sortPopoverRef = useRef<HTMLDivElement>(null);
+  const sortButtonRef = useRef<HTMLButtonElement>(null);
+
+  const [modalMode, setModalMode]     = useState<'create' | 'edit'>('create');
+  const [editingService, setEditingService] = useState<Service | null>(null);
+
+  // Form state
+  const [form, setForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    discount_type: 'none' as DiscountType,
+    discount_value: '',
+    availability: true,
+    image_url: '',
+  });
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>('');
+  const cropRef = useRef<ImageCropDropzoneHandle>(null);
+
+  const fetchServices = useCallback(async (isBackground = false) => {
+    if (!isBackground) setLoading(true); 
+    setError(null);
     try {
       const res: ISelectServiceResponse = await getAllServices();
       setServices(res.services ?? []);
-    } catch (err: any) {
-      setError(err.message || 'Error fetching services');
-    } finally { setLoading(false); }
-  };
-
-  useEffect(() => { fetchServices(); }, []);
-
-  /* ── Open row → init edit form ── */
-  const openRow = (s: Service) => {
-    if (expandedId !== s.service_id) {
-      setEditForm({ name: s.name, description: s.description, price: s.price, availability: s.availability });
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Error fetching services'));
+    } finally { 
+      if (!isBackground) setLoading(false); 
     }
-    setExpandedId(prev => prev === s.service_id ? null : s.service_id ?? null);
+  }, []);
+
+  useEffect(() => {
+    fetchServices();
+  }, [fetchServices]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl.startsWith('blob:')) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [search, availFilter]);
+
+  // Handle click outside for sort popover
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        isSortModalOpen &&
+        sortPopoverRef.current &&
+        !sortPopoverRef.current.contains(event.target as Node) &&
+        sortButtonRef.current &&
+        !sortButtonRef.current.contains(event.target as Node)
+      ) {
+        setIsSortModalOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isSortModalOpen]);
+
+  /* ── Modal Logic ── */
+  const openCreateModal = () => {
+    setModalMode('create');
+    setEditingService(null);
+    setForm({
+      name: '',
+      description: '',
+      price: '',
+      discount_type: 'none',
+      discount_value: '',
+      availability: true,
+      image_url: '',
+    });
+    setSelectedFile(null);
+    setPreviewUrl('');
+    setIsModalOpen(true);
   };
 
-  /* ── Save edit ── */
-  const saveEdit = async (serviceId: number) => {
+  const openEditModal = (s: Service) => {
+    setModalMode('edit');
+    setEditingService(s);
+    setForm({
+      name: s.name,
+      description: s.description || '',
+      price: String(s.price || ''),
+      discount_type: s.discount_type ?? 'none',
+      discount_value: s.discount_type && s.discount_type !== 'none' ? String(s.discount_value ?? '') : '',
+      availability: s.availability ?? true,
+      image_url: s.image_url || '',
+    });
+    setSelectedFile(null);
+    setPreviewUrl(s.image_url ? getImageUrl(s.image_url) : '');
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    cropRef.current?.clear();
+    setSelectedFile(null);
+    setPreviewUrl('');
+  };
+
+
+
+  /* ── Save / Create ── */
+  const handleSubmit = async () => {
+    if (!form.name || !form.description || !form.price) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    const price = parseFloat(form.price);
+    const discountValue = form.discount_type === 'none' ? 0 : parseFloat(form.discount_value);
+
+    if (!Number.isFinite(price) || price < 0) {
+      toast.error('Price must be a valid amount');
+      return;
+    }
+
+    if (form.discount_type !== 'none') {
+      if (!Number.isFinite(discountValue) || discountValue <= 0) {
+        toast.error('Discount value must be greater than zero');
+        return;
+      }
+
+      if (form.discount_type === 'percentage' && discountValue > 100) {
+        toast.error('Percentage discount cannot be more than 100%');
+        return;
+      }
+    }
+
+    if (!user?.user_id || !user.role) {
+      toast.error('Please sign in again before saving services.');
+      return;
+    }
+
     try {
-      await updateService({ service_id: serviceId, ...editForm });
-      setExpandedId(null);
+      const processedImage = await cropRef.current?.getProcessedFile();
+      const payload = {
+        ...form,
+        user_id: user?.user_id,
+        role: user?.role,
+        price,
+        discount_value: discountValue,
+        image_url: form.image_url || undefined,
+        image: processedImage ?? selectedFile,
+      };
+
+      if (modalMode === 'create') {
+        await createService(payload);
+        toast.success('Service created successfully!');
+      } else if (editingService && editingService.service_id) {
+        await updateService({ 
+          service_id: editingService.service_id, 
+          ...payload 
+        });
+        toast.success('Service updated successfully!');
+      }
+      
+      closeModal();
       fetchServices();
-    } catch (err: any) {
-      alert('Failed to update service: ' + err.message);
+    } catch (err: unknown) {
+      toast.error('Action failed: ' + getErrorMessage(err, 'Please try again.'));
     }
   };
 
-  /* ── Create service ── */
-  const handleCreate = async () => {
-    if (!newService.name || !newService.description || !newService.price) {
-      alert('Please fill in all required fields'); return;
-    }
-    try {
-      await createService({ ...newService, price: parseFloat(newService.price), image_url: newService.image_url || undefined });
-      setShowModal(false);
-      setNewService({ name: '', description: '', price: '', availability: true, image_url: '' });
-      fetchServices();
-    } catch (err: any) {
-      alert('Failed to create service: ' + err.message);
-    }
-  };
-
-  /* ── Filters ── */
   const visible = services.filter(s => {
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      if (!s.name?.toLowerCase().includes(q) && !s.description?.toLowerCase().includes(q) && !String(s.service_id).includes(q)) return false;
+      if (
+        !s.name?.toLowerCase().includes(q) &&
+        !s.description?.toLowerCase().includes(q) &&
+        !String(s.service_id).includes(q)
+      ) return false;
     }
     if (availFilter !== '') {
       const want = availFilter === 'true';
       if (s.availability !== want) return false;
     }
     return true;
-  }).sort((a, b) =>
-    sortOrder === 'asc' ? (a.service_id ?? 0) - (b.service_id ?? 0) : (b.service_id ?? 0) - (a.service_id ?? 0)
+  }).sort((a, b) => {
+    const { field, order } = sortConfig;
+    let comparison = 0;
+
+    if (field === 'service_id') {
+      comparison = (a.service_id ?? 0) - (b.service_id ?? 0);
+    } else if (field === 'name') {
+      comparison = (a.name || '').localeCompare(b.name || '');
+    } else if (field === 'price') {
+      const pA = typeof a.price === 'number' ? a.price : parseFloat(String(a.price)) || 0;
+      const pB = typeof b.price === 'number' ? b.price : parseFloat(String(b.price)) || 0;
+      comparison = pA - pB;
+    } else if (field === 'created_at') {
+      const dA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const dB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      comparison = dA - dB;
+    }
+
+    return order === 'asc' ? comparison : -comparison;
+  });
+
+  const totalPages = Math.ceil(visible.length / ITEMS_PER_PAGE);
+  const safePage = Math.min(currentPage, Math.max(0, totalPages - 1));
+  const pagedServices = visible.slice(
+    safePage * ITEMS_PER_PAGE,
+    safePage * ITEMS_PER_PAGE + ITEMS_PER_PAGE
   );
 
-  /* ─────────────────────────────────────────────
-     EXPANDED DETAIL PANEL
-  ───────────────────────────────────────────── */
-  const renderDetailPanel = (s: Service) => (
-    <tr key={`detail-${s.service_id}`}>
-      <td colSpan={6} style={{ padding: 0, borderBottom: '1px solid #f1f5f9' }}>
-        <div style={{ background: '#f8fafc', padding: '1.25rem 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: '1rem 1.5rem', borderTop: '1px dashed #e2e8f0' }}>
+  const fetchBackground = useCallback(async () => {
+    await fetchServices(true);
+  }, [fetchServices]);
 
-          {/* Image preview */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9', borderRadius: 8, minHeight: 100, padding: '.5rem' }}>
-            {s.image_url ? (
-              <img src={getImageUrl(s.image_url)} alt={s.name}
-                style={{ width: '100%', maxWidth: 100, height: 100, objectFit: 'cover', borderRadius: 7 }}
-                onError={e => { e.currentTarget.style.display = 'none'; }} />
-            ) : (
-              <span style={{ fontSize: '.78rem', color: '#94a3b8' }}>No image</span>
-            )}
+  return (
+    <div style={styles.container}>
+      <DataPoller onPoll={fetchBackground} interval={30000} />
+      
+      {/* ── Filter Section ── */}
+      <div style={styles.filterCard}>
+        <div style={styles.filterGrid}>
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Search</label>
+            <div style={styles.searchWrapper}>
+              <Search size={18} style={styles.searchIcon} />
+              <input 
+                type="text" 
+                placeholder="Search services..." 
+                value={search} 
+                onChange={e => setSearch(e.target.value)}
+                style={styles.searchInput} 
+              />
+            </div>
           </div>
 
-          {/* Name */}
-          <div>
-            <div style={labelSt}>Service Name</div>
-            <input style={inputSt} value={String(editForm.name ?? '')}
-              onChange={e => setEditForm({ ...editForm, name: e.target.value })} />
-          </div>
-
-          {/* Price */}
-          <div>
-            <div style={labelSt}>Price (₱)</div>
-            <input type="number" step="0.01" style={inputSt} value={String(editForm.price ?? '')}
-              onChange={e => setEditForm({ ...editForm, price: e.target.value })} />
-          </div>
-
-          {/* Availability */}
-          <div>
-            <div style={labelSt}>Availability</div>
-            <select style={selectSt} value={editForm.availability ? 'true' : 'false'}
-              onChange={e => setEditForm({ ...editForm, availability: e.target.value === 'true' })}>
+          <div style={styles.filterItem}>
+            <label style={styles.filterLabel}>Availability</label>
+            <select 
+              value={availFilter} 
+              onChange={e => setAvailFilter(e.target.value)}
+              style={styles.select}
+            >
+              <option value="">All Statuses</option>
               <option value="true">Available</option>
               <option value="false">Unavailable</option>
             </select>
           </div>
 
-          {/* Description */}
-          <div style={{ gridColumn: 'span 2' }}>
-            <div style={labelSt}>Description</div>
-            <textarea style={{ ...inputSt, minHeight: 72, resize: 'vertical' }}
-              value={String(editForm.description ?? '')}
-              onChange={e => setEditForm({ ...editForm, description: e.target.value })} />
-          </div>
+          <div style={{ position: 'relative' }}>
+            <button 
+              ref={sortButtonRef}
+              style={styles.filterBtn}
+              onClick={() => setIsSortModalOpen(!isSortModalOpen)}
+            >
+              <Filter size={16} />
+              Sort
+            </button>
 
-          {/* Created at */}
-          <div>
-            <div style={labelSt}>Created At</div>
-            <div style={{ fontSize: '.875rem', color: '#64748b' }}>{formatDate(s.created_at)}</div>
-          </div>
-
-        </div>
-
-        {/* Actions */}
-        <div style={{ padding: '0 1.5rem 1.25rem', display: 'flex', gap: '.5rem', background: '#f8fafc' }}>
-          <button type="button"
-            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '6px 20px', borderRadius: 7, fontSize: '.85rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}
-            onClick={() => saveEdit(s.service_id!)}>
-            Save Changes
-          </button>
-          <button type="button"
-            style={{ background: '#fff', color: '#374151', border: '1.5px solid #e2e8f0', padding: '6px 16px', borderRadius: 7, fontSize: '.85rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}
-            onClick={() => setExpandedId(null)}>
-            Cancel
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-
-  /* ── Main row ── */
-  const renderRow = (s: Service, rowNum: number) => {
-    const isExpanded = expandedId === s.service_id;
-    return (
-      <React.Fragment key={s.service_id ?? s.name}>
-        <tr
-          style={{ background: isExpanded ? '#f0f7ff' : '#fff', cursor: 'pointer', transition: 'background .12s' }}
-          onClick={() => openRow(s)}
-          onMouseEnter={e => { if (!isExpanded) (e.currentTarget as HTMLElement).style.background = '#f8fafc'; }}
-          onMouseLeave={e => { if (!isExpanded) (e.currentTarget as HTMLElement).style.background = '#fff'; }}
-        >
-          {/* ID */}
-          <td style={{ ...tdSt, color: '#94a3b8', fontSize: '.78rem', fontWeight: 700, width: 56, cursor: 'pointer', userSelect: 'none' }}
-            onClick={e => { e.stopPropagation(); setSortOrder(p => p === 'asc' ? 'desc' : 'asc'); }}>
-            #{s.service_id ?? rowNum}
-          </td>
-
-          {/* Image */}
-          <td style={tdSt}>
-            {s.image_url ? (
-              <img src={getImageUrl(s.image_url)} alt={s.name}
-                style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, display: 'block' }}
-                onError={e => { e.currentTarget.style.display = 'none'; }} />
-            ) : (
-              <div style={{ width: 40, height: 40, borderRadius: 6, background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontSize: '.65rem', color: '#cbd5e1' }}>—</span>
+            {/* ── Sort Pop-over ── */}
+            {isSortModalOpen && (
+              <div 
+                ref={sortPopoverRef}
+                style={styles.popover}
+              >
+                <div style={styles.popoverHeader}>
+                  <h3 style={styles.popoverTitle}>Sort Services</h3>
+                </div>
+                <div style={styles.popoverBody}>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Sort By</label>
+                    <select 
+                      style={styles.input} 
+                      value={sortConfig.field} 
+                      onChange={e => setSortConfig({...sortConfig, field: e.target.value as ServiceSortConfig['field']})}
+                    >
+                      <option value="service_id">ID Number</option>
+                      <option value="name">Alphabetical (Name)</option>
+                      <option value="price">Price</option>
+                      <option value="created_at">Date Added</option>
+                    </select>
+                  </div>
+                  <div style={styles.formGroup}>
+                    <label style={styles.label}>Order</label>
+                    <select 
+                      style={styles.input} 
+                      value={sortConfig.order} 
+                      onChange={e => setSortConfig({...sortConfig, order: e.target.value as ServiceSortConfig['order']})}
+                    >
+                      <option value="asc">Ascending {sortConfig.field === 'name' ? '(A-Z)' : ''}</option>
+                      <option value="desc">Descending {sortConfig.field === 'name' ? '(Z-A)' : ''}</option>
+                    </select>
+                  </div>
+                </div>
+                <div style={styles.popoverFooter}>
+                  <button 
+                    style={styles.submitBtnSmall} 
+                    onClick={() => setIsSortModalOpen(false)}
+                  >
+                    Apply
+                  </button>
+                </div>
               </div>
             )}
-          </td>
+          </div>
 
-          {/* Name */}
-          <td style={tdSt}>
-            <span style={{ fontWeight: 600, color: '#0f172a' }}>{s.name}</span>
-          </td>
+          {/* {(search || availFilter) && (
+            <button 
+              style={styles.clearBtn} 
+              onClick={() => { setSearch(''); setAvailFilter(''); }}
+            >
+              Clear
+            </button>
+          )} */}
+        </div>
+      </div>
 
-          {/* Description */}
-          <td style={{ ...tdSt, color: '#64748b', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '.85rem' }}>
-            {s.description ?? '—'}
-          </td>
+      {/* ── Main Content Section ── */}
+      <div style={styles.mainCard}>
+        <div style={styles.cardHeader}>
+          <div style={styles.headerTitleGroup}>
+            <Wrench size={22} style={{ color: '#2563eb' }} />
+            <h2 style={styles.cardTitle}>All Services ({visible.length})</h2>
+          </div>
+          <button style={styles.addBtn} onClick={openCreateModal}>
+            <Plus size={18} />
+            Add Service
+          </button>
+        </div>
 
-          {/* Price */}
-          <td style={{ ...tdSt, fontWeight: 700, color: '#0f172a', whiteSpace: 'nowrap' }}>
-            {formatPrice(s.price)}
-          </td>
+        {error && <div style={styles.errorBanner}>{error}</div>}
 
-          {/* Availability */}
-          <td style={tdSt}><AvailBadge val={s.availability} /></td>
-        </tr>
-        {isExpanded && renderDetailPanel(s)}
-      </React.Fragment>
-    );
-  };
+        <div style={styles.tableWrapper}>
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.tableHeaderRow}>
+                <th style={styles.th}>
+                  <div style={styles.thContent}>ID</div>
+                </th>
+                <th style={styles.th}>Image</th>
+                <th style={styles.th}>Service Name</th>
+                <th style={styles.th}>Description</th>
+                <th style={styles.th}>Price</th>
+                <th style={styles.th}>Discount</th>
+                <th style={styles.th}>Status</th>
+                <th style={styles.th}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <Loading variant="table" colSpan={8} message="Loading services..." />
+              ) : pagedServices.length === 0 ? (
+                <tr><td colSpan={8} style={styles.loadingCell}>No services found.</td></tr>
+              ) : (
+                pagedServices.map((s, idx) => (
+                  <tr 
+                    key={s.service_id ?? idx} 
+                    style={{
+                      ...styles.tableRow,
+                      backgroundColor: hoveredServiceId === s.service_id ? '#F8FAFC' : 'transparent',
+                    }}
+                    onClick={() => openEditModal(s)}
+                    onMouseEnter={() => setHoveredServiceId(s.service_id ?? null)}
+                    onMouseLeave={() => setHoveredServiceId(null)}
+                  >
+                    <td style={styles.tdId}>#{s.service_id ?? idx + 1}</td>
+                    <td style={styles.td}>
+                      <div style={styles.imgContainer}>
+                        {s.image_url ? (
+                          <img src={getImageUrl(s.image_url)} alt={s.name} style={styles.tableImg} />
+                        ) : (
+                          <ImageIcon size={20} style={{ color: '#cbd5e1' }} />
+                        )}
+                      </div>
+                    </td>
+                    <td style={styles.tdName}>{s.name}</td>
+                    <td style={styles.tdDesc}>{s.description}</td>
+                    <td style={styles.tdPrice}>
+                      <div style={styles.priceStack}>
+                        {hasDiscount(s) ? (
+                          <>
+                            <span style={styles.originalPrice}>{formatPrice(s.price)}</span>
+                            <span style={styles.salePrice}>{formatPrice(getDiscountedPrice(s))}</span>
+                          </>
+                        ) : (
+                          <span>{formatPrice(s.price)}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td style={styles.td}>
+                      <span style={hasDiscount(s) ? styles.discountBadge : styles.emptyBadge}>
+                        {formatDiscountLabel(s)}
+                      </span>
+                    </td>
+                    <td style={styles.td}>
+                      <div style={{
+                        ...styles.statusBadge,
+                        backgroundColor: s.availability ? '#dcfce7' : '#fee2e2',
+                        color: s.availability ? '#166534' : '#991b1b',
+                      }}>
+                        {s.availability ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                        {s.availability ? 'Available' : 'Unavailable'}
+                      </div>
+                    </td>
+                    <td style={styles.td}>
+                        <button style={styles.actionBtn} onClick={e => { e.stopPropagation(); openEditModal(s); }}>
+                          edit
+                        </button> 
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
 
-  /* ─────────────────────────────────────────────
-     RENDER
-  ───────────────────────────────────────────── */
-  return (
-    <div style={{ fontFamily: "'Segoe UI', sans-serif", minHeight: '100vh', color: '#0f172a', padding: '1.5rem' }}>
-
-      {/* ── Add Service Modal ── */}
-      {showModal && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}
-          onClick={() => setShowModal(false)}>
-          <div style={{ background: '#fff', borderRadius: 16, padding: '2rem', width: 480, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 24px 64px rgba(0,0,0,.15)' }}
-            onClick={e => e.stopPropagation()}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>Add New Service</div>
-                <div style={{ fontSize: '.78rem', color: '#94a3b8', marginTop: 3 }}>Fill in the details below.</div>
-              </div>
-              <button type="button" style={{ background: 'none', border: 'none', fontSize: '1.1rem', cursor: 'pointer', color: '#94a3b8' }} onClick={() => setShowModal(false)}>✕</button>
+        {/* ── Pagination ── */}
+        {totalPages > 1 && (
+          <div style={styles.pagination}>
+            <button 
+              style={{
+                ...styles.pageBtn,
+                opacity: safePage === 0 ? 0.5 : 1,
+                cursor: safePage === 0 ? 'not-allowed' : 'pointer'
+              }}
+              onClick={() => setCurrentPage(prev => Math.max(0, prev - 1))}
+              disabled={safePage === 0}
+            >
+              Previous
+            </button>
+            
+            <div style={styles.pageNumbers}>
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <button
+                  key={i}
+                  style={{
+                    ...styles.pageNum,
+                    backgroundColor: i === safePage ? '#2563eb' : 'transparent',
+                    color: i === safePage ? '#fff' : '#64748b',
+                    borderColor: i === safePage ? '#2563eb' : '#e2e8f0',
+                  }}
+                  onClick={() => setCurrentPage(i)}
+                >
+                  {i + 1}
+                </button>
+              ))}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div style={labelSt}>Service Name *</div>
-                <input style={inputSt} value={newService.name} onChange={e => setNewService({ ...newService, name: e.target.value })} placeholder="e.g. Oil Change" />
-              </div>
+            <button 
+              style={{
+                ...styles.pageBtn,
+                opacity: safePage >= totalPages - 1 ? 0.5 : 1,
+                cursor: safePage >= totalPages - 1 ? 'not-allowed' : 'pointer'
+              }}
+              onClick={() => setCurrentPage(prev => Math.min(totalPages - 1, prev + 1))}
+              disabled={safePage >= totalPages - 1}
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </div>
+
+      {isModalOpen && (
+        <div style={styles.modalOverlay} onClick={closeModal}>
+          <div style={styles.modalContent} onClick={e => e.stopPropagation()}>
+            <div style={styles.modalHeader}>
               <div>
-                <div style={labelSt}>Price *</div>
-                <input type="number" step="0.01" style={inputSt} value={newService.price} onChange={e => setNewService({ ...newService, price: e.target.value })} placeholder="0.00" />
+                <h3 style={styles.modalTitle}>{modalMode === 'create' ? 'Add New Service' : 'Edit Service'}</h3>
+                <p style={styles.modalSubtitle}>Fill in the details below.</p>
               </div>
-              <div>
-                <div style={labelSt}>Availability</div>
-                <select style={selectSt} value={newService.availability ? 'true' : 'false'} onChange={e => setNewService({ ...newService, availability: e.target.value === 'true' })}>
-                  <option value="true">Available</option>
-                  <option value="false">Unavailable</option>
-                </select>
+              {/* <button style={styles.closeBtn} onClick={closeModal}><X size={20} /></button> */}
+            </div>
+
+            <div style={styles.modalBody}>
+              <div style={styles.modalGrid}>
+                {/* Service Name */}
+                <div style={{ ...styles.formGroup, gridColumn: 'span 2' }}>
+                  <label style={styles.label}>Service Name *</label>
+                  <input 
+                    type="text" 
+                    style={styles.input} 
+                    value={form.name} 
+                    onChange={e => setForm({...form, name: e.target.value})} 
+                  />
+                </div>
+
+                {/* Price */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Price *</label>
+                  <input 
+                    type="number" 
+                    style={styles.input} 
+                    value={form.price} 
+                    onChange={e => setForm({...form, price: e.target.value})} 
+                  />
+                </div>
+
+                {/* Discount Type */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Discount Type</label>
+                  <select
+                    style={styles.input}
+                    value={form.discount_type}
+                    onChange={e => setForm({
+                      ...form,
+                      discount_type: e.target.value as DiscountType,
+                      discount_value: e.target.value === 'none' ? '' : form.discount_value,
+                    })}
+                  >
+                    <option value="none">No Discount</option>
+                    <option value="percentage">Percentage</option>
+                    <option value="fixed">Fixed Amount</option>
+                  </select>
+                </div>
+
+                {/* Discount Value */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Discount Value</label>
+                  <input
+                    type="number"
+                    style={{
+                      ...styles.input,
+                      opacity: form.discount_type === 'none' ? 0.6 : 1,
+                    }}
+                    value={form.discount_value}
+                    onChange={e => setForm({...form, discount_value: e.target.value})}
+                    min={0}
+                    max={form.discount_type === 'percentage' ? 100 : undefined}
+                    disabled={form.discount_type === 'none'}
+                    placeholder={form.discount_type === 'percentage' ? '10' : '100'}
+                  />
+                </div>
+
+                {/* Availability */}
+                <div style={styles.formGroup}>
+                  <label style={styles.label}>Availability</label>
+                  <select 
+                    style={styles.input} 
+                    value={form.availability ? 'true' : 'false'} 
+                    onChange={e => setForm({...form, availability: e.target.value === 'true'})}
+                  >
+                    <option value="true">Available</option>
+                    <option value="false">Unavailable</option>
+                  </select>
+                </div>
               </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div style={labelSt}>Description *</div>
-                <textarea style={{ ...inputSt, minHeight: 80, resize: 'vertical' }} value={newService.description} onChange={e => setNewService({ ...newService, description: e.target.value })} />
+
+              {/* Description */}
+              <div style={styles.formGroup}>
+                <label style={styles.label}>Description *</label>
+                <textarea 
+                  style={styles.textarea} 
+                  value={form.description} 
+                  onChange={e => setForm({...form, description: e.target.value})}
+                />
               </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div style={labelSt}>Image URL (Optional)</div>
-                <input style={inputSt} value={newService.image_url} onChange={e => setNewService({ ...newService, image_url: e.target.value })} placeholder="https://… or /uploads/…" />
+
+              {/* Image Upload Area */}
+              <div style={styles.formGroup}>
+                <label style={styles.label}>Service Image</label>
+                <ImageCropDropzone
+                  ref={cropRef}
+                  label="Select image or drop here"
+                  hint="Drag, crop, then save"
+                  initialPreviewUrl={previewUrl}
+                  onChange={({ file, previewUrl: nextPreviewUrl }) => {
+                    setSelectedFile(file);
+                    setPreviewUrl(nextPreviewUrl);
+                  }}
+                />
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '.5rem', marginTop: '1.5rem' }}>
-              <button type="button" onClick={() => setShowModal(false)}
-                style={{ background: '#fff', color: '#374151', border: '1.5px solid #e2e8f0', padding: '8px 18px', borderRadius: 8, fontSize: '.875rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}>
-                Cancel
-              </button>
-              <button type="button" onClick={handleCreate}
-                style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '8px 22px', borderRadius: 8, fontSize: '.875rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif" }}>
-                Create Service
+            <div style={styles.modalFooter}>
+              <button style={styles.cancelBtn} onClick={closeModal}>Cancel</button>
+              <button style={styles.submitBtn} onClick={handleSubmit}>
+                {modalMode === 'create' ? 'Create Service' : 'Save Changes'}
               </button>
             </div>
           </div>
         </div>
       )}
-
-      {/* ── Filter Card ── */}
-      <div style={{ background: '#fff', borderRadius: 16, padding: '1.25rem 1.5rem', marginBottom: '1.25rem', boxShadow: '0 1px 4px rgba(0,0,0,.05)', border: '1px solid #f0f4f8' }}>
-        <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-
-          {/* Search */}
-          <div style={{ flex: 2, minWidth: 180 }}>
-            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Search</div>
-            <input type="text" placeholder="Search services…" value={search} onChange={e => setSearch(e.target.value)}
-              style={{ ...inputSt, background: '#f8fafc' }} />
-          </div>
-
-          {/* Availability */}
-          <div style={{ flex: 1, minWidth: 140 }}>
-            <div style={{ fontSize: '.78rem', fontWeight: 600, color: '#374151', marginBottom: '.4rem' }}>Availability</div>
-            <select value={availFilter} onChange={e => setAvailFilter(e.target.value)} style={{ ...selectSt, background: '#f8fafc' }}>
-              <option value="">All</option>
-              <option value="true">Available</option>
-              <option value="false">Unavailable</option>
-            </select>
-          </div>
-
-          {/* Filter button */}
-          <button type="button"
-            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '.55rem 1.75rem', borderRadius: 8, fontSize: '.9rem', fontWeight: 700, cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap', alignSelf: 'flex-end' }}>
-            Filter
-          </button>
-
-          {/* Clear */}
-          {(search || availFilter) && (
-            <button type="button" onClick={() => { setSearch(''); setAvailFilter(''); }}
-              style={{ background: '#f8fafc', color: '#64748b', border: '1.5px solid #e2e8f0', padding: '.55rem 1rem', borderRadius: 8, fontSize: '.85rem', cursor: 'pointer', fontFamily: "'Segoe UI', sans-serif", whiteSpace: 'nowrap', alignSelf: 'flex-end' }}>
-              Clear
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ── Main Card ── */}
-      <div style={{ background: '#fff', borderRadius: 16, padding: '1.5rem', boxShadow: '0 1px 4px rgba(0,0,0,.05)', border: '1px solid #f0f4f8' }}>
-
-        {/* Card header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '.75rem' }}>
-          <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#0f172a' }}>
-            All Services ({visible.length})
-          </span>
-          <button type="button" onClick={() => setShowModal(true)}
-            style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '.5rem 1.25rem', borderRadius: 8, fontFamily: "'Segoe UI', sans-serif", fontSize: '.875rem', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            + Add Service
-          </button>
-        </div>
-
-        {error && <p style={{ color: '#dc2626', marginBottom: '1rem', fontSize: '.875rem' }}>{error}</p>}
-
-        {/* Table */}
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 580 }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                {['ID ↕', 'Image', 'Name', 'Description', 'Price', 'Availability'].map((h, i) => (
-                  <th key={h} style={{ ...thSt, cursor: i === 0 ? 'pointer' : 'default' }}
-                    onClick={i === 0 ? () => setSortOrder(p => p === 'asc' ? 'desc' : 'asc') : undefined}>
-                    {i === 0 ? `ID ${sortOrder === 'asc' ? '↑' : '↓'}` : h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {loading && <tr><td colSpan={6} style={{ ...tdSt, textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>Loading…</td></tr>}
-              {!loading && services.length === 0 && <tr><td colSpan={6} style={{ ...tdSt, textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>No services found.</td></tr>}
-              {!loading && services.length > 0 && visible.length === 0 && <tr><td colSpan={6} style={{ ...tdSt, textAlign: 'center', color: '#94a3b8', padding: '3rem' }}>No results match your filters.</td></tr>}
-              {visible.map((s, i) => renderRow(s, i + 1))}
-            </tbody>
-          </table>
-        </div>
-      </div>
     </div>
   );
+};
+
+/* ─────────────────────────────────────────────
+   Styles
+───────────────────────────────────────────── */
+const styles: Record<string, React.CSSProperties> = {
+  container: {
+    padding: '24px',
+    backgroundColor: '#f8fafc',
+    minHeight: '100vh',
+    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
+  },
+  
+  // Filters
+  filterCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    marginBottom: '24px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+  },
+  filterGrid: {
+    display: 'flex',
+    gap: '20px',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+  },
+  filterItem: {
+    flex: '1',
+    minWidth: '200px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  filterLabel: {
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#475569',
+  },
+  searchWrapper: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  searchIcon: {
+    position: 'absolute',
+    left: '12px',
+    color: '#94a3b8',
+  },
+  searchInput: {
+    width: '100%',
+    padding: '10px 12px 10px 40px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    transition: 'border-color 0.2s',
+  },
+  select: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#fff',
+  },
+  filterBtn: {
+    padding: '10px 24px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
+  clearBtn: {
+    padding: '10px 16px',
+    backgroundColor: '#f8fafc',
+    color: '#64748b',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+
+  // Main Card
+  mainCard: {
+    backgroundColor: '#fff',
+    borderRadius: '16px',
+    padding: '24px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+  },
+  cardHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '24px',
+  },
+  headerTitleGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  cardTitle: {
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#1e293b',
+    margin: 0,
+  },
+  addBtn: {
+    padding: '10px 20px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
+  errorBanner: {
+    padding: '12px 16px',
+    backgroundColor: '#fef2f2',
+    color: '#b91c1c',
+    borderRadius: '8px',
+    marginBottom: '16px',
+    fontSize: '14px',
+    border: '1px solid #fecaca',
+  },
+
+  // Table
+  tableWrapper: {
+    overflowX: 'auto',
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+  },
+  tableHeaderRow: {
+    borderBottom: '1px solid #f1f5f9',
+  },
+  th: {
+    textAlign: 'left',
+    padding: '16px',
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#64748b',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  thContent: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+  },
+  tableRow: {
+    borderBottom: '1px solid #f1f5f9',
+    transition: 'background-color 0.2s',
+  },
+  td: {
+    padding: '16px',
+    fontSize: '14px',
+    color: '#475569',
+  },
+  tdId: {
+    padding: '16px',
+    fontSize: '13px',
+    fontWeight: 700,
+    color: '#94a3b8',
+  },
+  tdName: {
+    padding: '16px',
+    fontSize: '14px',
+    fontWeight: 600,
+    color: '#1e293b',
+  },
+  tdDesc: {
+    padding: '16px',
+    fontSize: '14px',
+    color: '#64748b',
+    maxWidth: '250px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  tdPrice: {
+    padding: '16px',
+    fontSize: '14px',
+    fontWeight: 700,
+    color: '#1e293b',
+  },
+  priceStack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  originalPrice: {
+    color: '#94a3b8',
+    textDecoration: 'line-through',
+    fontSize: '12px',
+    fontWeight: 600,
+  },
+  salePrice: {
+    color: '#dc2626',
+    fontWeight: 800,
+  },
+  imgContainer: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '8px',
+    backgroundColor: '#f1f5f9',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  tableImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+  },
+  statusBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '4px 12px',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 700,
+  },
+  discountBadge: {
+    padding: '4px 10px',
+    backgroundColor: '#fef2f2',
+    color: '#b91c1c',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 700,
+    whiteSpace: 'nowrap',
+  },
+  emptyBadge: {
+    padding: '4px 10px',
+    backgroundColor: '#f8fafc',
+    color: '#94a3b8',
+    borderRadius: '20px',
+    fontSize: '12px',
+    fontWeight: 600,
+    whiteSpace: 'nowrap',
+  },
+  actionBtn: {
+    padding: '6px 14px',
+    backgroundColor: '#eff6ff',
+    color: '#2563eb',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+  loadingCell: {
+    padding: '40px',
+    textAlign: 'center',
+    color: '#94a3b8',
+    fontSize: '14px',
+  },
+
+  // Pagination
+  pagination: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: '20px',
+    marginTop: '20px',
+    borderTop: '1px solid #f1f5f9',
+  },
+  pageNumbers: {
+    display: 'flex',
+    gap: '8px',
+    alignItems: 'center',
+  },
+  pageBtn: {
+    padding: '8px 16px',
+    backgroundColor: '#fff',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    color: '#475569',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+  pageNum: {
+    width: '32px',
+    height: '32px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: '8px',
+    fontSize: '13px',
+    fontWeight: 600,
+    border: '1.5px solid #e2e8f0',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+  },
+
+  // Popover
+  popover: {
+    position: 'absolute',
+    top: 'calc(100% + 8px)',
+    right: 0,
+    width: '280px',
+    backgroundColor: '#fff',
+    borderRadius: '12px',
+    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #e2e8f0',
+    zIndex: 50,
+    padding: '16px',
+    animation: 'fadeIn 0.2s ease-out',
+  },
+  popoverHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: '12px',
+    paddingBottom: '8px',
+    borderBottom: '1px solid #f1f5f9',
+  },
+  popoverTitle: {
+    fontSize: '14px',
+    fontWeight: 700,
+    color: '#1e293b',
+    margin: 0,
+  },
+  popoverBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  popoverFooter: {
+    marginTop: '16px',
+    display: 'flex',
+    justifyContent: 'flex-end',
+  },
+  submitBtnSmall: {
+    padding: '8px 16px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '8px',
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+
+  // Modal
+  modalOverlay: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.4)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1000,
+    padding: '20px',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderRadius: '20px',
+    width: '100%',
+    maxWidth: '550px',
+    maxHeight: '90vh',
+    overflowY: 'auto',
+    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+  },
+  modalHeader: {
+    padding: '24px',
+    borderBottom: '1px solid #f1f5f9',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  modalTitle: {
+    margin: 0,
+    fontSize: '18px',
+    fontWeight: 700,
+    color: '#1e293b',
+  },
+  modalSubtitle: {
+    margin: '4px 0 0',
+    fontSize: '13px',
+    color: '#94a3b8',
+  },
+  closeBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#94a3b8',
+    cursor: 'pointer',
+  },
+  modalBody: {
+    padding: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '20px',
+  },
+  modalGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '20px',
+  },
+  formGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  label: {
+    fontSize: '12px',
+    fontWeight: 700,
+    color: '#64748b',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+  },
+  input: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#f8fafc',
+    transition: 'border-color 0.2s',
+  },
+  textarea: {
+    padding: '12px',
+    borderRadius: '10px',
+    border: '1.5px solid #e2e8f0',
+    fontSize: '14px',
+    outline: 'none',
+    backgroundColor: '#f8fafc',
+    minHeight: '100px',
+    resize: 'vertical',
+  },
+  summaryBox: {
+    padding: '10px 12px',
+    borderRadius: '10px',
+    backgroundColor: '#f8fafc',
+    border: '1.5px solid #e2e8f0',
+    color: '#475569',
+    fontSize: '13px',
+    fontWeight: 700,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  checkboxList: {
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '10px',
+    backgroundColor: '#f8fafc',
+    maxHeight: '240px',
+    overflowY: 'auto',
+    padding: '8px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '6px',
+  },
+  checkboxRow: {
+    display: 'grid',
+    gridTemplateColumns: '24px 1fr auto',
+    alignItems: 'center',
+    gap: '10px',
+    padding: '8px',
+    borderRadius: '8px',
+    backgroundColor: '#fff',
+    color: '#334155',
+    fontSize: '13px',
+    fontWeight: 600,
+  },
+  checkboxText: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  checkboxPrice: {
+    color: '#64748b',
+    fontSize: '12px',
+    fontWeight: 700,
+  },
+  
+  // Drag & Drop
+  dropZone: {
+    border: '2px dashed #e2e8f0',
+    borderRadius: '12px',
+    padding: '24px',
+    textAlign: 'center',
+    cursor: 'pointer',
+    transition: 'all 0.2s',
+    minHeight: '160px',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropZoneContent: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  uploadIconCircle: {
+    width: '40px',
+    height: '40px',
+    borderRadius: '50%',
+    backgroundColor: '#eff6ff',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: '4px',
+  },
+  uploadText: {
+    fontSize: '14px',
+    color: '#64748b',
+    margin: 0,
+  },
+  uploadSubtext: {
+    fontSize: '12px',
+    color: '#94a3b8',
+    margin: 0,
+  },
+  previewWrapper: {
+    position: 'relative',
+    width: '100%',
+    maxHeight: '200px',
+    borderRadius: '8px',
+    overflow: 'hidden',
+  },
+  previewImg: {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+  },
+  previewOverlay: {
+    position: 'absolute',
+    inset: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#fff',
+    fontSize: '13px',
+    fontWeight: 600,
+    gap: '8px',
+    opacity: 0,
+    transition: 'opacity 0.2s',
+  },
+
+  modalFooter: {
+    padding: '24px',
+    borderTop: '1px solid #f1f5f9',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '12px',
+    backgroundColor: '#f8fafc',
+    borderBottomLeftRadius: '20px',
+    borderBottomRightRadius: '20px',
+  },
+  cancelBtn: {
+    padding: '10px 24px',
+    backgroundColor: '#fff',
+    color: '#475569',
+    border: '1.5px solid #e2e8f0',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  submitBtn: {
+    padding: '10px 24px',
+    backgroundColor: '#2563eb',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '10px',
+    fontSize: '14px',
+    fontWeight: 700,
+    cursor: 'pointer',
+    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.2)',
+  },
 };
 
 export default ViewServices;

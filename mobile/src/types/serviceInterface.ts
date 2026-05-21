@@ -3,6 +3,8 @@ export interface Service {
   name: string
   description?: string
   price?: number
+  discount_type?: 'none' | 'percentage' | 'fixed'
+  discount_value?: number
   availability?: boolean
   image_url?: string
   created_at?: string

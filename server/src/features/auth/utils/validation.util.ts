@@ -20,27 +20,26 @@ export const isValidPhoneNumber = (phone: string): boolean => {
 
 export const validationRegisterInput = (data: IRegisterRequest) => {
     const { firstname, lastname, email, password, confirmPassword, phone } = data;
+    const errors: Record<string, string> = {};
 
-    if (!firstname || !lastname || !email || !password || !confirmPassword) {
-      return { valid: false, message: "Please fill in all required fields." };
-    }
-    if (/\s{2,}/.test(firstname) || /\s{2,}/.test(lastname)) {
-      return { valid: false, message: "No space allowed" };
-    }
-    if (password !== confirmPassword) {
-      return { valid: false, message: "Passwords do not match." };
-    }
-    if (!isStrongPassword(password)) {
-      return { valid: false, message: "Password too weak. Minimum 8 characters and 2 numbers required." };
-    }
-    if (!isValidEmail(email)) {
-      return { valid: false, message: "Please enter a valid email address." };
-    }
+    if (!firstname || !firstname.toString().trim()) errors.firstname = 'First name is required.';
+    if (!lastname || !lastname.toString().trim()) errors.lastname = 'Last name is required.';
+    if (!email || !email.toString().trim()) errors.email = 'Email is required.';
+    if (!password) errors.password = 'Password is required.';
+    if (!confirmPassword) errors.confirmPassword = 'Please confirm the password.';
 
-    if (phone && !isValidPhoneNumber(phone)) {
-      return { valid: false, message: "Please enter a valid phone number." };
-    }
-    return { valid: true, message: "Valid input" };
+    if (firstname && /\s{2,}/.test(firstname)) errors.firstname = 'First name contains invalid spacing.';
+    if (lastname && /\s{2,}/.test(lastname)) errors.lastname = 'Last name contains invalid spacing.';
+
+    if (password && confirmPassword && password !== confirmPassword) errors.confirmPassword = 'Passwords do not match.';
+    if (password && !isStrongPassword(password)) errors.password = 'Password too weak. Minimum 8 characters and 2 numbers required.';
+    if (email && !isValidEmail(email)) errors.email = 'Please enter a valid email address.';
+
+    if (phone && !isValidPhoneNumber(phone)) errors.phone = 'Please enter a valid phone number.';
+
+    const valid = Object.keys(errors).length === 0;
+
+    return { valid, message: valid ? 'Valid input' : 'Validation failed', errors };
 };
 
 export const validationUpdateInput = (data: { firstname?: string; lastname?: string; email?: string; password?: string; phone?: string }) => {

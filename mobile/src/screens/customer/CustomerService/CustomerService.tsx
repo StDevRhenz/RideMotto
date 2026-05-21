@@ -18,6 +18,38 @@ import IP_ADDRESS from "../../../api/IpAddress";
 
 const BASE_URL = `${IP_ADDRESS}`;
 
+// ── Utility helpers for discount calculations ──────────────────────────────
+const toNumber = (value: number | string | undefined | null) => {
+  if (value === null || value === undefined || value === '') return 0;
+  const parsed = typeof value === 'number' ? value : parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+const formatPrice = (price: string | number | undefined) => {
+  if (price === undefined || price === null) return '—';
+  const num = typeof price === 'string' ? parseFloat(price) : price;
+  return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+};
+
+const getDiscountedPrice = (item: Pick<Service, 'price' | 'discount_type' | 'discount_value'>) => {
+  const price = toNumber(item.price);
+  const discountValue = toNumber(item.discount_value);
+
+  if (!item.discount_type || item.discount_type === 'none' || discountValue <= 0) return price;
+  if (item.discount_type === 'percentage') return Math.max(0, price - (price * discountValue / 100));
+  return Math.max(0, price - discountValue);
+};
+
+const hasDiscount = (item: Pick<Service, 'discount_type' | 'discount_value'>) => {
+  return Boolean(item.discount_type && item.discount_type !== 'none' && toNumber(item.discount_value) > 0);
+};
+
+const formatDiscountLabel = (item: Pick<Service, 'discount_type' | 'discount_value'>) => {
+  if (!hasDiscount(item)) return null;
+  const value = toNumber(item.discount_value);
+  return item.discount_type === 'percentage' ? `${value}% OFF` : `₱${value.toLocaleString('en-PH')} OFF`;
+};
+
 // ── Per-card component so each can hold its own scale ref ──────────────────
 const ServiceCard = ({
   item,
@@ -25,14 +57,12 @@ const ServiceCard = ({
   isSelectionMode,
   onPress,
   onLongPress,
-  formatPrice,
 }: {
   item: Service;
   isSelected: boolean;
   isSelectionMode: boolean;
   onPress: () => void;
   onLongPress: () => void;
-  formatPrice: (price: string | number | undefined) => string;
 }) => {
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -94,9 +124,19 @@ const ServiceCard = ({
         </View>
 
         <View style={styles.cardFooter}>
-          <Text style={[styles.cardPrice, isSelected && styles.cardPriceSelected]}>
-            {formatPrice(item.price)}
-          </Text>
+          <View>
+            {hasDiscount(item) && (
+              <Text style={styles.cardDiscountPrice}>
+                {formatPrice(getDiscountedPrice(item))}
+              </Text>
+            )}
+            <Text style={[styles.cardPrice, isSelected && styles.cardPriceSelected, hasDiscount(item) && styles.cardOriginalPrice]}>
+              {formatPrice(item.price)}
+            </Text>
+            {hasDiscount(item) && (
+              <Text style={styles.cardDiscountLabel}>{formatDiscountLabel(item)}</Text>
+            )}
+          </View>
           <Text style={styles.cardTap}>
             {isSelectionMode
               ? (isSelected ? 'Tap to deselect' : 'Tap to add')
@@ -129,7 +169,7 @@ const CustomerService = () => {
     const fetchServices = async () => {
       try {
         const res: ISelectServiceResponse = await getServices();
-        setServices(res.services ?? []);
+        setServices(sortServicesByPriority(res.services ?? []));
       } catch (error: any) {
         console.error('Error fetching services:', error.message || error);
         setServices([]);
@@ -145,7 +185,7 @@ const CustomerService = () => {
     setRefreshing(true);
     try {
       const res: ISelectServiceResponse = await getServices();
-      setServices(res.services ?? []);
+      setServices(sortServicesByPriority(res.services ?? []));
       setMechanics(res.mechanics ?? []);
     } catch (error) {
       console.log('Refresh error:', error);
@@ -156,16 +196,16 @@ const CustomerService = () => {
 
   const bookingNext = (service: Service) => {
     if (isSelectionMode) {
-      // In selection mode — tap just toggles
       toggleItem(service);
       return;
     }
-    // Normal mode — tap goes straight to booking
-    navigation.navigate('CustomerBooking', { services: [service] });
+    const payloadService: Service = hasDiscount(service)
+      ? { ...service, price: getDiscountedPrice(service) }
+      : service;
+    navigation.navigate('CustomerBooking', { services: [payloadService] });
   };
 
   const handleLongPress = (service: Service) => {
-    // Long press always enters/toggles selection
     toggleItem(service);
   };
 
@@ -184,19 +224,39 @@ const CustomerService = () => {
 
   const proceedWithSelected = () => {
     if (selectedItems.length === 0) return;
-    navigation.navigate('CustomerBooking', { services: selectedItems });
+    const payload = selectedItems.map(s => (hasDiscount(s) ? { ...s, price: getDiscountedPrice(s) } : s));
+    navigation.navigate('CustomerBooking', { services: payload });
   };
 
   const clearSelection = () => exitSelectMode();
 
-  const formatPrice = (price: string | number | undefined) => {
-    if (price === undefined || price === null) return '—';
-    const num = typeof price === 'string' ? parseFloat(price) : price;
-    return isNaN(num) ? '—' : `₱${num.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+  const sortServicesByPriority = (servicesList: Service[]) => {
+    if (!servicesList || servicesList.length === 0) return [];
+
+    return [...servicesList].sort((a, b) => {
+      if (!a || !b) return 0;
+
+      const aDiscounted = hasDiscount(a);
+      const bDiscounted = hasDiscount(b);
+
+      if (aDiscounted !== bDiscounted) {
+        return aDiscounted ? -1 : 1;
+      }
+
+      const aAvailable = a.availability === true;
+      const bAvailable = b.availability === true;
+
+      if (aAvailable !== bAvailable) {
+        return aAvailable ? -1 : 1;
+      }
+
+      return 0;
+    });
   };
 
   const selectedTotal = selectedItems.reduce((sum, s) => {
-    const p = typeof s.price === 'string' ? parseFloat(s.price) : (s.price ?? 0);
+    const priceToUse = hasDiscount(s) ? getDiscountedPrice(s) : (s.price ?? 0);
+    const p = typeof priceToUse === 'string' ? parseFloat(priceToUse) : priceToUse;
     return sum + (isNaN(p) ? 0 : p);
   }, 0);
 
@@ -239,7 +299,6 @@ const CustomerService = () => {
               isSelectionMode={isSelectionMode}
               onPress={() => bookingNext(item)}
               onLongPress={() => handleLongPress(item)}
-              formatPrice={formatPrice}
             />
           )}
           keyExtractor={(item) => String(item.service_id)}
@@ -448,6 +507,9 @@ const styles = StyleSheet.create({
   },
   cardPrice: { fontSize: 16, fontWeight: '700', color: '#2F398A' },
   cardPriceSelected: { color: '#1a2260' },
+  cardDiscountPrice: { fontSize: 14, fontWeight: '800', color: '#dc2626', marginBottom: 2 },
+  cardOriginalPrice: { fontSize: 13, fontWeight: '600', color: '#999', textDecorationLine: 'line-through' },
+  cardDiscountLabel: { fontSize: 10, fontWeight: '700', color: '#16a34a', marginTop: 2 },
   cardTap: { fontSize: 11, color: '#aaa' },
 
   // ── Bottom Sticky Bar ───────────────────────────────────────
