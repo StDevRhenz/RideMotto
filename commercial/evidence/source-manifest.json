@@ -1,0 +1,222 @@
+{
+  "source": [
+    {
+      "file": "mobile/src/screens/customer/CustomerHome.tsx",
+      "sha256": "bbdb7e124d2ea2eb11d0df19920625a864fddd69cdbb1246dc50c5fdc2194e75"
+    },
+    {
+      "file": "mobile/src/screens/customer/LocateLocation/CustomerLocation.tsx",
+      "sha256": "fd0d3c9eb9800593d70edd24d76326f4c180318f31e36104c796b73a949f51da"
+    },
+    {
+      "file": "mobile/src/screens/customer/LocateLocation/CustomerServiceStatus.tsx",
+      "sha256": "a6f8c4590214e4613fb0e481683608dea0e82e7c49da7890946ff71b26703ed4"
+    },
+    {
+      "file": "mobile/src/screens/customer/CustomerService/CustomerService.tsx",
+      "sha256": "395679bcf75a19690ea45e9f57bce49f426fd8e9c22a327416e7e3f4217dc367"
+    },
+    {
+      "file": "mobile/src/screens/customer/CustomerService/CustomerBooking.tsx",
+      "sha256": "b2fe73ce690a5f1c35d02bda04c7299aac6fd4b26db366b95c1f2a881075cd5b"
+    },
+    {
+      "file": "mobile/src/screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingConfirmation.tsx",
+      "sha256": "ef668b082690e70bf66edcf10d3e45fefbcd6730f79143797e37addbf9525cbd"
+    },
+    {
+      "file": "mobile/src/screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingPayment.tsx",
+      "sha256": "c76043f1f9a3c7e6815bd8bb3ca040ca0d9bde8b555ebe0ed243b0554c33a1de"
+    },
+    {
+      "file": "mobile/src/screens/customer/CustomerService/CustomerBookingProcess/CustomerBookingStatus.tsx",
+      "sha256": "1a666c13f0f1dd1bf32e98214cb9bec66a15195cdc5e8e31ccfb407a74f3639d"
+    },
+    {
+      "file": "mobile/src/screens/customer/CustomerHistory.tsx",
+      "sha256": "93a76c13323c4df2ad2184c5ab00c60faa11a5cce031fd805c6d71f3642f3971"
+    },
+    {
+      "file": "mobile/src/screens/mechanic/MechanicHome.tsx",
+      "sha256": "515f07567bac85da9fb6c65aaa141353faa6a59620f9d2c5d6155b9046fb5d3d"
+    },
+    {
+      "file": "mobile/src/screens/mechanic/MechanicReservation.tsx",
+      "sha256": "f225e4cc9fe944bddcaf754694a2f51897b6f863a7dc0f73961e686501f309ce"
+    },
+    {
+      "file": "mobile/src/screens/mechanic/MechanicHistory.tsx",
+      "sha256": "af2195166de07ae888105d34e65bba54cc1594f066e01aa40ff9bf88354c34f4"
+    },
+    {
+      "file": "admin/src/views/ViewDashboard.tsx",
+      "sha256": "02f4b545b7c50104b813a0c2d8f7e7b9030d4c8d2108a8ee1b80c032a82c1579"
+    },
+    {
+      "file": "admin/src/views/ViewBookings.tsx",
+      "sha256": "d9cfbf44284833936abcab5b38bb7457ddba5db9e27c9be6c232b0d4d41fd3bc"
+    },
+    {
+      "file": "admin/src/views/ViewGPSTracking.tsx",
+      "sha256": "b6eb8e52884e56374127a1ed0e5c171012f956210424dee5f61b164dbd7322a6"
+    },
+    {
+      "file": "admin/src/views/ViewProducts.tsx",
+      "sha256": "69d506af44652f2778371a519d14eb50a3b45ad2b3cfb1761115aa85cd3b5eb4"
+    },
+    {
+      "file": "admin/src/views/ViewServices.tsx",
+      "sha256": "63152a25962be4fe11dbc0b18297d1ee8abbb6300adf22aed323aba9cdc044df"
+    },
+    {
+      "file": "admin/src/views/ViewUsers.tsx",
+      "sha256": "b2903c24312a610f1292a45c0b7603b289d4a00fcb1458d93a0de20e92c16f82"
+    },
+    {
+      "file": "mobile/assets/logo/logo.svg",
+      "sha256": "873f72216deda1b4fcf18ead632c5221f1b8594ea0e08bbfbf5f3d22e0e82a08"
+    },
+    {
+      "file": "mobile/assets/logo/logoRider.svg",
+      "sha256": "ec273af77d486df81ea180bb55712a70060d8be4f1bf939428658f085c834a0c"
+    },
+    {
+      "file": "mobile/assets/logo/icon.png",
+      "sha256": "aee117cdf72bbe27d4430baa666d691474d8c30e6c027e5c997c778861dc0ae2"
+    },
+    {
+      "file": "mobile/assets/icons/Motorcycle Icon.json",
+      "sha256": "77286184d540b3f918e86f8880934e31c16fc392751a095de07e24fc74eddc4d"
+    },
+    {
+      "file": "mobile/assets/icons/splash-icon.png",
+      "sha256": "5f4c0a732b6325bf4071d9124d2ae67e037cb24fcc9c482ef82bea742109a3b8"
+    },
+    {
+      "file": "admin/src/assets/logo.svg",
+      "sha256": "0ddfc29d2f36c7f1ff524ba85d4bbf5f482787708dde9dec55455af32fbe4f33"
+    },
+    {
+      "file": "admin/src/assets/logo2.svg",
+      "sha256": "c0dc09dd6ef31598630863764dd5980b516ef68c67e5a12f9e71c8c299899a3e"
+    }
+  ],
+  "captures": [
+    {
+      "file": "public/captures/admin-appointments.png",
+      "sha256": "6db0f0a7e2eadc7088863c54297c42b4bc33ac85e603ac757fd071638e04c03b"
+    },
+    {
+      "file": "public/captures/admin-dashboard-content.png",
+      "sha256": "7de6b8b00436ff4e8d77d313c5a557bbbec3f0d27acbb3713637863718e2fa49"
+    },
+    {
+      "file": "public/captures/admin-dashboard-detail.png",
+      "sha256": "2c5479e09dae8597f4251af4c34e345a1d4eb16b679924eb62137421c54cab97"
+    },
+    {
+      "file": "public/captures/admin-dashboard.png",
+      "sha256": "58da530af2aa3baae29978d17e01d79cfb86cfe3613ea93fa10519ee40bbeaf1"
+    },
+    {
+      "file": "public/captures/admin-gps.png",
+      "sha256": "c8ffff70d9388ff68f36468d478cb5f38bf0357117dba88cc89604226a1cf114"
+    },
+    {
+      "file": "public/captures/admin-products.png",
+      "sha256": "d0b555b1ac62c7cec86c886b5e8cb0e6927596a5e5d569cc9c067577163918b1"
+    },
+    {
+      "file": "public/captures/admin-services.png",
+      "sha256": "5f762faf97bb14b581c05d44a061e0395ee69aa8e1f3a0d7ef243bf5d1d7360d"
+    },
+    {
+      "file": "public/captures/admin-users.png",
+      "sha256": "155486f5d5cd18dfe2c4e04ee66e07cd3dfb66e7d45025aea34fe0f28ce433cb"
+    },
+    {
+      "file": "public/captures/customer-accepted.png",
+      "sha256": "5582bc339511a90e543b6ddfbbfee0ce6c5889c7254b0f24b0f668e2a4437172"
+    },
+    {
+      "file": "public/captures/customer-arrived.png",
+      "sha256": "d4b2bd22cbee29c1189bd8248984dce118d1fbbdfb3fb2dfbf3baaae62da5714"
+    },
+    {
+      "file": "public/captures/customer-booking.png",
+      "sha256": "45e4bc02febe3f440c2481ae0a41f66b096592c07a73fc4213b0fc2cc084e800"
+    },
+    {
+      "file": "public/captures/customer-calendar.png",
+      "sha256": "071f617c265c1193db67567fd3afb35b26ab7d1d5345712f85f88dfd2291c951"
+    },
+    {
+      "file": "public/captures/customer-completed.png",
+      "sha256": "9eaa612c64503d9d1918e639278777d46f8cb1047332a084d6c7c07494b4e585"
+    },
+    {
+      "file": "public/captures/customer-confirmation.png",
+      "sha256": "18474b766b53e681358bbd6c404dea1eece77adcaa94f628682e0a88601d9f16"
+    },
+    {
+      "file": "public/captures/customer-home.png",
+      "sha256": "bbe463ead3fb3302cfddeb5f72fa4371f3c12d27edfbe5ba72b036e3821f096c"
+    },
+    {
+      "file": "public/captures/customer-location.png",
+      "sha256": "ebc93e0e2a4622a5a76e811721bf8d5b36d8f7b5732ef6762ae8547571529429"
+    },
+    {
+      "file": "public/captures/customer-mechanics.png",
+      "sha256": "42fc378a1ff2c62b075af4432e9c03324a6c5cfe04a8ff3f0669d1f89a9b3148"
+    },
+    {
+      "file": "public/captures/customer-pending.png",
+      "sha256": "9fb3f351254c8e3415ba8750289819b89bc32bf9d03e2d6da4e80c12deee6bf0"
+    },
+    {
+      "file": "public/captures/customer-request-filled.png",
+      "sha256": "65edad73978913b8bce88fea71f5f7d7ba370761c1da84ed6bc34d4769bea451"
+    },
+    {
+      "file": "public/captures/customer-request.png",
+      "sha256": "a59ba1af1c81d77188c068a39fdf723abdca7a355bae257e7c517d1dbcf26675"
+    },
+    {
+      "file": "public/captures/customer-search.png",
+      "sha256": "430ae133fd3c0ee506ffde1904da9c5750308837e933350a8e35f33eea51df3c"
+    },
+    {
+      "file": "public/captures/customer-services.png",
+      "sha256": "b6683985ccfd35794d53c477f29ce01734fb0a032e0da84e68c5cf7bd10d947a"
+    },
+    {
+      "file": "public/captures/customer-slots.png",
+      "sha256": "359270869d9df44fd2700e87f1c126144a98ecc92557eac59a7842d94b373f45"
+    },
+    {
+      "file": "public/captures/mechanic-accepted.png",
+      "sha256": "a172a34a00d0c5f005333ce88b67150ba1dcd513a576f949161edd809754f2a2"
+    },
+    {
+      "file": "public/captures/mechanic-appointments.png",
+      "sha256": "20a086145c90d43bbb58baf0f6ad16721954fc1f3db0b2cca3714eeeafca1c52"
+    },
+    {
+      "file": "public/captures/mechanic-arrived.png",
+      "sha256": "729ce2b61671ef9384e1d9cebcde6486e5b0ec5ea0720f1af515b64e1cd0cd12"
+    },
+    {
+      "file": "public/captures/mechanic-home.png",
+      "sha256": "403eb263438e9c6f651b8203fd65b7c7a4724cc9b03c234249907aa456571617"
+    },
+    {
+      "file": "public/captures/mechanic-request.png",
+      "sha256": "29f3960c441b082f7082b09b6c53850ababab085c34c695828c1684cc2a47af1"
+    },
+    {
+      "file": "public/captures/mobile-request.mp4",
+      "sha256": "28de56e905418b7bf9370b0f7369d5fabb95a81fe5c942440ab524de101d4d78"
+    }
+  ]
+}

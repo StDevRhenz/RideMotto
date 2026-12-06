@@ -1,0 +1,2615 @@
+{
+  "fullVideoRender": false,
+  "variants": {
+    "commercial": {
+      "id": "RideMottoCommercial",
+      "durationFrames": 3600,
+      "fps": 60,
+      "width": 1920,
+      "height": 1080,
+      "boundariesChecked": 8,
+      "frames": [
+        {
+          "frame": 60,
+          "scene": "problem",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 60
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0060.png"
+        },
+        {
+          "frame": 239,
+          "scene": "problem",
+          "localFrame": 239,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 239
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0239.png"
+        },
+        {
+          "frame": 240,
+          "scene": "meet",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 240
+            },
+            {
+              "scene": "meet",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0240.png"
+        },
+        {
+          "frame": 255,
+          "scene": "meet",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 255
+            },
+            {
+              "scene": "meet",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0255.png"
+        },
+        {
+          "frame": 270,
+          "scene": "meet",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0270.png"
+        },
+        {
+          "frame": 508,
+          "scene": "meet",
+          "localFrame": 268,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 268
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0508.png"
+        },
+        {
+          "frame": 510,
+          "scene": "meet",
+          "localFrame": 270,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 270
+            }
+          ],
+          "events": [
+            "home-location"
+          ],
+          "screenshot": "commercial-0510.png"
+        },
+        {
+          "frame": 526,
+          "scene": "meet",
+          "localFrame": 286,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 286
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0526.png"
+        },
+        {
+          "frame": 539,
+          "scene": "meet",
+          "localFrame": 299,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 299
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0539.png"
+        },
+        {
+          "frame": 540,
+          "scene": "request",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 300
+            },
+            {
+              "scene": "request",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0540.png"
+        },
+        {
+          "frame": 555,
+          "scene": "request",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 315
+            },
+            {
+              "scene": "request",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0555.png"
+        },
+        {
+          "frame": 570,
+          "scene": "request",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0570.png"
+        },
+        {
+          "frame": 598,
+          "scene": "request",
+          "localFrame": 58,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 58
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0598.png"
+        },
+        {
+          "frame": 600,
+          "scene": "request",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 60
+            }
+          ],
+          "events": [
+            "pin-location"
+          ],
+          "screenshot": "commercial-0600.png"
+        },
+        {
+          "frame": 616,
+          "scene": "request",
+          "localFrame": 76,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 76
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0616.png"
+        },
+        {
+          "frame": 718,
+          "scene": "request",
+          "localFrame": 178,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 178
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0718.png"
+        },
+        {
+          "frame": 720,
+          "scene": "request",
+          "localFrame": 180,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 180
+            }
+          ],
+          "events": [
+            "vehicle-type"
+          ],
+          "screenshot": "commercial-0720.png"
+        },
+        {
+          "frame": 736,
+          "scene": "request",
+          "localFrame": 196,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 196
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0736.png"
+        },
+        {
+          "frame": 742,
+          "scene": "request",
+          "localFrame": 202,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 202
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0742.png"
+        },
+        {
+          "frame": 744,
+          "scene": "request",
+          "localFrame": 204,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 204
+            }
+          ],
+          "events": [
+            "problem-dropdown"
+          ],
+          "screenshot": "commercial-0744.png"
+        },
+        {
+          "frame": 754,
+          "scene": "request",
+          "localFrame": 214,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 214
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0754.png"
+        },
+        {
+          "frame": 756,
+          "scene": "request",
+          "localFrame": 216,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 216
+            }
+          ],
+          "events": [
+            "problem-flat-tire"
+          ],
+          "screenshot": "commercial-0756.png"
+        },
+        {
+          "frame": 760,
+          "scene": "request",
+          "localFrame": 220,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 220
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0760.png"
+        },
+        {
+          "frame": 772,
+          "scene": "request",
+          "localFrame": 232,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 232
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0772.png"
+        },
+        {
+          "frame": 868,
+          "scene": "request",
+          "localFrame": 328,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 328
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0868.png"
+        },
+        {
+          "frame": 870,
+          "scene": "request",
+          "localFrame": 330,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 330
+            }
+          ],
+          "events": [
+            "confirm-request"
+          ],
+          "screenshot": "commercial-0870.png"
+        },
+        {
+          "frame": 886,
+          "scene": "request",
+          "localFrame": 346,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 346
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-0886.png"
+        },
+        {
+          "frame": 1019,
+          "scene": "request",
+          "localFrame": 479,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 479
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1019.png"
+        },
+        {
+          "frame": 1020,
+          "scene": "help",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 480
+            },
+            {
+              "scene": "help",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1020.png"
+        },
+        {
+          "frame": 1035,
+          "scene": "help",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 495
+            },
+            {
+              "scene": "help",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1035.png"
+        },
+        {
+          "frame": 1050,
+          "scene": "help",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1050.png"
+        },
+        {
+          "frame": 1138,
+          "scene": "help",
+          "localFrame": 118,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 118
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1138.png"
+        },
+        {
+          "frame": 1140,
+          "scene": "help",
+          "localFrame": 120,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 120
+            }
+          ],
+          "events": [
+            "accept-job"
+          ],
+          "screenshot": "commercial-1140.png"
+        },
+        {
+          "frame": 1156,
+          "scene": "help",
+          "localFrame": 136,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 136
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1156.png"
+        },
+        {
+          "frame": 1268,
+          "scene": "help",
+          "localFrame": 248,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 248
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1268.png"
+        },
+        {
+          "frame": 1270,
+          "scene": "help",
+          "localFrame": 250,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 250
+            }
+          ],
+          "events": [
+            "mark-arrived"
+          ],
+          "screenshot": "commercial-1270.png"
+        },
+        {
+          "frame": 1286,
+          "scene": "help",
+          "localFrame": 266,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 266
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1286.png"
+        },
+        {
+          "frame": 1392,
+          "scene": "help",
+          "localFrame": 372,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 372
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1392.png"
+        },
+        {
+          "frame": 1394,
+          "scene": "help",
+          "localFrame": 374,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 374
+            }
+          ],
+          "events": [
+            "service-completed"
+          ],
+          "screenshot": "commercial-1394.png"
+        },
+        {
+          "frame": 1410,
+          "scene": "help",
+          "localFrame": 390,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 390
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1410.png"
+        },
+        {
+          "frame": 1499,
+          "scene": "help",
+          "localFrame": 479,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 479
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1499.png"
+        },
+        {
+          "frame": 1500,
+          "scene": "booking",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 480
+            },
+            {
+              "scene": "booking",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1500.png"
+        },
+        {
+          "frame": 1515,
+          "scene": "booking",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 495
+            },
+            {
+              "scene": "booking",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1515.png"
+        },
+        {
+          "frame": 1530,
+          "scene": "booking",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1530.png"
+        },
+        {
+          "frame": 1633,
+          "scene": "booking",
+          "localFrame": 133,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 133
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1633.png"
+        },
+        {
+          "frame": 1635,
+          "scene": "booking",
+          "localFrame": 135,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 135
+            }
+          ],
+          "events": [
+            "booking-step-1"
+          ],
+          "screenshot": "commercial-1635.png"
+        },
+        {
+          "frame": 1651,
+          "scene": "booking",
+          "localFrame": 151,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 151
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1651.png"
+        },
+        {
+          "frame": 1768,
+          "scene": "booking",
+          "localFrame": 268,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 268
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1768.png"
+        },
+        {
+          "frame": 1770,
+          "scene": "booking",
+          "localFrame": 270,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 270
+            }
+          ],
+          "events": [
+            "booking-step-2"
+          ],
+          "screenshot": "commercial-1770.png"
+        },
+        {
+          "frame": 1786,
+          "scene": "booking",
+          "localFrame": 286,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 286
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1786.png"
+        },
+        {
+          "frame": 1903,
+          "scene": "booking",
+          "localFrame": 403,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 403
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1903.png"
+        },
+        {
+          "frame": 1905,
+          "scene": "booking",
+          "localFrame": 405,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 405
+            }
+          ],
+          "events": [
+            "booking-step-3"
+          ],
+          "screenshot": "commercial-1905.png"
+        },
+        {
+          "frame": 1921,
+          "scene": "booking",
+          "localFrame": 421,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 421
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-1921.png"
+        },
+        {
+          "frame": 2039,
+          "scene": "booking",
+          "localFrame": 539,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 539
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2039.png"
+        },
+        {
+          "frame": 2040,
+          "scene": "dashboard",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 540
+            },
+            {
+              "scene": "dashboard",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2040.png"
+        },
+        {
+          "frame": 2055,
+          "scene": "dashboard",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 555
+            },
+            {
+              "scene": "dashboard",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2055.png"
+        },
+        {
+          "frame": 2070,
+          "scene": "dashboard",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2070.png"
+        },
+        {
+          "frame": 2519,
+          "scene": "dashboard",
+          "localFrame": 479,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 479
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2519.png"
+        },
+        {
+          "frame": 2520,
+          "scene": "control",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 480
+            },
+            {
+              "scene": "control",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2520.png"
+        },
+        {
+          "frame": 2535,
+          "scene": "control",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 495
+            },
+            {
+              "scene": "control",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2535.png"
+        },
+        {
+          "frame": 2548,
+          "scene": "control",
+          "localFrame": 28,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 508
+            },
+            {
+              "scene": "control",
+              "frame": 28
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2548.png"
+        },
+        {
+          "frame": 2550,
+          "scene": "control",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 30
+            }
+          ],
+          "events": [
+            "navigate-gps"
+          ],
+          "screenshot": "commercial-2550.png"
+        },
+        {
+          "frame": 2566,
+          "scene": "control",
+          "localFrame": 46,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 46
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2566.png"
+        },
+        {
+          "frame": 2668,
+          "scene": "control",
+          "localFrame": 148,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 148
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2668.png"
+        },
+        {
+          "frame": 2670,
+          "scene": "control",
+          "localFrame": 150,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 150
+            }
+          ],
+          "events": [
+            "navigate-appointments"
+          ],
+          "screenshot": "commercial-2670.png"
+        },
+        {
+          "frame": 2686,
+          "scene": "control",
+          "localFrame": 166,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 166
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2686.png"
+        },
+        {
+          "frame": 2788,
+          "scene": "control",
+          "localFrame": 268,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 268
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2788.png"
+        },
+        {
+          "frame": 2790,
+          "scene": "control",
+          "localFrame": 270,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 270
+            }
+          ],
+          "events": [
+            "navigate-inventory"
+          ],
+          "screenshot": "commercial-2790.png"
+        },
+        {
+          "frame": 2806,
+          "scene": "control",
+          "localFrame": 286,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 286
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2806.png"
+        },
+        {
+          "frame": 2908,
+          "scene": "control",
+          "localFrame": 388,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 388
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2908.png"
+        },
+        {
+          "frame": 2910,
+          "scene": "control",
+          "localFrame": 390,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 390
+            }
+          ],
+          "events": [
+            "navigate-services"
+          ],
+          "screenshot": "commercial-2910.png"
+        },
+        {
+          "frame": 2926,
+          "scene": "control",
+          "localFrame": 406,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 406
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2926.png"
+        },
+        {
+          "frame": 2999,
+          "scene": "control",
+          "localFrame": 479,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 479
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-2999.png"
+        },
+        {
+          "frame": 3000,
+          "scene": "ecosystem",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 480
+            },
+            {
+              "scene": "ecosystem",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3000.png"
+        },
+        {
+          "frame": 3015,
+          "scene": "ecosystem",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "control",
+              "frame": 495
+            },
+            {
+              "scene": "ecosystem",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3015.png"
+        },
+        {
+          "frame": 3030,
+          "scene": "ecosystem",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3030.png"
+        },
+        {
+          "frame": 3359,
+          "scene": "ecosystem",
+          "localFrame": 359,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 359
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3359.png"
+        },
+        {
+          "frame": 3360,
+          "scene": "close",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 360
+            },
+            {
+              "scene": "close",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3360.png"
+        },
+        {
+          "frame": 3375,
+          "scene": "close",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 375
+            },
+            {
+              "scene": "close",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3375.png"
+        },
+        {
+          "frame": 3390,
+          "scene": "close",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "close",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3390.png"
+        },
+        {
+          "frame": 3570,
+          "scene": "close",
+          "localFrame": 210,
+          "mountedScenes": [
+            {
+              "scene": "close",
+              "frame": 210
+            }
+          ],
+          "events": [],
+          "screenshot": "commercial-3570.png"
+        }
+      ],
+      "playback": [
+        {
+          "scene": "problem",
+          "frame": 65
+        }
+      ]
+    },
+    "mobile": {
+      "id": "RideMottoMobile",
+      "durationFrames": 1800,
+      "fps": 60,
+      "width": 1920,
+      "height": 1080,
+      "boundariesChecked": 6,
+      "frames": [
+        {
+          "frame": 60,
+          "scene": "problem",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 60
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0060.png"
+        },
+        {
+          "frame": 179,
+          "scene": "problem",
+          "localFrame": 179,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 179
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0179.png"
+        },
+        {
+          "frame": 180,
+          "scene": "meet",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 180
+            },
+            {
+              "scene": "meet",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0180.png"
+        },
+        {
+          "frame": 195,
+          "scene": "meet",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "problem",
+              "frame": 195
+            },
+            {
+              "scene": "meet",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0195.png"
+        },
+        {
+          "frame": 210,
+          "scene": "meet",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0210.png"
+        },
+        {
+          "frame": 328,
+          "scene": "meet",
+          "localFrame": 148,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 148
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0328.png"
+        },
+        {
+          "frame": 330,
+          "scene": "meet",
+          "localFrame": 150,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 150
+            }
+          ],
+          "events": [
+            "home-location"
+          ],
+          "screenshot": "mobile-0330.png"
+        },
+        {
+          "frame": 346,
+          "scene": "meet",
+          "localFrame": 166,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 166
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0346.png"
+        },
+        {
+          "frame": 359,
+          "scene": "meet",
+          "localFrame": 179,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 179
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0359.png"
+        },
+        {
+          "frame": 360,
+          "scene": "request",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 180
+            },
+            {
+              "scene": "request",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0360.png"
+        },
+        {
+          "frame": 375,
+          "scene": "request",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 195
+            },
+            {
+              "scene": "request",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0375.png"
+        },
+        {
+          "frame": 388,
+          "scene": "request",
+          "localFrame": 28,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 208
+            },
+            {
+              "scene": "request",
+              "frame": 28
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0388.png"
+        },
+        {
+          "frame": 390,
+          "scene": "request",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 30
+            }
+          ],
+          "events": [
+            "pin-location"
+          ],
+          "screenshot": "mobile-0390.png"
+        },
+        {
+          "frame": 406,
+          "scene": "request",
+          "localFrame": 46,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 46
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0406.png"
+        },
+        {
+          "frame": 448,
+          "scene": "request",
+          "localFrame": 88,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 88
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0448.png"
+        },
+        {
+          "frame": 450,
+          "scene": "request",
+          "localFrame": 90,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 90
+            }
+          ],
+          "events": [
+            "vehicle-type"
+          ],
+          "screenshot": "mobile-0450.png"
+        },
+        {
+          "frame": 460,
+          "scene": "request",
+          "localFrame": 100,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 100
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0460.png"
+        },
+        {
+          "frame": 462,
+          "scene": "request",
+          "localFrame": 102,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 102
+            }
+          ],
+          "events": [
+            "problem-dropdown"
+          ],
+          "screenshot": "mobile-0462.png"
+        },
+        {
+          "frame": 466,
+          "scene": "request",
+          "localFrame": 106,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 106
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0466.png"
+        },
+        {
+          "frame": 468,
+          "scene": "request",
+          "localFrame": 108,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 108
+            }
+          ],
+          "events": [
+            "problem-flat-tire"
+          ],
+          "screenshot": "mobile-0468.png"
+        },
+        {
+          "frame": 478,
+          "scene": "request",
+          "localFrame": 118,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 118
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0478.png"
+        },
+        {
+          "frame": 484,
+          "scene": "request",
+          "localFrame": 124,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 124
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0484.png"
+        },
+        {
+          "frame": 523,
+          "scene": "request",
+          "localFrame": 163,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 163
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0523.png"
+        },
+        {
+          "frame": 525,
+          "scene": "request",
+          "localFrame": 165,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 165
+            }
+          ],
+          "events": [
+            "confirm-request"
+          ],
+          "screenshot": "mobile-0525.png"
+        },
+        {
+          "frame": 541,
+          "scene": "request",
+          "localFrame": 181,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 181
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0541.png"
+        },
+        {
+          "frame": 599,
+          "scene": "request",
+          "localFrame": 239,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 239
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0599.png"
+        },
+        {
+          "frame": 600,
+          "scene": "help",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 240
+            },
+            {
+              "scene": "help",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0600.png"
+        },
+        {
+          "frame": 615,
+          "scene": "help",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "request",
+              "frame": 255
+            },
+            {
+              "scene": "help",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0615.png"
+        },
+        {
+          "frame": 630,
+          "scene": "help",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0630.png"
+        },
+        {
+          "frame": 673,
+          "scene": "help",
+          "localFrame": 73,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 73
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0673.png"
+        },
+        {
+          "frame": 675,
+          "scene": "help",
+          "localFrame": 75,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 75
+            }
+          ],
+          "events": [
+            "accept-job"
+          ],
+          "screenshot": "mobile-0675.png"
+        },
+        {
+          "frame": 691,
+          "scene": "help",
+          "localFrame": 91,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 91
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0691.png"
+        },
+        {
+          "frame": 754,
+          "scene": "help",
+          "localFrame": 154,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 154
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0754.png"
+        },
+        {
+          "frame": 756,
+          "scene": "help",
+          "localFrame": 156,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 156
+            }
+          ],
+          "events": [
+            "mark-arrived"
+          ],
+          "screenshot": "mobile-0756.png"
+        },
+        {
+          "frame": 772,
+          "scene": "help",
+          "localFrame": 172,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 172
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0772.png"
+        },
+        {
+          "frame": 832,
+          "scene": "help",
+          "localFrame": 232,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 232
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0832.png"
+        },
+        {
+          "frame": 834,
+          "scene": "help",
+          "localFrame": 234,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 234
+            }
+          ],
+          "events": [
+            "service-completed"
+          ],
+          "screenshot": "mobile-0834.png"
+        },
+        {
+          "frame": 850,
+          "scene": "help",
+          "localFrame": 250,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 250
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0850.png"
+        },
+        {
+          "frame": 899,
+          "scene": "help",
+          "localFrame": 299,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 299
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0899.png"
+        },
+        {
+          "frame": 900,
+          "scene": "booking",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 300
+            },
+            {
+              "scene": "booking",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0900.png"
+        },
+        {
+          "frame": 915,
+          "scene": "booking",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "help",
+              "frame": 315
+            },
+            {
+              "scene": "booking",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0915.png"
+        },
+        {
+          "frame": 930,
+          "scene": "booking",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0930.png"
+        },
+        {
+          "frame": 973,
+          "scene": "booking",
+          "localFrame": 73,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 73
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0973.png"
+        },
+        {
+          "frame": 975,
+          "scene": "booking",
+          "localFrame": 75,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 75
+            }
+          ],
+          "events": [
+            "booking-step-1"
+          ],
+          "screenshot": "mobile-0975.png"
+        },
+        {
+          "frame": 991,
+          "scene": "booking",
+          "localFrame": 91,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 91
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-0991.png"
+        },
+        {
+          "frame": 1048,
+          "scene": "booking",
+          "localFrame": 148,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 148
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1048.png"
+        },
+        {
+          "frame": 1050,
+          "scene": "booking",
+          "localFrame": 150,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 150
+            }
+          ],
+          "events": [
+            "booking-step-2"
+          ],
+          "screenshot": "mobile-1050.png"
+        },
+        {
+          "frame": 1066,
+          "scene": "booking",
+          "localFrame": 166,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 166
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1066.png"
+        },
+        {
+          "frame": 1123,
+          "scene": "booking",
+          "localFrame": 223,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 223
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1123.png"
+        },
+        {
+          "frame": 1125,
+          "scene": "booking",
+          "localFrame": 225,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 225
+            }
+          ],
+          "events": [
+            "booking-step-3"
+          ],
+          "screenshot": "mobile-1125.png"
+        },
+        {
+          "frame": 1141,
+          "scene": "booking",
+          "localFrame": 241,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 241
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1141.png"
+        },
+        {
+          "frame": 1199,
+          "scene": "booking",
+          "localFrame": 299,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 299
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1199.png"
+        },
+        {
+          "frame": 1200,
+          "scene": "ecosystem",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 300
+            },
+            {
+              "scene": "ecosystem",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1200.png"
+        },
+        {
+          "frame": 1215,
+          "scene": "ecosystem",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "booking",
+              "frame": 315
+            },
+            {
+              "scene": "ecosystem",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1215.png"
+        },
+        {
+          "frame": 1230,
+          "scene": "ecosystem",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1230.png"
+        },
+        {
+          "frame": 1559,
+          "scene": "ecosystem",
+          "localFrame": 359,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 359
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1559.png"
+        },
+        {
+          "frame": 1560,
+          "scene": "close",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 360
+            },
+            {
+              "scene": "close",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1560.png"
+        },
+        {
+          "frame": 1575,
+          "scene": "close",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "ecosystem",
+              "frame": 375
+            },
+            {
+              "scene": "close",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1575.png"
+        },
+        {
+          "frame": 1590,
+          "scene": "close",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "close",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1590.png"
+        },
+        {
+          "frame": 1770,
+          "scene": "close",
+          "localFrame": 210,
+          "mountedScenes": [
+            {
+              "scene": "close",
+              "frame": 210
+            }
+          ],
+          "events": [],
+          "screenshot": "mobile-1770.png"
+        }
+      ],
+      "playback": [
+        {
+          "scene": "problem",
+          "frame": 66
+        }
+      ]
+    },
+    "admin": {
+      "id": "RideMottoAdmin",
+      "durationFrames": 1800,
+      "fps": 60,
+      "width": 1920,
+      "height": 1080,
+      "boundariesChecked": 6,
+      "frames": [
+        {
+          "frame": 60,
+          "scene": "meet",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 60
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0060.png"
+        },
+        {
+          "frame": 179,
+          "scene": "meet",
+          "localFrame": 179,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 179
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0179.png"
+        },
+        {
+          "frame": 180,
+          "scene": "dashboard",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 180
+            },
+            {
+              "scene": "dashboard",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0180.png"
+        },
+        {
+          "frame": 195,
+          "scene": "dashboard",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "meet",
+              "frame": 195
+            },
+            {
+              "scene": "dashboard",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0195.png"
+        },
+        {
+          "frame": 210,
+          "scene": "dashboard",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0210.png"
+        },
+        {
+          "frame": 539,
+          "scene": "dashboard",
+          "localFrame": 359,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 359
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0539.png"
+        },
+        {
+          "frame": 540,
+          "scene": "gps",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 360
+            },
+            {
+              "scene": "gps",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0540.png"
+        },
+        {
+          "frame": 555,
+          "scene": "gps",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "dashboard",
+              "frame": 375
+            },
+            {
+              "scene": "gps",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0555.png"
+        },
+        {
+          "frame": 570,
+          "scene": "gps",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0570.png"
+        },
+        {
+          "frame": 598,
+          "scene": "gps",
+          "localFrame": 58,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 58
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0598.png"
+        },
+        {
+          "frame": 600,
+          "scene": "gps",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 60
+            }
+          ],
+          "events": [
+            "navigate-gps"
+          ],
+          "screenshot": "admin-0600.png"
+        },
+        {
+          "frame": 616,
+          "scene": "gps",
+          "localFrame": 76,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 76
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0616.png"
+        },
+        {
+          "frame": 839,
+          "scene": "gps",
+          "localFrame": 299,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 299
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0839.png"
+        },
+        {
+          "frame": 840,
+          "scene": "appointments",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 300
+            },
+            {
+              "scene": "appointments",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0840.png"
+        },
+        {
+          "frame": 855,
+          "scene": "appointments",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "gps",
+              "frame": 315
+            },
+            {
+              "scene": "appointments",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0855.png"
+        },
+        {
+          "frame": 870,
+          "scene": "appointments",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0870.png"
+        },
+        {
+          "frame": 898,
+          "scene": "appointments",
+          "localFrame": 58,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 58
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0898.png"
+        },
+        {
+          "frame": 900,
+          "scene": "appointments",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 60
+            }
+          ],
+          "events": [
+            "navigate-appointments"
+          ],
+          "screenshot": "admin-0900.png"
+        },
+        {
+          "frame": 916,
+          "scene": "appointments",
+          "localFrame": 76,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 76
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-0916.png"
+        },
+        {
+          "frame": 1139,
+          "scene": "appointments",
+          "localFrame": 299,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 299
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1139.png"
+        },
+        {
+          "frame": 1140,
+          "scene": "inventory",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 300
+            },
+            {
+              "scene": "inventory",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1140.png"
+        },
+        {
+          "frame": 1155,
+          "scene": "inventory",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "appointments",
+              "frame": 315
+            },
+            {
+              "scene": "inventory",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1155.png"
+        },
+        {
+          "frame": 1170,
+          "scene": "inventory",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1170.png"
+        },
+        {
+          "frame": 1198,
+          "scene": "inventory",
+          "localFrame": 58,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 58
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1198.png"
+        },
+        {
+          "frame": 1200,
+          "scene": "inventory",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 60
+            }
+          ],
+          "events": [
+            "navigate-inventory"
+          ],
+          "screenshot": "admin-1200.png"
+        },
+        {
+          "frame": 1216,
+          "scene": "inventory",
+          "localFrame": 76,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 76
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1216.png"
+        },
+        {
+          "frame": 1379,
+          "scene": "inventory",
+          "localFrame": 239,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 239
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1379.png"
+        },
+        {
+          "frame": 1380,
+          "scene": "services",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 240
+            },
+            {
+              "scene": "services",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1380.png"
+        },
+        {
+          "frame": 1395,
+          "scene": "services",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "inventory",
+              "frame": 255
+            },
+            {
+              "scene": "services",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1395.png"
+        },
+        {
+          "frame": 1410,
+          "scene": "services",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1410.png"
+        },
+        {
+          "frame": 1438,
+          "scene": "services",
+          "localFrame": 58,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 58
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1438.png"
+        },
+        {
+          "frame": 1440,
+          "scene": "services",
+          "localFrame": 60,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 60
+            }
+          ],
+          "events": [
+            "navigate-services"
+          ],
+          "screenshot": "admin-1440.png"
+        },
+        {
+          "frame": 1456,
+          "scene": "services",
+          "localFrame": 76,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 76
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1456.png"
+        },
+        {
+          "frame": 1619,
+          "scene": "services",
+          "localFrame": 239,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 239
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1619.png"
+        },
+        {
+          "frame": 1620,
+          "scene": "close",
+          "localFrame": 0,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 240
+            },
+            {
+              "scene": "close",
+              "frame": 0
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1620.png"
+        },
+        {
+          "frame": 1635,
+          "scene": "close",
+          "localFrame": 15,
+          "mountedScenes": [
+            {
+              "scene": "services",
+              "frame": 255
+            },
+            {
+              "scene": "close",
+              "frame": 15
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1635.png"
+        },
+        {
+          "frame": 1650,
+          "scene": "close",
+          "localFrame": 30,
+          "mountedScenes": [
+            {
+              "scene": "close",
+              "frame": 30
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1650.png"
+        },
+        {
+          "frame": 1770,
+          "scene": "close",
+          "localFrame": 150,
+          "mountedScenes": [
+            {
+              "scene": "close",
+              "frame": 150
+            }
+          ],
+          "events": [],
+          "screenshot": "admin-1770.png"
+        }
+      ],
+      "playback": [
+        {
+          "scene": "meet",
+          "frame": 66
+        }
+      ]
+    }
+  },
+  "errors": [],
+  "missingAssets": [],
+  "protectedAssets": "SHA-256 unchanged: soundtrack, audio metadata, official SVGs, screenshots, existing MP4s"
+}

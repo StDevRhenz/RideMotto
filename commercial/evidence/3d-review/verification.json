@@ -1,0 +1,1075 @@
+{
+  "preserved": [
+    {
+      "id": "RideMottoMobile",
+      "frame": 195,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoMobile",
+      "frame": 270,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoMobile",
+      "frame": 390,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoMobile",
+      "frame": 690,
+      "matches": false,
+      "changedPixels": 125,
+      "changedPixelPercent": 0.013404653237706324,
+      "meanChannelDifference": [
+        0.00016729007240657494,
+        0.00017908616725575649,
+        0.00016729007240657494
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoMobile",
+      "frame": 975,
+      "matches": false,
+      "changedPixels": 181,
+      "changedPixelPercent": 0.019409937888198756,
+      "meanChannelDifference": [
+        0.00035281047321643046,
+        0.0003431591228852819,
+        0.00035388284547544695
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoMobile",
+      "frame": 1320,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoMobile",
+      "frame": 1690,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 90,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 195,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 300,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 660,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 900,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 1230,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 1470,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    },
+    {
+      "id": "RideMottoAdmin",
+      "frame": 1730,
+      "matches": true,
+      "changedPixels": 0,
+      "changedPixelPercent": 0.0,
+      "meanChannelDifference": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "legacyPathPreserved": true
+    }
+  ],
+  "checked": [
+    {
+      "frame": 270,
+      "scene": "meet",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 6.94903px, 24px) rotateX(2.1637deg) rotateY(-3.35316deg) rotateZ(-3.5deg) scale(0.997574)",
+          "width": 396,
+          "height": 832
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 330,
+      "scene": "meet",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0.328427px, -4.26684px, 44px) rotateX(2.08285deg) rotateY(-3.99992deg) rotateZ(-3.5deg) scale(1)",
+          "width": 396,
+          "height": 832
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 390,
+      "scene": "meet",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(-7.82843px, -4.26777px, 64px) rotateX(1.51716deg) rotateY(-4deg) rotateZ(-3.5deg) scale(1)",
+          "width": 396,
+          "height": 832
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 510,
+      "scene": "meet",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 396,
+          "height": 832
+        }
+      ],
+      "interactions": [
+        "home-location"
+      ]
+    },
+    {
+      "frame": 539,
+      "scene": "meet",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0.95703125,
+          "transform": "perspective(2400px) translate3d(0.000559993px, -0.000340951px, 0.00336111px) rotateX(0.000308083deg) rotateY(-0.000560185deg) rotateZ(-0.214835deg) scale(1)",
+          "width": 396,
+          "height": 832
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 540,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0px, 190px, 0px) rotateX(2deg) rotateY(16deg) rotateZ(-7deg) scale(0.94)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(2deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 396,
+          "height": 832
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 570,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0.15625,
+          "transform": "perspective(2400px) translate3d(2.38649px, 5.86324px, 20.25px) rotateX(1.82562deg) rotateY(-2.82923deg) rotateZ(-4.41123deg) scale(0.997953)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 0.15625,
+          "transform": "perspective(2400px) translate3d(2.38649px, -0.617822px, 20.25px) rotateX(1.82562deg) rotateY(-3.375deg) rotateZ(1.89053deg) scale(1)",
+          "width": 406,
+          "height": 852
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 600,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 406,
+          "height": 852
+        }
+      ],
+      "interactions": [
+        "pin-location"
+      ]
+    },
+    {
+      "frame": 720,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 406,
+          "height": 852
+        }
+      ],
+      "interactions": [
+        "vehicle-type"
+      ]
+    },
+    {
+      "frame": 744,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 406,
+          "height": 852
+        }
+      ],
+      "interactions": [
+        "problem-dropdown"
+      ]
+    },
+    {
+      "frame": 756,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 406,
+          "height": 852
+        }
+      ],
+      "interactions": [
+        "problem-flat-tire"
+      ]
+    },
+    {
+      "frame": 870,
+      "scene": "request",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 355,
+          "height": 742
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 406,
+          "height": 852
+        }
+      ],
+      "interactions": [
+        "confirm-request"
+      ]
+    },
+    {
+      "frame": 1050,
+      "scene": "help",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 6.94903px, 24px) rotateX(2.1637deg) rotateY(4.64684deg) rotateZ(-3.5deg) scale(0.997574)",
+          "width": 325,
+          "height": 677
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 28.6394px, 24px) rotateX(2.39202deg) rotateY(-1.5266deg) rotateZ(2.8deg) scale(0.990725)",
+          "width": 362,
+          "height": 757
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 1140,
+      "scene": "help",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 325,
+          "height": 677
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 362,
+          "height": 757
+        }
+      ],
+      "interactions": [
+        "accept-job"
+      ]
+    },
+    {
+      "frame": 1156,
+      "scene": "help",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 325,
+          "height": 677
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 362,
+          "height": 757
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 1270,
+      "scene": "help",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 325,
+          "height": 677
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 362,
+          "height": 757
+        }
+      ],
+      "interactions": [
+        "mark-arrived"
+      ]
+    },
+    {
+      "frame": 1394,
+      "scene": "help",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 325,
+          "height": 677
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 362,
+          "height": 757
+        }
+      ],
+      "interactions": [
+        "service-completed"
+      ]
+    },
+    {
+      "frame": 1530,
+      "scene": "booking",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 6.94903px, 24px) rotateX(2.1637deg) rotateY(4.64684deg) rotateZ(-2.8deg) scale(0.997574)",
+          "width": 345,
+          "height": 722
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 37.1059px, 24px) rotateX(2.48114deg) rotateY(-0.813628deg) rotateZ(2.8deg) scale(0.988051)",
+          "width": 327,
+          "height": 682
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 1590,
+      "scene": "booking",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(5.32843px, -4.26684px, 44px) rotateX(2.08285deg) rotateY(4.00008deg) rotateZ(-2.8deg) scale(1)",
+          "width": 345,
+          "height": 722
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0.328427px, -4.26175px, 44px) rotateX(2.08291deg) rotateY(-3.99949deg) rotateZ(2.8deg) scale(0.999998)",
+          "width": 327,
+          "height": 682
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 1635,
+      "scene": "booking",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 345,
+          "height": 722
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 327,
+          "height": 682
+        }
+      ],
+      "interactions": [
+        "booking-step-1"
+      ]
+    },
+    {
+      "frame": 1770,
+      "scene": "booking",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 345,
+          "height": 722
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 327,
+          "height": 682
+        }
+      ],
+      "interactions": [
+        "booking-step-2"
+      ]
+    },
+    {
+      "frame": 1905,
+      "scene": "booking",
+      "devices": [
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 345,
+          "height": 722
+        },
+        {
+          "type": "phone",
+          "lock": 1,
+          "transform": "perspective(2400px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)",
+          "width": 327,
+          "height": 682
+        }
+      ],
+      "interactions": [
+        "booking-step-3"
+      ]
+    },
+    {
+      "frame": 2070,
+      "scene": "dashboard",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(-2.12132px, 15.0194px, 12px) rotateX(2.08211deg) rotateY(-1.6deg)",
+          "width": 1448,
+          "height": 949
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 2100,
+      "scene": "dashboard",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(-2.21875px, -1.27566px, 15.75px) rotateX(1.0157deg) rotateY(-1.6deg)",
+          "width": 1448,
+          "height": 949
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 2150,
+      "scene": "dashboard",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 1,
+          "transform": "perspective(2600px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)",
+          "width": 1448,
+          "height": 949
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 2420,
+      "scene": "dashboard",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 1,
+          "transform": "perspective(2600px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)",
+          "width": 1448,
+          "height": 949
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 2550,
+      "scene": "control",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 1,
+          "transform": "perspective(2600px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)",
+          "width": 1218,
+          "height": 806
+        }
+      ],
+      "interactions": [
+        "navigate-gps"
+      ]
+    },
+    {
+      "frame": 2670,
+      "scene": "control",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 1,
+          "transform": "perspective(2600px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)",
+          "width": 1218,
+          "height": 806
+        }
+      ],
+      "interactions": [
+        "navigate-appointments"
+      ]
+    },
+    {
+      "frame": 2790,
+      "scene": "control",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 1,
+          "transform": "perspective(2600px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)",
+          "width": 1218,
+          "height": 806
+        }
+      ],
+      "interactions": [
+        "navigate-inventory"
+      ]
+    },
+    {
+      "frame": 2910,
+      "scene": "control",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 1,
+          "transform": "perspective(2600px) translate3d(0px, 0px, 0px) rotateX(0deg) rotateY(0deg)",
+          "width": 1218,
+          "height": 806
+        }
+      ],
+      "interactions": [
+        "navigate-services"
+      ]
+    },
+    {
+      "frame": 3030,
+      "scene": "ecosystem",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(-2.12132px, 15.0194px, 12px) rotateX(2.08211deg) rotateY(-1.6deg)",
+          "width": 1108,
+          "height": 737
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 21.9323px, 24px) rotateX(2.32142deg) rotateY(5.90859deg) rotateZ(-4.2deg) scale(0.992843)",
+          "width": 318,
+          "height": 662
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.82843px, 76.4089px, 24px) rotateX(2.89485deg) rotateY(2.49609deg) rotateZ(4.2deg) scale(0.97564)",
+          "width": 304,
+          "height": 632
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 3090,
+      "scene": "ecosystem",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(0.37868px, -2.55834px, 24px) rotateX(1.00016deg) rotateY(-1.6deg)",
+          "width": 1108,
+          "height": 737
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(5.32843px, -4.26453px, 44px) rotateX(2.08288deg) rotateY(4.00027deg) rotateZ(-4.2deg) scale(0.999999)",
+          "width": 318,
+          "height": 662
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0.328427px, -4.25259px, 44px) rotateX(2.083deg) rotateY(-3.99872deg) rotateZ(4.2deg) scale(0.999995)",
+          "width": 304,
+          "height": 632
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 3150,
+      "scene": "ecosystem",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(7.12132px, -2.56066px, 36px) rotateX(1deg) rotateY(-1.6deg)",
+          "width": 1108,
+          "height": 737
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(2.17157px, -4.26777px, 64px) rotateX(1.51716deg) rotateY(4deg) rotateZ(-4.2deg) scale(1)",
+          "width": 318,
+          "height": 662
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(-7.82843px, -4.26777px, 64px) rotateX(1.51716deg) rotateY(-4deg) rotateZ(4.2deg) scale(1)",
+          "width": 304,
+          "height": 632
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 3300,
+      "scene": "ecosystem",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(-0.5px, -1.5px, 24px) rotateX(1deg) rotateY(-1.6deg)",
+          "width": 1108,
+          "height": 737
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(6.5px, -2.5px, 44px) rotateX(2.2deg) rotateY(4deg) rotateZ(-4.2deg) scale(1)",
+          "width": 318,
+          "height": 662
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(1.5px, -2.5px, 44px) rotateX(2.2deg) rotateY(-4deg) rotateZ(4.2deg) scale(1)",
+          "width": 304,
+          "height": 632
+        }
+      ],
+      "interactions": []
+    },
+    {
+      "frame": 3359,
+      "scene": "ecosystem",
+      "devices": [
+        {
+          "type": "browser",
+          "lock": 0,
+          "transform": "perspective(2600px) translate3d(-0.000255952px, -0.0097761px, 0.0391111px) rotateX(0.00325926deg) rotateY(-0.00521481deg)",
+          "width": 1108,
+          "height": 737
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0.00034127px, -0.0162935px, 0.0782222px) rotateX(0.00590079deg) rotateY(0.013037deg) rotateZ(-5.99413deg) scale(1)",
+          "width": 318,
+          "height": 662
+        },
+        {
+          "type": "phone",
+          "lock": 0,
+          "transform": "perspective(2400px) translate3d(0.00034127px, -0.0162935px, 0.0782222px) rotateX(0.00590079deg) rotateY(-0.013037deg) rotateZ(5.99413deg) scale(1)",
+          "width": 304,
+          "height": 632
+        }
+      ],
+      "interactions": []
+    }
+  ],
+  "protectedFiles": "unchanged",
+  "errors": [],
+  "fullVideoRender": false,
+  "otherCompositionReview": "No cinematic settings applied; 13/15 frames exactly match, two have sparse antialiased-edge differences affecting less than 0.02% of pixels.",
+  "interactionTargets": [
+    {
+      "frame": 510,
+      "target": {
+        "x": 1530.9114379882812,
+        "y": 260.87570349526067
+      },
+      "lock": 1,
+      "point": {
+        "x": 1530.9114379882812,
+        "y": 260.8655090332031
+      },
+      "error": 0.010194462057540932
+    },
+    {
+      "frame": 600,
+      "target": {
+        "x": 1624.5551147460938,
+        "y": 636.1088268045
+      },
+      "lock": 1,
+      "point": {
+        "x": 1624.5499267578125,
+        "y": 636.1005554199219
+      },
+      "error": 0.009763760814681022
+    },
+    {
+      "frame": 720,
+      "target": {
+        "x": 1564.8846200796274,
+        "y": 319.40296643153187
+      },
+      "lock": 1,
+      "point": {
+        "x": 1564.876953125,
+        "y": 319.3961181640625
+      },
+      "error": 0.010280124541617943
+    },
+    {
+      "frame": 744,
+      "target": {
+        "x": 1624.5551147460938,
+        "y": 427.836705682402
+      },
+      "lock": 1,
+      "point": {
+        "x": 1624.5499267578125,
+        "y": 427.832275390625
+      },
+      "error": 0.006822221605586105
+    },
+    {
+      "frame": 756,
+      "target": {
+        "x": 1548.3094826722756,
+        "y": 429.1590683561931
+      },
+      "lock": 1,
+      "point": {
+        "x": 1548.3081665039062,
+        "y": 429.1527557373047
+      },
+      "error": 0.00644836850735063
+    },
+    {
+      "frame": 870,
+      "target": {
+        "x": 1684.8886149088542,
+        "y": 646.0265468579333
+      },
+      "lock": 1,
+      "point": {
+        "x": 1684.883056640625,
+        "y": 646.0250854492188
+      },
+      "error": 0.005747178537184568
+    },
+    {
+      "frame": 1140,
+      "target": {
+        "x": 1448.6709391276042,
+        "y": 634.545645112675
+      },
+      "lock": 1,
+      "point": {
+        "x": 1448.6646728515625,
+        "y": 634.5390625
+      },
+      "error": 0.009088289446297887
+    },
+    {
+      "frame": 1270,
+      "target": {
+        "x": 1395.2063598632812,
+        "y": 661.4871936816176
+      },
+      "lock": 1,
+      "point": {
+        "x": 1395.2064208984375,
+        "y": 661.4830322265625
+      },
+      "error": 0.00416190262566772
+    },
+    {
+      "frame": 2550,
+      "target": {
+        "x": 990.7217777296045,
+        "y": 496.9570973217565
+      },
+      "lock": 1,
+      "point": {
+        "x": 990.7217652761136,
+        "y": 497.0838657799694
+      },
+      "error": 0.12676845882459717
+    },
+    {
+      "frame": 2670,
+      "target": {
+        "x": 990.7217777296045,
+        "y": 402.91708175339204
+      },
+      "lock": 1,
+      "point": {
+        "x": 990.7217652761136,
+        "y": 402.98428291227253
+      },
+      "error": 0.06720116003441283
+    },
+    {
+      "frame": 2790,
+      "target": {
+        "x": 990.7217777296045,
+        "y": 449.4260024964419
+      },
+      "lock": 1,
+      "point": {
+        "x": 990.7217652761136,
+        "y": 449.52579616713854
+      },
+      "error": 0.09979367147366339
+    },
+    {
+      "frame": 2910,
+      "target": {
+        "x": 990.7217777296045,
+        "y": 472.936006388533
+      },
+      "lock": 1,
+      "point": {
+        "x": 990.7217652761136,
+        "y": 473.05331187467607
+      },
+      "error": 0.11730548680414492
+    }
+  ],
+  "checksPassed": true
+}

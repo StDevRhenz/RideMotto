@@ -1,0 +1,7 @@
+{
+  "source": "C:\\Users\\Ganotice\\Desktop\\RideMotto\\commercial\\evidence\\navigation\\2114c462b82e478ba11a88da4cf549fe.webm",
+  "output": "public/captures/mobile-request.mp4",
+  "workflow": "Click Pin this Location → fill actual request component → confirm into local search demo state",
+  "elapsedMs": 8613,
+  "backend": "No backend. Local adapters only."
+}

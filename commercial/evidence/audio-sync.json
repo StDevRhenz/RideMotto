@@ -1,0 +1,42 @@
+[
+  {
+    "cutSeconds": 4,
+    "nearestOnset": 4,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 9,
+    "nearestOnset": 9,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 17,
+    "nearestOnset": 17,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 25,
+    "nearestOnset": 25,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 34,
+    "nearestOnset": 34,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 42,
+    "nearestOnset": 42,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 50,
+    "nearestOnset": 50,
+    "errorMs": 0
+  },
+  {
+    "cutSeconds": 56,
+    "nearestOnset": 56,
+    "errorMs": 0
+  }
+]

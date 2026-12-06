@@ -1,0 +1,38 @@
+{
+  "commercial": {
+    "input_i": "-24.17",
+    "input_tp": "-7.19",
+    "input_lra": "1.40",
+    "input_thresh": "-34.29",
+    "output_i": "-23.49",
+    "output_tp": "-5.66",
+    "output_lra": "1.50",
+    "output_thresh": "-33.54",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.51"
+  },
+  "mobile": {
+    "input_i": "-24.17",
+    "input_tp": "-6.60",
+    "input_lra": "1.40",
+    "input_thresh": "-34.25",
+    "output_i": "-23.14",
+    "output_tp": "-6.27",
+    "output_lra": "1.60",
+    "output_thresh": "-33.18",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.86"
+  },
+  "admin": {
+    "input_i": "-24.28",
+    "input_tp": "-7.89",
+    "input_lra": "1.40",
+    "input_thresh": "-34.32",
+    "output_i": "-23.07",
+    "output_tp": "-6.39",
+    "output_lra": "1.50",
+    "output_thresh": "-33.10",
+    "normalization_type": "dynamic",
+    "target_offset": "-0.93"
+  }
+}

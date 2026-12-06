@@ -1,0 +1,10 @@
+{
+  "url": "http://127.0.0.1:3100/RideMottoCommercial",
+  "errors": [],
+  "interaction": "Space to play for 2 seconds, then pause",
+  "compositions": [
+    "RideMottoCommercial",
+    "RideMottoMobile",
+    "RideMottoAdmin"
+  ]
+}

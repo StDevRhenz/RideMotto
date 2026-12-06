@@ -1,0 +1,16 @@
+import {users,services,products,appointments,slots,request} from './data.mjs';
+export const getProducts=async()=>({products});
+export const getServices=async()=>({services,mechanics:users.filter(u=>u.role==='mechanic')});
+export const getMechanics=async()=>users.filter(u=>u.role==='mechanic');
+export const getAvailableSlots=async(date:string)=>({date,slots});
+export const getUnavailableDates=async()=>[];
+export const getAllUserInfoRequests=async()=>({user:users[0]});
+export const getCompanyLocationService=async()=>({company_name:'RideMotto demo',location_name:'Manila',location_latitude:14.5995,location_longitude:120.9842});
+export const getDirections=async()=>[{latitude:14.5995,longitude:120.9842},{latitude:14.603,longitude:120.9842},{latitude:14.607,longitude:120.990}];
+export const getMechanicReservations=async()=>({appointment:appointments});
+export const getMechanicHistory=getMechanicReservations;
+export const getAppointmentDetails=async()=>({data:appointments});
+export const getRescueHistoryService=async()=>({data:[]});
+export const createAppointment=async()=>({appointment_id:7199,message:'Local demo only'});
+export const requestAssistanceService=async()=>({tracking_id:8199,...request});
+export const cancelAppointment=async()=>({message:'Local demo only'});

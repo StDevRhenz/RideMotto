@@ -1,0 +1,45 @@
+{
+  "capturedAt": "2026-12-06T00:28:07.089Z",
+  "mode": "Original components, isolated fixture API and native web adapters",
+  "network": [
+    {
+      "url": "https://fonts.googleapis.com",
+      "blocked": true
+    },
+    {
+      "path": "/demo-api/auth/getAllUsersAccount",
+      "method": "POST",
+      "local": true
+    },
+    {
+      "path": "/demo-api/appointment/getAllAppointments",
+      "method": "POST",
+      "local": true
+    },
+    {
+      "path": "/demo-api/tracking/recent-rescues",
+      "method": "GET",
+      "local": true
+    },
+    {
+      "url": "https://fonts.googleapis.com",
+      "blocked": true
+    },
+    {
+      "path": "/demo-api/auth/getAllUsersAccount",
+      "method": "POST",
+      "local": true
+    },
+    {
+      "path": "/demo-api/appointment/getAllAppointments",
+      "method": "POST",
+      "local": true
+    },
+    {
+      "path": "/demo-api/tracking/recent-rescues",
+      "method": "GET",
+      "local": true
+    }
+  ],
+  "errors": []
+}

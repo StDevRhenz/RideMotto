@@ -1,0 +1,68 @@
+[
+  {
+    "id": "RideMottoCommercial",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 3600,
+    "props": {
+      "variant": "commercial",
+      "musicVolume": 0.8,
+      "sfxVolume": 0.65
+    },
+    "defaultProps": {
+      "variant": "commercial",
+      "musicVolume": 0.8,
+      "sfxVolume": 0.65
+    },
+    "defaultCodec": null,
+    "defaultOutName": null,
+    "defaultVideoImageFormat": null,
+    "defaultPixelFormat": null,
+    "defaultProResProfile": null
+  },
+  {
+    "id": "RideMottoMobile",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 1800,
+    "props": {
+      "variant": "mobile",
+      "musicVolume": 0.8,
+      "sfxVolume": 0.65
+    },
+    "defaultProps": {
+      "variant": "mobile",
+      "musicVolume": 0.8,
+      "sfxVolume": 0.65
+    },
+    "defaultCodec": null,
+    "defaultOutName": null,
+    "defaultVideoImageFormat": null,
+    "defaultPixelFormat": null,
+    "defaultProResProfile": null
+  },
+  {
+    "id": "RideMottoAdmin",
+    "width": 1920,
+    "height": 1080,
+    "fps": 60,
+    "durationInFrames": 1800,
+    "props": {
+      "variant": "admin",
+      "musicVolume": 0.8,
+      "sfxVolume": 0.65
+    },
+    "defaultProps": {
+      "variant": "admin",
+      "musicVolume": 0.8,
+      "sfxVolume": 0.65
+    },
+    "defaultCodec": null,
+    "defaultOutName": null,
+    "defaultVideoImageFormat": null,
+    "defaultPixelFormat": null,
+    "defaultProResProfile": null
+  }
+]

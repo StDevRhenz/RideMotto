@@ -1,0 +1,483 @@
+{
+  "sampleRate": 48000,
+  "fps": 60,
+  "samplesPerFrame": 800,
+  "variants": {
+    "commercial": {
+      "durationFrames": 3600,
+      "peakDbfs": -13.528660257775929,
+      "cues": [
+        {
+          "frame": 222,
+          "kind": "riser",
+          "target": "meet anticipation",
+          "anchorFrame": 240
+        },
+        {
+          "frame": 240,
+          "kind": "whoosh",
+          "target": "meet transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 270,
+          "kind": "impact",
+          "target": "meet reveal settled"
+        },
+        {
+          "scene": "meet",
+          "frame": 510,
+          "kind": "tap",
+          "target": "home-location",
+          "x": 195,
+          "y": 197
+        },
+        {
+          "frame": 540,
+          "kind": "air",
+          "target": "request transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "request",
+          "frame": 600,
+          "kind": "tap",
+          "target": "pin-location",
+          "x": 195,
+          "y": 775
+        },
+        {
+          "scene": "request",
+          "frame": 720,
+          "kind": "tap",
+          "target": "vehicle-type",
+          "x": 105,
+          "y": 296
+        },
+        {
+          "scene": "request",
+          "frame": 744,
+          "kind": "tap",
+          "target": "problem-dropdown",
+          "x": 195,
+          "y": 460
+        },
+        {
+          "scene": "request",
+          "frame": 756,
+          "kind": "tap",
+          "target": "problem-flat-tire",
+          "x": 80,
+          "y": 462
+        },
+        {
+          "scene": "request",
+          "frame": 870,
+          "kind": "tap",
+          "target": "confirm-request",
+          "x": 286,
+          "y": 790
+        },
+        {
+          "frame": 1020,
+          "kind": "swipe",
+          "target": "help transition",
+          "pan": 0.5
+        },
+        {
+          "scene": "help",
+          "frame": 1140,
+          "kind": "tap",
+          "target": "accept-job",
+          "x": 286,
+          "y": 689
+        },
+        {
+          "scene": "help",
+          "frame": 1270,
+          "kind": "tap",
+          "target": "mark-arrived",
+          "x": 195,
+          "y": 735
+        },
+        {
+          "scene": "help",
+          "frame": 1394,
+          "kind": "confirm",
+          "target": "service-completed",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "frame": 1500,
+          "kind": "whoosh",
+          "target": "booking transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "booking",
+          "frame": 1635,
+          "kind": "swipe",
+          "target": "booking-step-1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "scene": "booking",
+          "frame": 1770,
+          "kind": "swipe",
+          "target": "booking-step-2",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "scene": "booking",
+          "frame": 1905,
+          "kind": "swipe",
+          "target": "booking-step-3",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "frame": 2040,
+          "kind": "swipe",
+          "target": "dashboard transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 2520,
+          "kind": "air",
+          "target": "control transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "control",
+          "frame": 2550,
+          "kind": "click",
+          "target": "navigate-gps",
+          "x": 140,
+          "y": 397
+        },
+        {
+          "scene": "control",
+          "frame": 2670,
+          "kind": "click",
+          "target": "navigate-appointments",
+          "x": 140,
+          "y": 213
+        },
+        {
+          "scene": "control",
+          "frame": 2790,
+          "kind": "click",
+          "target": "navigate-inventory",
+          "x": 140,
+          "y": 304
+        },
+        {
+          "scene": "control",
+          "frame": 2910,
+          "kind": "click",
+          "target": "navigate-services",
+          "x": 140,
+          "y": 350
+        },
+        {
+          "frame": 2982,
+          "kind": "riser",
+          "target": "ecosystem anticipation",
+          "anchorFrame": 3000
+        },
+        {
+          "frame": 3000,
+          "kind": "whoosh",
+          "target": "ecosystem transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 3030,
+          "kind": "impact",
+          "target": "ecosystem reveal settled"
+        },
+        {
+          "frame": 3342,
+          "kind": "riser",
+          "target": "close anticipation",
+          "anchorFrame": 3360
+        },
+        {
+          "frame": 3360,
+          "kind": "air",
+          "target": "close transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 3390,
+          "kind": "impact",
+          "target": "close reveal settled"
+        }
+      ]
+    },
+    "mobile": {
+      "durationFrames": 1800,
+      "peakDbfs": -13.734399537787711,
+      "cues": [
+        {
+          "frame": 162,
+          "kind": "riser",
+          "target": "meet anticipation",
+          "anchorFrame": 180
+        },
+        {
+          "frame": 180,
+          "kind": "whoosh",
+          "target": "meet transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 210,
+          "kind": "impact",
+          "target": "meet reveal settled"
+        },
+        {
+          "scene": "meet",
+          "frame": 330,
+          "kind": "tap",
+          "target": "home-location",
+          "x": 195,
+          "y": 197
+        },
+        {
+          "frame": 360,
+          "kind": "air",
+          "target": "request transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "request",
+          "frame": 390,
+          "kind": "tap",
+          "target": "pin-location",
+          "x": 195,
+          "y": 775
+        },
+        {
+          "scene": "request",
+          "frame": 450,
+          "kind": "tap",
+          "target": "vehicle-type",
+          "x": 105,
+          "y": 296
+        },
+        {
+          "scene": "request",
+          "frame": 462,
+          "kind": "tap",
+          "target": "problem-dropdown",
+          "x": 195,
+          "y": 460
+        },
+        {
+          "scene": "request",
+          "frame": 468,
+          "kind": "tap",
+          "target": "problem-flat-tire",
+          "x": 80,
+          "y": 462
+        },
+        {
+          "scene": "request",
+          "frame": 525,
+          "kind": "tap",
+          "target": "confirm-request",
+          "x": 286,
+          "y": 790
+        },
+        {
+          "frame": 600,
+          "kind": "swipe",
+          "target": "help transition",
+          "pan": 0.5
+        },
+        {
+          "scene": "help",
+          "frame": 675,
+          "kind": "tap",
+          "target": "accept-job",
+          "x": 286,
+          "y": 689
+        },
+        {
+          "scene": "help",
+          "frame": 756,
+          "kind": "tap",
+          "target": "mark-arrived",
+          "x": 195,
+          "y": 735
+        },
+        {
+          "scene": "help",
+          "frame": 834,
+          "kind": "confirm",
+          "target": "service-completed",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "frame": 900,
+          "kind": "whoosh",
+          "target": "booking transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "booking",
+          "frame": 975,
+          "kind": "swipe",
+          "target": "booking-step-1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "scene": "booking",
+          "frame": 1050,
+          "kind": "swipe",
+          "target": "booking-step-2",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "scene": "booking",
+          "frame": 1125,
+          "kind": "swipe",
+          "target": "booking-step-3",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "frame": 1182,
+          "kind": "riser",
+          "target": "ecosystem anticipation",
+          "anchorFrame": 1200
+        },
+        {
+          "frame": 1200,
+          "kind": "swipe",
+          "target": "ecosystem transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 1230,
+          "kind": "impact",
+          "target": "ecosystem reveal settled"
+        },
+        {
+          "frame": 1542,
+          "kind": "riser",
+          "target": "close anticipation",
+          "anchorFrame": 1560
+        },
+        {
+          "frame": 1560,
+          "kind": "air",
+          "target": "close transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 1590,
+          "kind": "impact",
+          "target": "close reveal settled"
+        }
+      ]
+    },
+    "admin": {
+      "durationFrames": 1800,
+      "peakDbfs": -13.794603471372879,
+      "cues": [
+        {
+          "frame": 30,
+          "kind": "impact",
+          "target": "meet reveal settled"
+        },
+        {
+          "frame": 180,
+          "kind": "air",
+          "target": "dashboard transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 540,
+          "kind": "whoosh",
+          "target": "gps transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "gps",
+          "frame": 600,
+          "kind": "click",
+          "target": "navigate-gps",
+          "x": 140,
+          "y": 397
+        },
+        {
+          "frame": 840,
+          "kind": "air",
+          "target": "appointments transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "appointments",
+          "frame": 900,
+          "kind": "click",
+          "target": "navigate-appointments",
+          "x": 140,
+          "y": 213
+        },
+        {
+          "frame": 1140,
+          "kind": "swipe",
+          "target": "inventory transition",
+          "pan": 0.5
+        },
+        {
+          "scene": "inventory",
+          "frame": 1200,
+          "kind": "click",
+          "target": "navigate-inventory",
+          "x": 140,
+          "y": 304
+        },
+        {
+          "frame": 1380,
+          "kind": "swipe",
+          "target": "services transition",
+          "pan": -0.25
+        },
+        {
+          "scene": "services",
+          "frame": 1440,
+          "kind": "click",
+          "target": "navigate-services",
+          "x": 140,
+          "y": 350
+        },
+        {
+          "frame": 1602,
+          "kind": "riser",
+          "target": "close anticipation",
+          "anchorFrame": 1620
+        },
+        {
+          "frame": 1620,
+          "kind": "air",
+          "target": "close transition",
+          "pan": -0.25
+        },
+        {
+          "frame": 1650,
+          "kind": "impact",
+          "target": "close reveal settled"
+        }
+      ]
+    }
+  }
+}

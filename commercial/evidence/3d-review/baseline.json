@@ -1,0 +1,32 @@
+{
+  "protectedHashes": {
+    "src/Root.tsx": "d76b562c330b039944455cec116ec74c4f38788079d3ee8fa14d300f18cabb96",
+    "src/timing.json": "037385833d9e0281f5b52d43184fc99c106c0a062b120a37b88f53429105145e",
+    "src/audio.json": "7b9e738f9d1d137b2982536c56f684850740eaab9da63a0743f553acc6acc50c",
+    "package.json": "dbdcf274066fd5892b5e477c8df4aa1f34b53a844fe82c22d444ef208a88899b",
+    "package-lock.json": "1ad62c6265ff561334f3b37564eaaae1486fffec6a3c443a4958052c6f5a14a4",
+    "public/brand/logo.svg": "ddec7e4d624a32da715450c1543f6c38d34208a25ebb4e057d8ab94b9263fed5",
+    "public/brand/rider.svg": "ddec7e4d624a32da715450c1543f6c38d34208a25ebb4e057d8ab94b9263fed5",
+    "public/audio/original-score.wav": "ba51a48a63482c48abb18a5ace705bd423cd3b9ea9c00952c253e0e709843c3f",
+    "public/audio/sfx-commercial.wav": "8f5461e26a23b1542dce97ff95fd0bbebe475d4c9b7448bb9150f1f3c38acb04",
+    "public/audio/sfx-mobile.wav": "93827fb96c9e1ff6a84a92ffddee75f750b0f1fa30e8b32cd148c3492993155a",
+    "public/audio/sfx-admin.wav": "367b3abe5cb3d074c3e9164cbc00bc27a98ab2190156c50f131e08d92a3b9eeb"
+  },
+  "shots": {
+    "RideMottoMobile-195": "11427fcbf49ff08ae038baa5a915b3cf73314ccf831d456c6073d3218cd26441",
+    "RideMottoMobile-270": "ee5f84a20c9be0e38e66d7fada352d59d2239d0bf588c23e6ae3dafb0f94b61f",
+    "RideMottoMobile-390": "454debe476a617bf1f30e5c1d804d39c894e1d0073d0ae1421d4a89fc669e79a",
+    "RideMottoMobile-690": "a6a70786481e65f1f0198110c3ab86d3dbe0dd1170cf491c192272be31884afd",
+    "RideMottoMobile-975": "5368d2a8cb4dbe44620ee255ff90bb764943d8ecc8700698b7363befc856b5d9",
+    "RideMottoMobile-1320": "b97601652803a725e1c0937f7ca53eb01e967e7d3d1e7fecc1e431b7b58a31b0",
+    "RideMottoMobile-1690": "0571479ad9ae4d92ee8cab85fe147bb66360d3398113152d57e0335c697731b3",
+    "RideMottoAdmin-90": "d8b03d928998f1e94db180276fb92a716daa51502bbadb7f2731a3023eadf4e4",
+    "RideMottoAdmin-195": "9da8efb16386caec3e13d81af3e076b39eb398f945a41b16632deac352c26db6",
+    "RideMottoAdmin-300": "a85c73652f54ffda3ec382f5a60f640d59a2819847244ecd79da0149a7adf88a",
+    "RideMottoAdmin-660": "eaf92c28ee8e888b5bcc594e1463d5c5146f56be394679787c0fcac0b8584229",
+    "RideMottoAdmin-900": "c8638bea38440f50ab25c8e7bfceffea55bbccb12ed60933b7436f87dd9d32fb",
+    "RideMottoAdmin-1230": "b71d686dbc01d6e01161a27e732bf0aac6a791072f85d89414f189fe3d26ad18",
+    "RideMottoAdmin-1470": "657457a096dd4682ea6ab0dd42f7be643d4eb9d77a98cd26d603b2cb3aa5dd7a",
+    "RideMottoAdmin-1730": "b862cb043d2555193d3cf0f65a0f9d1d8b17ece566fb5776f22f9383f60569bd"
+  }
+}

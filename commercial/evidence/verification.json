@@ -1,0 +1,77 @@
+[
+  {
+    "file": "C:\\Users\\Ganotice\\Desktop\\RideMotto\\out\\ridemotto-commercial.mp4",
+    "width": 1920,
+    "height": 1080,
+    "fps": "60/1",
+    "frames": "3600",
+    "duration": "60.000000",
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "audioSampleRate": "48000",
+    "fullDecode": "pass",
+    "loudness": {
+      "input_i": "-16.05",
+      "input_tp": "-1.28",
+      "input_lra": "1.20",
+      "input_thresh": "-26.21",
+      "output_i": "-24.26",
+      "output_tp": "-9.46",
+      "output_lra": "0.60",
+      "output_thresh": "-34.36",
+      "normalization_type": "dynamic",
+      "target_offset": "0.26"
+    },
+    "size": "27821694"
+  },
+  {
+    "file": "C:\\Users\\Ganotice\\Desktop\\RideMotto\\out\\ridemotto-mobile.mp4",
+    "width": 1920,
+    "height": 1080,
+    "fps": "60/1",
+    "frames": "1800",
+    "duration": "30.000000",
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "audioSampleRate": "48000",
+    "fullDecode": "pass",
+    "loudness": {
+      "input_i": "-16.06",
+      "input_tp": "-1.32",
+      "input_lra": "1.70",
+      "input_thresh": "-26.24",
+      "output_i": "-24.18",
+      "output_tp": "-9.52",
+      "output_lra": "1.00",
+      "output_thresh": "-34.32",
+      "normalization_type": "dynamic",
+      "target_offset": "0.18"
+    },
+    "size": "17039932"
+  },
+  {
+    "file": "C:\\Users\\Ganotice\\Desktop\\RideMotto\\out\\ridemotto-admin.mp4",
+    "width": 1920,
+    "height": 1080,
+    "fps": "60/1",
+    "frames": "1800",
+    "duration": "30.000000",
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "audioSampleRate": "48000",
+    "fullDecode": "pass",
+    "loudness": {
+      "input_i": "-16.04",
+      "input_tp": "-1.31",
+      "input_lra": "1.80",
+      "input_thresh": "-26.24",
+      "output_i": "-24.17",
+      "output_tp": "-9.50",
+      "output_lra": "1.00",
+      "output_thresh": "-34.31",
+      "normalization_type": "dynamic",
+      "target_offset": "0.17"
+    },
+    "size": "9158231"
+  }
+]

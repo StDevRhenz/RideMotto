@@ -1,0 +1,8 @@
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename 'C:\Users\Ganotice\Desktop\RideMotto\commercial\node_modules\.cache\webpack\remotion-development-4.0.409\2b97c5246d112632ca9377380534c1f8\1.pack_' -> 'C:\Users\Ganotice\Desktop\RideMotto\commercial\node_modules\.cache\webpack\remotion-development-4.0.409\2b97c5246d112632ca9377380534c1f8\1.pack'
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: ENOENT: no such file or directory, rename 'C:\Users\Ganotice\Desktop\RideMotto\commercial\node_modules\.cache\webpack\remotion-development-4.0.409\2b97c5246d112632ca9377380534c1f8\0.pack_' -> 'C:\Users\Ganotice\Desktop\RideMotto\commercial\node_modules\.cache\webpack\remotion-development-4.0.409\2b97c5246d112632ca9377380534c1f8\0.pack'
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: Unexpected end of stream
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: Unexpected end of stream
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: Unexpected end of stream
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: Unexpected end of stream
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: Unexpected end of stream
+<w> [webpack.cache.PackFileCacheStrategy] Caching failed for pack: Error: Unexpected end of stream

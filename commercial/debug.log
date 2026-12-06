@@ -1,0 +1,2 @@
+[1206/102224.582:WARNING:services\audio\sync_reader.cc:148] ASR: No room in socket buffer.: The pipe is being closed. (0xE8)
+[1206/102224.582:WARNING:services\audio\sync_reader.cc:148] ASR: No room in socket buffer.: The pipe is being closed. (0xE8)

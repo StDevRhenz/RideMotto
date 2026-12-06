@@ -1,0 +1,499 @@
+{
+  "transitionFrames": 30,
+  "cuts": {
+    "commercial": [
+      {
+        "scene": "problem",
+        "start": 0,
+        "duration": 4,
+        "transition": "none"
+      },
+      {
+        "scene": "meet",
+        "start": 4,
+        "duration": 5,
+        "transition": "zoom"
+      },
+      {
+        "scene": "request",
+        "start": 9,
+        "duration": 8,
+        "transition": "match"
+      },
+      {
+        "scene": "help",
+        "start": 17,
+        "duration": 8,
+        "transition": "wipe"
+      },
+      {
+        "scene": "booking",
+        "start": 25,
+        "duration": 9,
+        "transition": "pull"
+      },
+      {
+        "scene": "dashboard",
+        "start": 34,
+        "duration": 8,
+        "transition": "rise"
+      },
+      {
+        "scene": "control",
+        "start": 42,
+        "duration": 8,
+        "transition": "match"
+      },
+      {
+        "scene": "ecosystem",
+        "start": 50,
+        "duration": 6,
+        "transition": "zoom"
+      },
+      {
+        "scene": "close",
+        "start": 56,
+        "duration": 4,
+        "transition": "dissolve"
+      }
+    ],
+    "mobile": [
+      {
+        "scene": "problem",
+        "start": 0,
+        "duration": 3,
+        "transition": "none"
+      },
+      {
+        "scene": "meet",
+        "start": 3,
+        "duration": 3,
+        "transition": "zoom"
+      },
+      {
+        "scene": "request",
+        "start": 6,
+        "duration": 4,
+        "transition": "match"
+      },
+      {
+        "scene": "help",
+        "start": 10,
+        "duration": 5,
+        "transition": "wipe"
+      },
+      {
+        "scene": "booking",
+        "start": 15,
+        "duration": 5,
+        "transition": "pull"
+      },
+      {
+        "scene": "ecosystem",
+        "start": 20,
+        "duration": 6,
+        "transition": "rise"
+      },
+      {
+        "scene": "close",
+        "start": 26,
+        "duration": 4,
+        "transition": "dissolve"
+      }
+    ],
+    "admin": [
+      {
+        "scene": "meet",
+        "start": 0,
+        "duration": 3,
+        "transition": "none"
+      },
+      {
+        "scene": "dashboard",
+        "start": 3,
+        "duration": 6,
+        "transition": "match"
+      },
+      {
+        "scene": "gps",
+        "start": 9,
+        "duration": 5,
+        "transition": "pull"
+      },
+      {
+        "scene": "appointments",
+        "start": 14,
+        "duration": 5,
+        "transition": "match"
+      },
+      {
+        "scene": "inventory",
+        "start": 19,
+        "duration": 4,
+        "transition": "wipe"
+      },
+      {
+        "scene": "services",
+        "start": 23,
+        "duration": 4,
+        "transition": "rise"
+      },
+      {
+        "scene": "close",
+        "start": 27,
+        "duration": 3,
+        "transition": "dissolve"
+      }
+    ]
+  },
+  "events": {
+    "commercial": [
+      {
+        "scene": "meet",
+        "frame": 270,
+        "kind": "tap",
+        "target": "home-location",
+        "x": 195,
+        "y": 197
+      },
+      {
+        "scene": "request",
+        "frame": 60,
+        "kind": "tap",
+        "target": "pin-location",
+        "x": 195,
+        "y": 775
+      },
+      {
+        "scene": "request",
+        "frame": 180,
+        "kind": "tap",
+        "target": "vehicle-type",
+        "x": 105,
+        "y": 296
+      },
+      {
+        "scene": "request",
+        "frame": 204,
+        "kind": "tap",
+        "target": "problem-dropdown",
+        "x": 195,
+        "y": 460
+      },
+      {
+        "scene": "request",
+        "frame": 216,
+        "kind": "tap",
+        "target": "problem-flat-tire",
+        "x": 80,
+        "y": 462
+      },
+      {
+        "scene": "request",
+        "frame": 330,
+        "kind": "tap",
+        "target": "confirm-request",
+        "x": 286,
+        "y": 790
+      },
+      {
+        "scene": "help",
+        "frame": 120,
+        "kind": "tap",
+        "target": "accept-job",
+        "x": 286,
+        "y": 689
+      },
+      {
+        "scene": "help",
+        "frame": 250,
+        "kind": "tap",
+        "target": "mark-arrived",
+        "x": 195,
+        "y": 735
+      },
+      {
+        "scene": "help",
+        "frame": 374,
+        "kind": "confirm",
+        "target": "service-completed",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "booking",
+        "frame": 135,
+        "kind": "swipe",
+        "target": "booking-step-1",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "booking",
+        "frame": 270,
+        "kind": "swipe",
+        "target": "booking-step-2",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "booking",
+        "frame": 405,
+        "kind": "swipe",
+        "target": "booking-step-3",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "control",
+        "frame": 30,
+        "kind": "click",
+        "target": "navigate-gps",
+        "x": 140,
+        "y": 397
+      },
+      {
+        "scene": "control",
+        "frame": 150,
+        "kind": "click",
+        "target": "navigate-appointments",
+        "x": 140,
+        "y": 213
+      },
+      {
+        "scene": "control",
+        "frame": 270,
+        "kind": "click",
+        "target": "navigate-inventory",
+        "x": 140,
+        "y": 304
+      },
+      {
+        "scene": "control",
+        "frame": 390,
+        "kind": "click",
+        "target": "navigate-services",
+        "x": 140,
+        "y": 350
+      }
+    ],
+    "mobile": [
+      {
+        "scene": "meet",
+        "frame": 150,
+        "kind": "tap",
+        "target": "home-location",
+        "x": 195,
+        "y": 197
+      },
+      {
+        "scene": "request",
+        "frame": 30,
+        "kind": "tap",
+        "target": "pin-location",
+        "x": 195,
+        "y": 775
+      },
+      {
+        "scene": "request",
+        "frame": 90,
+        "kind": "tap",
+        "target": "vehicle-type",
+        "x": 105,
+        "y": 296
+      },
+      {
+        "scene": "request",
+        "frame": 102,
+        "kind": "tap",
+        "target": "problem-dropdown",
+        "x": 195,
+        "y": 460
+      },
+      {
+        "scene": "request",
+        "frame": 108,
+        "kind": "tap",
+        "target": "problem-flat-tire",
+        "x": 80,
+        "y": 462
+      },
+      {
+        "scene": "request",
+        "frame": 165,
+        "kind": "tap",
+        "target": "confirm-request",
+        "x": 286,
+        "y": 790
+      },
+      {
+        "scene": "help",
+        "frame": 75,
+        "kind": "tap",
+        "target": "accept-job",
+        "x": 286,
+        "y": 689
+      },
+      {
+        "scene": "help",
+        "frame": 156,
+        "kind": "tap",
+        "target": "mark-arrived",
+        "x": 195,
+        "y": 735
+      },
+      {
+        "scene": "help",
+        "frame": 234,
+        "kind": "confirm",
+        "target": "service-completed",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "booking",
+        "frame": 75,
+        "kind": "swipe",
+        "target": "booking-step-1",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "booking",
+        "frame": 150,
+        "kind": "swipe",
+        "target": "booking-step-2",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "scene": "booking",
+        "frame": 225,
+        "kind": "swipe",
+        "target": "booking-step-3",
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "admin": [
+      {
+        "scene": "gps",
+        "frame": 60,
+        "kind": "click",
+        "target": "navigate-gps",
+        "x": 140,
+        "y": 397
+      },
+      {
+        "scene": "appointments",
+        "frame": 60,
+        "kind": "click",
+        "target": "navigate-appointments",
+        "x": 140,
+        "y": 213
+      },
+      {
+        "scene": "inventory",
+        "frame": 60,
+        "kind": "click",
+        "target": "navigate-inventory",
+        "x": 140,
+        "y": 304
+      },
+      {
+        "scene": "services",
+        "frame": 60,
+        "kind": "click",
+        "target": "navigate-services",
+        "x": 140,
+        "y": 350
+      }
+    ]
+  },
+  "requestSource": {
+    "commercial": [
+      {
+        "frame": 0,
+        "source": 90
+      },
+      {
+        "frame": 60,
+        "source": 132
+      },
+      {
+        "frame": 108,
+        "source": 180
+      },
+      {
+        "frame": 180,
+        "source": 192
+      },
+      {
+        "frame": 204,
+        "source": 201
+      },
+      {
+        "frame": 216,
+        "source": 204
+      },
+      {
+        "frame": 240,
+        "source": 210
+      },
+      {
+        "frame": 330,
+        "source": 252
+      },
+      {
+        "frame": 372,
+        "source": 276
+      },
+      {
+        "frame": 480,
+        "source": 300
+      }
+    ],
+    "mobile": [
+      {
+        "frame": 0,
+        "source": 90
+      },
+      {
+        "frame": 30,
+        "source": 132
+      },
+      {
+        "frame": 54,
+        "source": 180
+      },
+      {
+        "frame": 90,
+        "source": 192
+      },
+      {
+        "frame": 102,
+        "source": 201
+      },
+      {
+        "frame": 108,
+        "source": 204
+      },
+      {
+        "frame": 120,
+        "source": 210
+      },
+      {
+        "frame": 165,
+        "source": 252
+      },
+      {
+        "frame": 186,
+        "source": 276
+      },
+      {
+        "frame": 240,
+        "source": 300
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "ridemotto-commercial", "version": "1.0.0", "private": true, "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts --port 3100",
+    "capture:serve": "vite --config capture/vite.config.mjs --host 127.0.0.1",
+    "capture": "node scripts/capture.mjs",
+    "audio": "node scripts/audio.mjs",
+    "sfx": "node scripts/sfx.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src scripts capture --no-warn-ignored",
+    "stills": "node scripts/render.mjs --stills",
+    "render": "node scripts/render.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {"remotion":"4.0.409", "@remotion/cli":"4.0.409", "@remotion/bundler":"4.0.409", "@remotion/renderer":"4.0.409", "react":"19.1.0", "react-dom":"19.1.0"},
+  "devDependencies": {"typescript":"5.9.3", "@types/react":"19.1.0", "@types/react-dom":"19.1.0", "@types/node":"24.7.2", "vite":"6.4.1", "@vitejs/plugin-react":"4.7.0", "vite-plugin-svgr":"4.5.0", "react-native-web":"0.21.2", "playwright":"1.56.1", "eslint":"9.39.1", "typescript-eslint":"8.46.4", "ffmpeg-static":"5.2.0", "ffprobe-static":"3.1.0"}
+}

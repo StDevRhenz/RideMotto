@@ -1,0 +1,176 @@
+{
+  "officialSource": "mobile/assets/icons/Logo.svg",
+  "sha256": "ddec7e4d624a32da715450c1543f6c38d34208a25ebb4e057d8ab94b9263fed5",
+  "checks": [
+    {
+      "composition": "RideMottoCommercial",
+      "frame": 90,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/rider.svg",
+          "loaded": true,
+          "width": 268.2869873046875,
+          "height": 323.5583801269531,
+          "filter": "none",
+          "objectFit": "fill"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoCommercial",
+      "frame": 390,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 79.1446533203125,
+          "height": 95.24189758300781,
+          "filter": "none",
+          "objectFit": "contain"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoCommercial",
+      "frame": 3450,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 79.1446533203125,
+          "height": 95.24188232421875,
+          "filter": "none",
+          "objectFit": "contain"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoMobile",
+      "frame": 90,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/rider.svg",
+          "loaded": true,
+          "width": 268.2869873046875,
+          "height": 323.5583801269531,
+          "filter": "none",
+          "objectFit": "fill"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoMobile",
+      "frame": 270,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 79.1446533203125,
+          "height": 95.24189758300781,
+          "filter": "none",
+          "objectFit": "contain"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoMobile",
+      "frame": 1690,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 79.1446533203125,
+          "height": 95.24188232421875,
+          "filter": "none",
+          "objectFit": "contain"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoAdmin",
+      "frame": 90,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    },
+    {
+      "composition": "RideMottoAdmin",
+      "frame": 1730,
+      "logos": [
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 79.1446533203125,
+          "height": 95.24188232421875,
+          "filter": "none",
+          "objectFit": "contain"
+        },
+        {
+          "src": "http://127.0.0.1:3100/static-cf45afa533e3/brand/logo.svg",
+          "loaded": true,
+          "width": 30.18231201171875,
+          "height": 36.21875,
+          "filter": "none",
+          "objectFit": "contain"
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "fullVideoRender": false
+}

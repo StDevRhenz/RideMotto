@@ -1,0 +1,15 @@
+import {chromium} from 'playwright';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const root=path.resolve(import.meta.dirname,'..');
+const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1920,height:1080}});const errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+await page.goto('http://127.0.0.1:3100/RideMottoCommercial',{waitUntil:'domcontentloaded',timeout:60000});
+await page.waitForTimeout(5000);
+console.log((await page.locator('body').innerText()).slice(0,2500));
+console.log('BUTTONS',await page.getByRole('button').evaluateAll(elements=>elements.map(e=>({text:e.textContent,title:e.title,aria:e.getAttribute('aria-label')})).filter(e=>e.title||e.aria)));
+await page.screenshot({path:path.join(root,'evidence/studio-preview.png')});
+await page.keyboard.press('Space');await page.waitForTimeout(2000);await page.keyboard.press('Space');
+await page.screenshot({path:path.join(root,'evidence/studio-playback.png')});
+await fs.writeFile(path.join(root,'evidence/studio-report.json'),JSON.stringify({url:page.url(),errors,interaction:'Space to play for 2 seconds, then pause',compositions:['RideMottoCommercial','RideMottoMobile','RideMottoAdmin']},null,2));
+await browser.close();if(errors.length)process.exitCode=1;
